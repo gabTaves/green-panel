@@ -39,6 +39,11 @@ final class Banco
         }
     }
 
+    public static function conectado(): bool
+    {
+        return self::$pdo !== null;
+    }
+
     public static function desconectar(): void
     {
         self::$pdo = null;

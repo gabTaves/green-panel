@@ -14,7 +14,7 @@ declare(strict_types=1);
  * Em página de outro idioma, acrescente Cms\Idiomas::definir('en') depois do require.
  */
 
-require_once dirname(__DIR__) . '/vendor/autoload.php';
+require_once __DIR__ . '/autoload.php';
 
 try {
     Cms\Config::iniciar(dirname(__DIR__));

@@ -33,6 +33,7 @@ function testarPainel(string $site): void
     try {
         $r = $pedir('admin', '?p=usuarios');
         confere('sem usuários, abre o primeiro acesso', str_contains($r['texto'], 'Primeiro acesso'));
+        confere('cria as pastas do conteúdo já protegidas', sha1_file("$site/dados/.htaccess") === sha1_file(dirname(__DIR__) . '/dados/.htaccess') && sha1_file("$site/uploads/.htaccess") === sha1_file(dirname(__DIR__) . '/uploads/.htaccess'));
         confere('cookie protegido', (bool) preg_match('/^Set-Cookie: cms=.*HttpOnly.*SameSite=Strict/mi', $r['texto']));
         confere('cabeçalhos de segurança', str_contains($r['texto'], "default-src 'none'") && str_contains($r['texto'], 'noindex'));
         $dados = ['acao' => 'primeiro-acesso', 'token' => $r['token'], 'codigo' => 'errado', 'nome' => 'Ana <b>', 'email' => 'ana@exemplo.com', 'senha' => $senha, 'repetir' => $senha];

@@ -12,7 +12,7 @@ final class Site
     {
         $nivel = ob_get_level();
         try {
-            $modulo = Modulos::um($slug);
+            $modulo = Banco::conectado() ? Modulos::um($slug) : null; // a falha de conexão já foi para o registro
             if (!$modulo) {
                 return '';
             }
@@ -45,7 +45,7 @@ final class Site
     public static function dados(string $slug): array
     {
         try {
-            $modulo = Modulos::um($slug);
+            $modulo = Banco::conectado() ? Modulos::um($slug) : null;
 
             return $modulo ? self::itens($modulo) : [];
         } catch (\Throwable $erro) {

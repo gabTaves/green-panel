@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-$raiz = dirname(__DIR__, 2);
-require $raiz . '/vendor/autoload.php';
+require dirname(__DIR__) . '/autoload.php';
 
-Cms\Painel::atender($raiz);
+Cms\Painel::atender(dirname(__DIR__, 2));

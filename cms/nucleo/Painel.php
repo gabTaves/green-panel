@@ -43,6 +43,7 @@ final class Painel
         self::cabecalhos();
         try {
             Config::iniciar($raiz);
+            Pastas::preparar();
             Banco::conectar();
             Migracoes::aplicar();
             Sessao::iniciar();

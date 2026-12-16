@@ -12,7 +12,7 @@ declare(strict_types=1);
 use Cms\Aviso;
 use Cms\Banco;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__) . '/cms/autoload.php';
 require __DIR__ . '/nucleo.php';
 require __DIR__ . '/imagens.php';
 require __DIR__ . '/painel.php';
@@ -53,15 +53,10 @@ function montarSite(string $site, string $env): void
 {
     apagarPasta($site);
     $origem = dirname(__DIR__);
-    foreach (['cms', 'uploads'] as $pasta) {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$origem/$pasta", FilesystemIterator::SKIP_DOTS)) as $arquivo) {
-            $caminho = str_replace('\\', '/', substr($arquivo->getPathname(), strlen($origem) + 1));
-            if ($pasta === 'uploads' && basename($caminho) !== '.htaccess') {
-                continue;
-            }
-            is_dir(dirname("$site/$caminho")) || mkdir(dirname("$site/$caminho"), 0755, true);
-            copy($arquivo->getPathname(), "$site/$caminho");
-        }
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$origem/cms", FilesystemIterator::SKIP_DOTS)) as $arquivo) {
+        $caminho = str_replace('\\', '/', substr($arquivo->getPathname(), strlen($origem) + 1));
+        is_dir(dirname("$site/$caminho")) || mkdir(dirname("$site/$caminho"), 0755, true);
+        copy($arquivo->getPathname(), "$site/$caminho");
     }
     copy("$origem/index.php", "$site/index.php");
     foreach (['dados', 'mail', 'vendor', 'cms/modulos/exemplo/migracoes'] as $pasta) {

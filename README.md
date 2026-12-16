@@ -20,6 +20,15 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 | `dados/` | banco SQLite e códigos. **Nunca envie por FTP**: apagaria o conteúdo do cliente |
 | `uploads/` | imagens enviadas. Também não envie por FTP |
 
+## Pôr num site que já existe
+
+1. Copie a pasta `cms/` para a raiz do site.
+2. O site precisa do PHPMailer e do phpdotenv: `composer require phpmailer/phpmailer vlucas/phpdotenv`.
+3. Junte ao `mail/.env` as linhas `CMS_` do `mail/.env.example`.
+4. Preencha `cms/config.php` e abra `cms/admin/`. As pastas `dados/` e `uploads/` são criadas nessa hora, já protegidas.
+
+Para atualizar, copie de novo a pasta `cms/`, menos o `config.php`. As tabelas se atualizam ao abrir o painel.
+
 ## Criar um módulo
 
 Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
