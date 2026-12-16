@@ -5,7 +5,7 @@
 use Cms\Datas;
 
 use function Cms\e;
-use function Cms\imagem;
+use function Cms\foto;
 use function Cms\linhas;
 use function Cms\textoDoSite;
 
@@ -15,7 +15,7 @@ use function Cms\textoDoSite;
 <?php foreach ($itens as $evento): ?>
     <?php $quando = Datas::doEvento($evento); ?>
     <li>
-        <?= imagem($evento['imagem'], tamanho: '(max-width: 767px) 100vw, 33vw') ?>
+        <?= foto($evento['imagem'], tamanho: '(max-width: 767px) 100vw, 33vw') ?>
         <p><time datetime="<?= e($quando['codigo']) ?>"><?= e($quando['texto']) ?></time></p>
         <h3><?= e($evento['titulo']) ?></h3>
     <?php if ($evento['local'] !== ''): ?>

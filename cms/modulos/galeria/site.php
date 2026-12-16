@@ -4,7 +4,7 @@
 
 use function Cms\atributos;
 use function Cms\e;
-use function Cms\imagem;
+use function Cms\foto;
 use function Cms\linhas;
 use function Cms\textoDoSite;
 
@@ -27,7 +27,7 @@ use function Cms\textoDoSite;
         ?>
         <li>
             <a <?= atributos(['href' => $foto['src'], 'aria-label' => $temLegenda ? null : $rotulo]) ?>>
-                <?= imagem($foto, tamanho: '(max-width: 767px) 50vw, 25vw') ?>
+                <?= foto($foto, tamanho: '(max-width: 767px) 50vw, 25vw') ?>
                 <?php if ($temLegenda): ?>
                     <span><?= e($foto['legenda']) ?></span>
                 <?php endif; ?>

@@ -7,14 +7,14 @@
 
 use function Cms\atributos;
 use function Cms\e;
-use function Cms\imagem;
+use function Cms\foto;
 use function Cms\linhas;
 use function Cms\textoDoSite;
 
 /** @var list<array<string, mixed>> $itens */
 $popup = $itens[0];
 
-$foto = imagem($popup['imagem'], $popup['alt'], '(max-width: 560px) 90vw, 500px', adiar: false);
+$foto = foto($popup['imagem'], $popup['alt'], '(max-width: 560px) 90vw, 500px');
 $temLink = $popup['link'] !== '';
 $temTexto = $popup['titulo'] !== '' || $popup['texto'] !== '' || $popup['botao'] !== '';
 $fotoComLink = $foto && $temLink && !$temTexto;

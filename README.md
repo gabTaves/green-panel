@@ -14,7 +14,7 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 | --- | --- |
 | `cms/nucleo/` | banco, login, idiomas, imagens, rascunho e registro. Igual em todos os sites |
 | `cms/nucleo/Acoes/` | o que cada botão do painel faz: entrar, salvar, enviar imagem, apagar |
-| `cms/nucleo/html.php` | funções para montar HTML, como `e()`, `atributos()` e `imagem()` |
+| `cms/nucleo/html.php` | funções para montar HTML, como `e()`, `atributos()` e `foto()` |
 | `cms/modulos/` | um módulo por pasta, com as tabelas em `migracoes/` |
 | `cms/admin/telas/` | o HTML do painel. Os que começam com `_` são pedaços usados por outras telas |
 | `cms/admin/telas/campos/` | o HTML de cada tipo de campo |

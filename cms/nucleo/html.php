@@ -43,32 +43,33 @@ function atributos(array $lista): string
 /**
  * Foto que se adapta à tela: o navegador escolhe o menor arquivo que serve.
  *
- *   <?= imagem($item['imagem'], alt: $item['alt'], tamanho: '100vw', celular: $item['imagem_celular']) ?>
+ *   <?= foto($item['imagem'], $item['alt']) ?>
+ *   <?= foto($item['imagem'], $item['alt'], '50vw', $item['imagem_celular'], ['loading' => 'eager']) ?>
  *
- * @param array<string, mixed>|null $foto como vem do painel: src, srcset, largura e altura
+ * @param array<string, mixed>|null $imagem como vem do painel: src, srcset, largura e altura
  * @param string $tamanho quanto da tela a foto ocupa, no formato do atributo sizes
  * @param array<string, mixed>|null $celular outra foto, para telas de até 767 pixels
- * @param bool $adiar espera a pessoa rolar até perto. Use false na foto do topo
+ * @param array<string, string|int|bool|null> $atributos outros do <img>. Use 'loading' => 'eager' na foto do topo
  */
-function imagem(
-    ?array $foto,
+function foto(
+    ?array $imagem,
     string $alt = '',
     string $tamanho = '100vw',
     ?array $celular = null,
-    bool $adiar = true
+    array $atributos = []
 ): string {
-    if (!$foto) {
+    if (!$imagem) {
         return '';
     }
-    $img = '<img ' . atributos([
-        'src' => $foto['src'],
-        'srcset' => $foto['srcset'] ?: null,
-        'sizes' => $foto['srcset'] ? $tamanho : null,
-        'width' => $foto['largura'],
-        'height' => $foto['altura'],
+    $img = '<img ' . atributos(array_merge([
+        'src' => $imagem['src'],
+        'srcset' => $imagem['srcset'] ?: null,
+        'sizes' => $imagem['srcset'] ? $tamanho : null,
+        'width' => $imagem['largura'] ?: null,
+        'height' => $imagem['altura'] ?: null,
         'alt' => $alt,
-        'loading' => $adiar ? 'lazy' : null,
-    ]) . '>';
+        'loading' => 'lazy',
+    ], $atributos)) . '>';
 
     return $celular ? '<picture>' . fonteParaCelular($celular) . $img . '</picture>' : $img;
 }
@@ -76,14 +77,12 @@ function imagem(
 /** @param array<string, mixed> $foto */
 function fonteParaCelular(array $foto): string
 {
-    $original = "{$foto['src']} {$foto['largura']}w";
-
     return '<source ' . atributos([
         'media' => '(max-width: 767px)',
-        'srcset' => $foto['srcset'] ? "{$foto['srcset']}, $original" : $foto['src'],
-        'sizes' => '100vw',
-        'width' => $foto['largura'],
-        'height' => $foto['altura'],
+        'srcset' => $foto['srcset'] ?: $foto['src'],
+        'sizes' => $foto['srcset'] ? '100vw' : null,
+        'width' => $foto['largura'] ?: null,
+        'height' => $foto['altura'] ?: null,
     ]) . '>';
 }
 

@@ -21,7 +21,7 @@ Prefira:
 ```php
 <?php
 $rotulo = $banner['alt'] === '' ? 'Saiba mais' : null;
-$foto = imagem($banner['imagem'], $banner['alt']);
+$foto = foto($banner['imagem'], $banner['alt']);
 ?>
 <a <?= atributos(['href' => $banner['link'], 'aria-label' => $rotulo]) ?>><?= $foto ?></a>
 ```
@@ -41,7 +41,7 @@ $foto = imagem($banner['imagem'], $banner['alt']);
 | `e($texto)` | mostrar um texto com segurança |
 | `linhas($texto)` | o mesmo, mantendo as quebras de linha |
 | `atributos([...])` | atributos de uma tag, já escapados |
-| `imagem($foto, $alt, $tamanho, $celular)` | foto que se adapta à tela, com versão para celular |
+| `foto($imagem, $alt, $tamanho, $celular)` | foto que se adapta à tela, com versão para celular |
 | `parte('_nome', [...])` | incluir um pedaço de tela, só com os dados que ele recebe |
 | `camposEscondidos([...])` | campos escondidos e proteção dos formulários do painel |
 

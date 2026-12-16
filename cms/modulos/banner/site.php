@@ -4,7 +4,7 @@
 
 use function Cms\atributos;
 use function Cms\e;
-use function Cms\imagem;
+use function Cms\foto;
 use function Cms\linhas;
 use function Cms\textoDoSite;
 
@@ -15,7 +15,8 @@ use function Cms\textoDoSite;
     <?php
     $soImagem = $banner['titulo'] === '' && $banner['texto'] === '' && $banner['botao'] === '';
     $temLink = $banner['link'] !== '';
-    $foto = imagem($banner['imagem'], $banner['alt'], '100vw', $banner['imagem_celular'], adiar: $posicao > 0);
+    $carregar = ['loading' => $posicao === 0 ? 'eager' : 'lazy']; // a primeira já aparece ao abrir a página
+    $foto = foto($banner['imagem'], $banner['alt'], '100vw', $banner['imagem_celular'], $carregar);
     ?>
 
     <?php if ($soImagem): ?>
