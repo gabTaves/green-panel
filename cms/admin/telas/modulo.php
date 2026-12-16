@@ -2,7 +2,6 @@
 
 use Cms\Modulos;
 use Cms\Sessao;
-use Cms\Site;
 
 use function Cms\e;
 use function Cms\t;
@@ -32,7 +31,7 @@ $ultimo = count($itens) - 1;
     <?php foreach ($itens as $i => $item) {
         $nome = Modulos::nomeDoItem($modulo, $item);
         [$tipo, $situacao] = Modulos::situacao($item);
-        $foto = $modulo['foto'] ? Site::imagem((int) $item[$modulo['foto']]) : null; ?>
+        $foto = $modulo['foto'] ? Modulos::fotoDoItem($modulo, $item) : null; ?>
         <li data-id="<?= (int) $item['id'] ?>">
             <a class="linha" href="?p=item&amp;m=<?= e($modulo['slug']) ?>&amp;id=<?= (int) $item['id'] ?>">
             <?php if ($modulo['foto']) { ?>

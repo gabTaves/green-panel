@@ -38,6 +38,24 @@ final class Site
     }
 
     /**
+     * O conteúdo do módulo sem o HTML, para montar outro visual. Com erro, vem vazio e não quebra a página.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function dados(string $slug): array
+    {
+        try {
+            $modulo = Modulos::um($slug);
+
+            return $modulo ? self::itens($modulo) : [];
+        } catch (\Throwable $erro) {
+            error_log("cms, dados de $slug: " . $erro);
+
+            return [];
+        }
+    }
+
+    /**
      * Itens prontos para mostrar: textos no idioma da página e imagens com endereço e tamanhos.
      *
      * @param array<string, mixed> $modulo
@@ -61,7 +79,9 @@ final class Site
                     $item[$nome] = Idiomas::texto($item[$nome]);
                 } elseif ($campo['tipo'] === 'imagem') {
                     $item[$nome] = self::imagem((int) $item[$nome]);
-                } elseif ($campo['tipo'] === 'url' && !Campos::linkSeguro((string) $item[$nome])) {
+                } elseif ($campo['tipo'] === 'imagens') {
+                    $item[$nome] = self::fotos($item[$nome]);
+                } elseif (in_array($campo['tipo'], ['url', 'rede'], true) && !Campos::linkSeguro((string) $item[$nome])) {
                     $item[$nome] = '';
                 }
             }
@@ -94,9 +114,35 @@ final class Site
     public static function imagem(int $id): ?array
     {
         $imagem = $id ? Banco::um('cms_imagens', ['id' => $id]) : null;
-        if (!$imagem) {
-            return null;
+
+        return $imagem ? self::pronta($imagem) : null;
+    }
+
+    /**
+     * As fotos de um campo de várias, com a legenda no idioma da página.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function fotos(?string $guardado): array
+    {
+        $fotos = Campos::abrirFotos($guardado);
+        $imagens = array_column(Banco::buscar('cms_imagens', ['id' => array_column($fotos, 'id')]), null, 'id');
+        $prontas = [];
+        foreach ($fotos as $foto) {
+            if (isset($imagens[$foto['id']])) {
+                $prontas[] = ['legenda' => Idiomas::texto($foto['legenda'])] + self::pronta($imagens[$foto['id']]);
+            }
         }
+
+        return $prontas;
+    }
+
+    /**
+     * @param array<string, mixed> $imagem
+     * @return array{src: string, srcset: string, largura: int, altura: int}
+     */
+    private static function pronta(array $imagem): array
+    {
         $base = self::base();
 
         return [

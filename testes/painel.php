@@ -78,9 +78,36 @@ function testarPainel(string $site): void
         confere('e a lista usa a descrição da foto como nome', str_contains($pedir('edu', '?p=modulo&m=banner')['texto'], 'nome">Promoção<'));
         $pedir('edu', '', ['id' => '2', 'versao' => preg_match('/name="versao" value="(\d+)"/', $pedir('edu', '?p=item&m=banner&id=2')['texto'], $m) ? $m[1] : '', 'f[imagem_celular]' => $banner['f[imagem]']] + $so);
         confere('foto para celular', (bool) preg_match('#<picture><source media="\(max-width: 767px\)" srcset="[^"]+-480\.webp 480w[^>]+>\s*<img [^>]+></picture></a>#', $pagina()));
+        // Contato: um item só, que abre direto
+        $versaoDe = static fn (string $onde): string => preg_match('/name="versao" value="(\d+)"/', $pedir('edu', $onde)['texto'], $m) ? $m[1] : '';
+        confere('contato abre direto no formulário', $pedir('edu', '?p=modulo&m=contato')['destino'] === '?p=item&m=contato');
+        $contato = ['acao' => 'publicar-item', 'm' => 'contato', 'token' => $banner['token'], 'f[whatsapp]' => '(11) 91234-5678', 'f[mensagem][pt-br]' => 'Olá & bom dia', 'f[telefone]' => '+351 21 123 4567', 'f[instagram]' => '@exemplo.oficial', 'f[youtube]' => 'youtube.com/@exemplo', 'f[email]' => 'contato@exemplo.com'];
+        foreach (['telefone' => 'ligue já', 'email' => 'sem arroba', 'instagram' => 'javascript:alert(1)'] as $campo => $ruim) {
+            confere("recusa $campo inválido", $pedir('edu', '', ["f[$campo]" => $ruim] + $contato)['codigo'] === 422);
+        }
+        $pedir('edu', '', $contato);
+        $html = $pagina();
+        confere('WhatsApp com o país e a mensagem', str_contains($html, 'https://wa.me/5511912345678?text=Ol%C3%A1%20%26%20bom%20dia"'));
+        confere('telefone de outro país', str_contains($html, 'href="tel:+351211234567"'));
+        confere('redes pelo nome ou pelo endereço', str_contains($html, 'href="https://www.instagram.com/exemplo.oficial"') && str_contains($html, 'href="https://youtube.com/@exemplo"'));
+        confere('não cria um segundo contato', str_contains($pedir('edu', '', $contato)['texto'], 'Outra pessoa alterou') && $pedir('edu', '?p=item&m=contato')['destino'] === '?p=item&m=contato&id=1');
+
+        // Galeria: várias fotos, com legenda e ordem
+        $envio = $pedir('edu', '', ['acao' => 'enviar-imagem', 'json' => '1', 'token' => $banner['token'], 'imagem' => new CURLFile("$site/logo.png")]);
+        $outra = preg_match('/"id":(\d+)/', $envio['texto'], $m) ? $m[1] : '';
+        $album = ['acao' => 'publicar-item', 'm' => 'galeria', 'token' => $banner['token'], 'f[titulo][pt-br]' => 'Praia', 'f[ativo]' => '1'];
+        confere('álbum sem foto é recusado', str_contains($pedir('edu', '', $album)['texto'], 'Preencha o campo'));
+        $duas = ['f[fotos][0][id]' => $outra, 'f[fotos][0][legenda][pt-br]' => 'Segunda <b>', 'f[fotos][1][id]' => $banner['f[imagem]'], 'f[fotos][2][id]' => '99999', 'f[fotos][3][id]' => $banner['f[imagem]']];
+        confere('publica o álbum', $pedir('edu', '', $duas + $album)['destino'] === '?p=modulo&m=galeria');
+        $html = strstr($pagina(), 'cms-galeria') ?: '';
+        confere('na ordem, sem repetida nem inexistente', substr_count($html, '<img') === 2 && strpos($html, 'Segunda &lt;b&gt;') < strpos($html, 'Ampliar a foto 2'));
+        $pedir('edu', '', ['id' => '1', 'versao' => $versaoDe('?p=item&m=galeria&id=1'), 'f[fotos][0][tirar]' => '1', 'arquivo_fotos[0]' => new CURLFile("$site/logo.png")] + $duas + $album);
+        confere('sem JavaScript, tira uma e envia outra', substr_count($pagina(), 'Ampliar a foto') === 2 && !str_contains($pagina(), 'Segunda'));
+        confere('a capa aparece na lista', (bool) preg_match('/class="foto"><img src="[^"]+"/', $pedir('edu', '?p=modulo&m=galeria')['texto']));
         $r = $pedir('edu', '?p=imagens');
+        confere('foto de álbum não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => preg_match('/name="f\[fotos\]\[1\]\[id\]" value="(\d+)"/', $pedir('edu', '?p=item&m=galeria&id=1')['texto'], $m) ? $m[1] : ''])['texto'], 'está em uso'));
         confere('imagem em uso não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => $banner['f[imagem]']])['texto'], 'está em uso'));
-        foreach (['modulo&m=banner', 'item&m=banner', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {
+        foreach (['modulo&m=banner', 'item&m=banner', 'modulo&m=galeria', 'item&m=galeria&id=1', 'item&m=contato&id=1', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {
             $r = $pedir('admin', "?p=$tela");
             confere("abre a tela $tela", $r['codigo'] === 200 && str_contains($r['texto'], '</html>'));
         }

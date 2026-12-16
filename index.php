@@ -19,8 +19,12 @@ require __DIR__ . '/cms/site.php';
 
     <main>
         <h1>Esta página mostra os blocos do painel</h1>
-        <p>O banner acima vem do módulo Banners. Só aparece o que foi publicado.</p>
+        <p>Banners, galeria e contato vêm do painel. Só aparece o que foi publicado.</p>
         <p><a href="cms/admin/">Abrir o painel</a></p>
+        <?= cms('galeria') ?>
+
+        <?= cms('contato') ?>
+
     </main>
 </body>
 </html>

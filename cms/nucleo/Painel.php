@@ -123,8 +123,16 @@ final class Painel
         if ($papel === null) {
             http_response_code(404);
         }
-        $aviso = $erro !== '' ? [$erro, false] : Sessao::pegarAviso();
         $id = (int) self::texto($_POST['id'] ?? $_GET['id'] ?? '0');
+        if ($modulo && $modulo['unico'] && $erro === '') { // sem lista: vai direto ao único item
+            $unico = (int) (Itens::noPainel($modulo['tabela'])[0]['id'] ?? 0);
+            if ($tela === 'modulo' || ($tela === 'item' && $id !== $unico)) {
+                self::ir('item', array_filter(['m' => $modulo['slug'], 'id' => $unico]));
+
+                return;
+            }
+        }
+        $aviso = $erro !== '' ? [$erro, false] : Sessao::pegarAviso();
         if ($tela === 'item' && $id && !Itens::um($modulo['tabela'], $id)) {
             Sessao::avisar(t('erro.item_sumiu'), false);
             self::ir('modulo', ['m' => $modulo['slug']]);
@@ -162,7 +170,11 @@ final class Painel
         $pagina = Config::painel('paginas', [])[$modulo['slug']] ?? '';
 
         return [
-            'titulo' => $id ? Modulos::nomeDoItem($modulo, $item) : t('titulo.novo', $modulo['singular']),
+            'titulo' => match (true) {
+                $modulo['unico'] => $modulo['nome'],
+                $id > 0 => Modulos::nomeDoItem($modulo, $item),
+                default => t('titulo.novo', $modulo['singular']),
+            },
             'modulo' => $modulo,
             'item' => $item,
             'previa' => "../../$pagina?previa=" . Previa::codigo(),
@@ -202,6 +214,9 @@ final class Painel
         $dados = Campos::receber($modulo, $atual);
         if (!$id) {
             $ordens = array_column(Itens::noPainel($tabela), 'ordem');
+            if ($modulo['unico'] && $ordens) { // outra pessoa salvou primeiro
+                throw new Conflito(t('erro.conflito'));
+            }
             $id = Itens::criar($tabela, $dados + ['ordem' => $ordens ? (int) max($ordens) + 1 : 1]);
         } elseif ($atual['remover'] || (int) post('versao') !== (int) $atual['versao'] || array_map('strval', $dados) !== array_map('strval', array_replace($dados, array_intersect_key($atual, $dados)))) {
             Itens::salvar($tabela, $id, (int) post('versao'), $dados);
@@ -344,7 +359,7 @@ final class Painel
     {
         $id = Imagens::receber($_FILES['imagem'] ?? []);
         if (post('json') === '1') {
-            self::json(200, ['id' => $id, 'src' => Site::imagem($id)['src']]);
+            self::json(200, ['id' => $id] + Site::imagem($id));
 
             return;
         }

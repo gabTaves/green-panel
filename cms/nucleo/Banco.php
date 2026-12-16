@@ -250,6 +250,11 @@ final class Banco
                 $partes[] = self::nome($coluna) . ($operador === '<>' ? ' IS NOT NULL' : ' IS NULL');
                 continue;
             }
+            if (is_array($valor)) { // qualquer um da lista
+                $partes[] = $valor ? self::nome($coluna) . ' IN (' . implode(', ', array_fill(0, count($valor), '?')) . ')' : '1 = 0';
+                array_push($valores, ...array_values($valor));
+                continue;
+            }
             $partes[] = self::nome($coluna) . " $operador ?";
             $valores[] = $valor;
         }

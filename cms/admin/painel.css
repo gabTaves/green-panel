@@ -79,6 +79,8 @@ button.texto { padding: 8px 10px; color: var(--errado-texto); background: none; 
 .foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .nome { font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 
+.cartoes .foto svg { display: block; width: 56px; height: 100%; margin: 0 auto; fill: none; stroke: var(--suave); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
 /* Lista com fotos grandes */
 .barra { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
 .lista { display: grid; gap: 14px; max-width: 1080px; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -108,6 +110,16 @@ button.texto { padding: 8px 10px; color: var(--errado-texto); background: none; 
 .envio .botao { position: absolute; right: 12px; bottom: 12px; margin: 0; }
 .envio input[type="file"] { position: absolute; inset: 0; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .envio .botao:focus-within { outline: 3px solid var(--texto); outline-offset: 2px; }
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 12px; padding: 0; list-style: none; }
+.fotos:empty { display: none; }
+.fotos li { padding: 8px; background: var(--fundo); border-radius: 12px; }
+.fotos img { display: block; width: 100%; height: 110px; object-fit: cover; background: var(--simples); border-radius: 8px; cursor: grab; }
+.fotos input:not([type]) { margin-top: 8px; }
+.foto-acoes { display: flex; gap: 4px; margin-top: 6px; }
+.foto-acoes button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; }
+.campo .mais-fotos { position: relative; display: flex; margin: 0; color: var(--texto); background: var(--simples); }
+.mais-fotos input { position: absolute; inset: 0; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.mais-fotos:focus-within { outline: 3px solid var(--cor); outline-offset: 2px; }
 .idiomas, .telas { display: inline-flex; gap: 4px; padding: 4px; background: var(--simples); border-radius: 12px; }
 .idiomas { flex-wrap: wrap; margin-bottom: 18px; }
 .idiomas button, .telas button { min-height: 40px; padding: 4px 14px; color: var(--texto); background: none; border-radius: 9px; }
@@ -125,9 +137,9 @@ button.texto { padding: 8px 10px; color: var(--errado-texto); background: none; 
 table { width: 100%; background: var(--caixa); border-collapse: collapse; border-radius: 16px; }
 th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--linha); }
 main > form:not(.barra, [data-ordenar]) { max-width: 520px; }
-.imagens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 18px; margin-top: 28px; padding: 0; list-style: none; }
-.imagens img { display: block; width: 100%; height: 170px; object-fit: contain; background: var(--simples); border-radius: 12px; }
-.imagens p { margin: 8px 0; overflow-wrap: anywhere; }
+ul.imagens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 18px; margin-top: 28px; padding: 0; list-style: none; }
+ul.imagens img { display: block; width: 100%; height: 170px; object-fit: contain; background: var(--simples); border-radius: 12px; }
+ul.imagens p { margin: 8px 0; overflow-wrap: anywhere; }
 
 @media (max-width: 1080px) {
     .editor { grid-template-columns: minmax(0, 1fr); }

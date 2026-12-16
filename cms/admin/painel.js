@@ -34,10 +34,13 @@ function iniciarEditor(raiz) {
         try {
             const resposta = await fetch(endereco, { method: 'POST', body: dados });
             const pagina = new DOMParser().parseFromString(await resposta.text(), 'text/html');
-            const novo = pagina.querySelector(bloco);
-            const atual = iframe.contentDocument?.querySelector(bloco);
-            if (numero === pedido && novo && atual) {
-                atual.innerHTML = novo.innerHTML;
+            const atuais = iframe.contentDocument?.querySelectorAll(bloco) ?? [];
+            if (numero === pedido) {
+                pagina.querySelectorAll(bloco).forEach((novo, i) => {
+                    if (atuais[i]) {
+                        atuais[i].innerHTML = novo.innerHTML;
+                    }
+                });
             }
         } catch {
             // sem conexão: a prévia fica como estava, e a próxima mudança tenta de novo
@@ -131,7 +134,140 @@ function iniciarEditor(raiz) {
     });
 
     for (const campo of form.querySelectorAll('input[type="file"]')) {
-        campo.addEventListener('change', () => enviarFoto(campo));
+        campo.addEventListener('change', () => (campo.multiple ? enviarFotos(campo) : enviarFoto(campo)));
+    }
+    form.querySelectorAll('.fotos').forEach(iniciarFotos);
+
+    // Envia uma foto e devolve o que o painel respondeu
+    async function enviar(campo, arquivo) {
+        const dados = new FormData();
+        dados.set('token', form.elements.token.value);
+        dados.set('acao', 'enviar-imagem');
+        dados.set('json', '1');
+        dados.set('imagem', arquivo);
+        let resposta;
+        let retorno;
+        try {
+            resposta = await fetch('?p=imagens', { method: 'POST', body: dados });
+            retorno = await resposta.json();
+        } catch {
+            throw new Error(campo.dataset.falha);
+        }
+        if (!resposta.ok) {
+            throw new Error(retorno.erro);
+        }
+        return retorno;
+    }
+
+    // Enquanto uma foto sobe, não dá para salvar sem ela
+    let enviando = 0;
+    function ocupar(soma) {
+        enviando += soma;
+        form.querySelectorAll('.acoes button').forEach((b) => { b.disabled = enviando > 0; });
+    }
+
+    // Várias de uma vez: vão uma a uma, e a que falhar não impede as outras
+    async function enviarFotos(campo) {
+        const caixa = campo.closest('.campo');
+        const lista = caixa.querySelector('.fotos');
+        const erro = caixa.querySelector('.erro-campo');
+        const rotulo = campo.previousElementSibling;
+        const antes = rotulo.textContent;
+        const arquivos = [...campo.files];
+        const falhas = [];
+        campo.value = '';
+        erro.textContent = '';
+        if (lista.children.length + arquivos.length > Number(lista.dataset.max)) {
+            erro.textContent = campo.dataset.demais;
+            return;
+        }
+        campo.disabled = true;
+        ocupar(1);
+        for (const [i, arquivo] of arquivos.entries()) {
+            rotulo.textContent = `${campo.dataset.enviando} ${i + 1}/${arquivos.length}`;
+            try {
+                lista.append(novaFoto(caixa.querySelector('template'), await enviar(campo, arquivo)));
+                mudou = true;
+            } catch (falha) {
+                falhas.push(`${arquivo.name}: ${falha.message}`);
+            }
+        }
+        erro.textContent = falhas.join(' ');
+        rotulo.textContent = antes;
+        campo.disabled = false;
+        ocupar(-1);
+        atualizar();
+    }
+
+    function novaFoto(modelo, foto) {
+        const item = modelo.content.firstElementChild.cloneNode(true);
+        for (const entrada of item.querySelectorAll('[name]')) {
+            entrada.name = entrada.name.replace('[NOVA]', `[n${foto.id}]`);
+        }
+        item.querySelector('input[type="hidden"]').value = foto.id;
+        Object.assign(item.querySelector('img'), { sizes: '180px', srcset: foto.srcset, src: foto.src });
+        for (const parte of item.querySelectorAll('[data-em]')) {
+            parte.hidden = idioma !== '' && parte.dataset.em !== idioma;
+        }
+        item.querySelector('.foto-acoes').hidden = false;
+        return item;
+    }
+
+    // Ordem das fotos: arrastar ou usar as setas. Vale a posição no formulário
+    function iniciarFotos(lista) {
+        let levando = null;
+        const mexeu = () => {
+            mudou = true;
+            atualizar();
+        };
+        lista.querySelectorAll('.foto-acoes').forEach((acoes) => { acoes.hidden = false; });
+        lista.addEventListener('click', (e) => {
+            const item = e.target.closest('li');
+            const mover = e.target.closest('[data-mover]');
+            if (mover) {
+                const depois = mover.dataset.mover === '1';
+                const vizinho = depois ? item.nextElementSibling : item.previousElementSibling;
+                if (vizinho) {
+                    vizinho[depois ? 'after' : 'before'](item);
+                    mover.focus();
+                    mexeu();
+                }
+            } else if (e.target.closest('[data-fora]')) {
+                const proximo = item.nextElementSibling ?? item.previousElementSibling;
+                item.remove();
+                (proximo?.querySelector('[data-fora]') ?? lista.closest('.campo').querySelector('input[type="file"]')).focus();
+                mexeu();
+            }
+        });
+        lista.addEventListener('dragstart', (e) => {
+            if (e.target.tagName === 'IMG') {
+                levando = e.target.closest('li');
+                levando.classList.add('levando');
+            }
+        });
+        form.addEventListener('dragover', (e) => {
+            if (!levando) {
+                return;
+            }
+            e.preventDefault();
+            const alvo = e.target.closest('.fotos > li');
+            if (alvo && alvo !== levando && alvo.parentElement === lista) {
+                const depois = levando.compareDocumentPosition(alvo) & Node.DOCUMENT_POSITION_FOLLOWING;
+                alvo[depois ? 'after' : 'before'](levando);
+            }
+        });
+        form.addEventListener('drop', (e) => {
+            if (levando) {
+                e.preventDefault(); // senão a foto arrastada seria enviada de novo
+            }
+        });
+        lista.addEventListener('dragend', () => {
+            if (levando) {
+                levando.classList.remove('levando');
+                levando = null;
+                mexeu();
+            }
+        });
     }
 
     async function enviarFoto(campo) {
@@ -142,21 +278,11 @@ function iniciarEditor(raiz) {
         if (!campo.files[0]) {
             return;
         }
-        const dados = new FormData();
-        dados.set('token', form.elements.token.value);
-        dados.set('acao', 'enviar-imagem');
-        dados.set('json', '1');
-        dados.set('imagem', campo.files[0]);
         rotulo.textContent = campo.dataset.enviando;
         erro.textContent = '';
-        const botoes = form.querySelectorAll('.acoes button');
-        botoes.forEach((b) => { b.disabled = true; });
+        ocupar(1);
         try {
-            const resposta = await fetch('?p=imagens', { method: 'POST', body: dados });
-            const retorno = await resposta.json();
-            if (!resposta.ok) {
-                throw new Error(retorno.erro);
-            }
+            const retorno = await enviar(campo, campo.files[0]);
             caixa.querySelector('input[type="hidden"]').value = retorno.id;
             const foto = caixa.querySelector('img');
             foto.src = retorno.src;
@@ -167,11 +293,11 @@ function iniciarEditor(raiz) {
             mudarTela(campo.dataset.tela);
             atualizar();
         } catch (falha) {
-            erro.textContent = falha instanceof SyntaxError || !falha.message || falha instanceof TypeError ? campo.dataset.falha : falha.message;
+            erro.textContent = falha.message;
             rotulo.textContent = antes;
         } finally {
             campo.value = ''; // já foi enviada: não vai de novo com o formulário
-            botoes.forEach((b) => { b.disabled = false; });
+            ocupar(-1);
         }
     }
 

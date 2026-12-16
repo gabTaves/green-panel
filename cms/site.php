@@ -31,3 +31,15 @@ function cms(string $modulo): string
 {
     return Cms\Site::bloco($modulo);
 }
+
+/**
+ * O conteúdo de um módulo, para usar fora do bloco. Vem sem escapar: mostre com Cms\e().
+ *
+ *   $contato = cmsDados('contato')[0] ?? null;
+ *
+ * @return list<array<string, mixed>>
+ */
+function cmsDados(string $modulo): array
+{
+    return Cms\Site::dados($modulo);
+}

@@ -24,13 +24,15 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 
 Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
 
-- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui. Tipos de campo: `texto`, `texto_longo`, `url`, `imagem`, `data` e `sim_nao`. Opções: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`.
+- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui. Tipos de campo: `texto`, `texto_longo`, `url`, `email`, `telefone`, `rede` (perfil de rede social, com a opção `base`), `imagem`, `imagens` (várias fotos, com legenda e ordem), `data` e `sim_nao`. Opções: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`. Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`.
 - `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página.
 
 ## Mostrar no site
 
 No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo.
+
+Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Vem sem escapar: mostre com `Cms\e()`. `Cms\telefone()` devolve o número pronto para o link.
 
 A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
 

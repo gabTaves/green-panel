@@ -9,7 +9,8 @@ namespace Cms;
  *
  *   nome, singular, icone, tabela
  *   titulo  campo que dá nome ao item nas listas, ou vários: vale o primeiro preenchido
- *   foto    campo de imagem que aparece grande nas listas (opcional)
+ *   unico   true quando há um só, como os dados de contato: sem lista, abre direto o formulário (opcional)
+ *   foto    campo de imagem, ou de várias, que aparece grande nas listas (opcional)
  *   previa  'item' mostra na prévia só o item em edição (opcional)
  *   campos  veja Campos
  */
@@ -23,7 +24,7 @@ final class Modulos
         foreach ($ligados as $slug) {
             $arquivo = Config::raiz('cms/modulos/' . basename($slug) . '/modulo.php');
             if (is_file($arquivo)) {
-                $lista[$slug] = (require $arquivo) + ['slug' => $slug, 'icone' => 'texto', 'foto' => '', 'previa' => ''];
+                $lista[$slug] = (require $arquivo) + ['slug' => $slug, 'icone' => 'texto', 'foto' => '', 'unico' => false, 'previa' => ''];
             }
         }
 
@@ -77,6 +78,21 @@ final class Modulos
         return t('texto.sem_titulo');
     }
 
+    /**
+     * A foto grande do item nas listas. De um campo com várias, a primeira.
+     *
+     * @param array<string, mixed> $modulo
+     * @param array<string, mixed> $item
+     * @return array<string, mixed>|null
+     */
+    public static function fotoDoItem(array $modulo, array $item): ?array
+    {
+        $valor = $item[$modulo['foto']] ?? null;
+        $varias = ($modulo['campos'][$modulo['foto']]['tipo'] ?? '') === 'imagens';
+
+        return Site::imagem((int) ($varias ? Campos::abrirFotos($valor)[0]['id'] ?? 0 : $valor));
+    }
+
     /** Nome de uma tabela para o registro: "mod_banner" vira "Banners". */
     public static function nomeDaTabela(string $tabela): string
     {
@@ -97,10 +113,11 @@ final class Modulos
     public static function usaImagem(int $imagem): bool
     {
         foreach (self::lista() as $modulo) {
-            $campos = array_keys(array_filter($modulo['campos'], static fn (array $campo): bool => $campo['tipo'] === 'imagem'));
+            $campos = array_filter($modulo['campos'], static fn (array $campo): bool => in_array($campo['tipo'], ['imagem', 'imagens'], true));
             foreach ([...Banco::buscar($modulo['tabela']), ...Itens::noPainel($modulo['tabela'])] as $item) {
-                foreach ($campos as $campo) {
-                    if ((int) ($item[$campo] ?? 0) === $imagem) {
+                foreach ($campos as $nome => $campo) {
+                    $valor = $item[$nome] ?? null;
+                    if (in_array($imagem, $campo['tipo'] === 'imagens' ? array_column(Campos::abrirFotos($valor), 'id') : [(int) $valor], true)) {
                         return true;
                     }
                 }

@@ -10,6 +10,14 @@ function e(string|int|float|null $texto): string
     return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Só os números do telefone, com o código do país, para links do WhatsApp e tel:. Sem +, vale o país do config. */
+function telefone(string $telefone): string
+{
+    $numeros = (string) preg_replace('/\D/', '', $telefone);
+
+    return str_starts_with(ltrim($telefone), '+') ? $numeros : Config::painel('pais', '55') . ltrim($numeros, '0');
+}
+
 /** Data e hora no formato guardado no banco. */
 function agora(int $segundos = 0): string
 {

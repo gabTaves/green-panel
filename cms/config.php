@@ -21,5 +21,8 @@ return [
     // Página que a prévia de cada módulo abre, a partir da raiz do site. Sem indicar, é a inicial
     'paginas' => [],
 
+    // Código do país dos telefones digitados sem +
+    'pais' => '55',
+
     'fuso' => 'America/Sao_Paulo',
 ];

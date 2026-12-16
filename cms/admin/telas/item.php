@@ -1,5 +1,6 @@
 <?php
 
+use Cms\Campos;
 use Cms\Idiomas;
 use Cms\Imagens;
 use Cms\Modulos;
@@ -12,7 +13,7 @@ use function Cms\t;
 /** @var array $modulo @var array $item @var string $previa @var bool $conflito */
 $idiomas = Idiomas::lista();
 $traduz = count($idiomas) > 1 && array_filter($modulo['campos'], static fn (array $campo): bool => !empty($campo['traduzir']));
-$volta = '?p=modulo&m=' . rawurlencode($modulo['slug']);
+$volta = $modulo['unico'] ? '?p=inicio' : '?p=modulo&m=' . rawurlencode($modulo['slug']);
 $endereco = '?p=item&m=' . rawurlencode($modulo['slug']) . ($item['id'] ? '&id=' . (int) $item['id'] : '');
 [$tipo, $situacao] = Modulos::situacao($item);
 
@@ -28,10 +29,10 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
 
     return '<label for="' . e($id) . "\">$rotulo</label>" . ($campo['tipo'] === 'texto_longo'
         ? "<textarea $atributos rows=\"3\">" . e($valor) . '</textarea>'
-        : '<input ' . $atributos . ' type="' . ($campo['tipo'] === 'data' ? 'date' : 'text') . '" value="' . e($valor) . '">');
+        : '<input ' . $atributos . ' type="' . (['data' => 'date', 'email' => 'email', 'telefone' => 'tel'][$campo['tipo']] ?? 'text') . '"' . (in_array($campo['tipo'], ['url', 'rede'], true) ? ' autocapitalize="none" spellcheck="false"' : '') . ' value="' . e($valor) . '">');
 };
 ?>
-<p class="trilha"><a href="<?= e($volta) ?>">← <?= e($modulo['nome']) ?></a> <span class="selo <?= e($tipo) ?>"><?= e($situacao) ?></span></p>
+<p class="trilha"><a href="<?= e($volta) ?>">← <?= e($modulo['unico'] ? t('titulo.inicio') : $modulo['nome']) ?></a> <span class="selo <?= e($tipo) ?>"><?= e($situacao) ?></span></p>
 <?php if ($conflito) { ?>
 <p><a href="<?= e($endereco) ?>"><?= e(t('link.versao_atual')) ?></a></p>
 <?php } ?>
@@ -66,6 +67,22 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
         <?php } ?>
         <p class="erro-campo" role="alert"></p>
         <p class="ajuda"><?= e(trim(($campo['ajuda'] ?? '') . ' ' . t('campo.imagem', Imagens::MAXIMO_MB))) ?></p>
+    <?php } elseif ($campo['tipo'] === 'imagens') {
+        $umaFoto = static function (string $chave, array $foto) use ($nome): void {
+            require __DIR__ . '/_foto.php';
+        }; ?>
+        <span class="rotulo" id="r-<?= e($nome) ?>"><?= e($campo['rotulo']) ?></span>
+        <ul class="fotos" data-max="<?= (int) ($campo['max'] ?? 100) ?>">
+        <?php foreach (Campos::abrirFotos($valor) as $i => $foto) {
+            $umaFoto((string) $i, $foto + (Site::imagem((int) $foto['id']) ?? []));
+        } ?>
+        </ul>
+        <template><?php $umaFoto('NOVA', []); ?></template>
+        <label class="botao mais-fotos"><span><?= e(t('botao.adicionar_fotos')) ?></span>
+            <input type="file" multiple name="arquivo_<?= e($nome) ?>[]" accept="image/jpeg,image/png,image/webp" data-enviando="<?= e(t('texto.enviando')) ?>" data-falha="<?= e(t('erro.envio')) ?>" data-demais="<?= e(t('erro.fotos_demais', $campo['max'] ?? 100)) ?>">
+        </label>
+        <p class="erro-campo" role="alert"></p>
+        <p class="ajuda"><?= e(trim(($campo['ajuda'] ?? '') . ' ' . t('campo.imagem', Imagens::MAXIMO_MB))) ?></p>
     <?php } elseif ($campo['tipo'] === 'sim_nao') { ?>
         <label class="marcar"><input type="checkbox" name="f[<?= e($nome) ?>]" value="1"<?= $valor ? ' checked' : '' ?>><?= e($campo['rotulo']) ?></label>
     <?php } elseif (!empty($campo['traduzir'])) { ?>
@@ -75,7 +92,7 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
     <?php } else { ?>
         <?= $entrada($nome, $campo, (string) $valor) ?>
     <?php } ?>
-    <?php if (!empty($campo['ajuda']) && $campo['tipo'] !== 'imagem') { ?>
+    <?php if (!empty($campo['ajuda']) && !in_array($campo['tipo'], ['imagem', 'imagens'], true)) { ?>
         <p class="ajuda" id="ajuda-<?= e($nome) ?>"><?= e($campo['ajuda']) ?></p>
     <?php } ?>
     </div>
@@ -88,7 +105,7 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
         <?php if ($item['publicado'] && $item['pendente']) { ?>
             <button class="texto" name="acao" value="descartar-item" formnovalidate><?= e(t('botao.descartar')) ?></button>
         <?php } ?>
-        <?php if (!$item['remover']) { ?>
+        <?php if (!$item['remover'] && !$modulo['unico']) { ?>
             <button class="texto" name="acao" value="apagar-item" formnovalidate><?= e(t('botao.apagar')) ?></button>
         <?php } ?>
         </span>

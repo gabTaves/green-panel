@@ -45,6 +45,16 @@ final class Idiomas
     }
 
     /**
+     * Um texto fixo de um bloco no idioma da página, como "Saiba mais". Sem esse idioma, vale o primeiro.
+     *
+     * @param array<string, string> $textos
+     */
+    public static function escolher(array $textos): string
+    {
+        return $textos[self::$atual] ?? (string) reset($textos);
+    }
+
+    /**
      * Todos os idiomas, para preencher o formulário. Sem tradução, vem vazio.
      *
      * @return array<string, string>
