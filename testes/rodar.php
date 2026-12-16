@@ -63,6 +63,7 @@ function montarSite(string $site, string $env): void
             copy($arquivo->getPathname(), "$site/$caminho");
         }
     }
+    copy("$origem/index.php", "$site/index.php");
     foreach (['dados', 'mail', 'vendor', 'cms/modulos/exemplo/migracoes'] as $pasta) {
         mkdir("$site/$pasta", 0755, true);
     }

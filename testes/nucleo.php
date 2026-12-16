@@ -21,7 +21,7 @@ function testarNucleo(string $site): void
     Banco::conectar();
 
     echo 'Banco e migrações', PHP_EOL;
-    confere('cria as tabelas do núcleo e do módulo', Migracoes::aplicar() === ['nucleo/001_criar', 'exemplo/001_criar']);
+    confere('cria as tabelas do núcleo e do módulo', Migracoes::aplicar() === ['nucleo/001_criar', 'banner/001_criar', 'exemplo/001_criar']);
     confere('não repete o que já aplicou', Migracoes::aplicar() === []);
     copy(__DIR__ . '/exemplo/002_link.php', "$site/cms/modulos/exemplo/migracoes/002_link.php");
     confere('aplica só a migração nova', Migracoes::aplicar() === ['exemplo/002_link']);

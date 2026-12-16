@@ -14,6 +14,7 @@ final class Painel
     private const TELAS = [
         'login' => 'publico', 'esqueci' => 'publico', 'redefinir' => 'publico', 'primeiro-acesso' => 'publico',
         'inicio' => 'editor', 'imagens' => 'editor', 'conta' => 'editor',
+        'modulo' => 'editor', 'item' => 'editor',
         'usuarios' => 'administrador', 'usuario' => 'administrador', 'registro' => 'administrador',
     ];
 
@@ -27,6 +28,12 @@ final class Painel
         'trocar-senha' => ['trocarSenha', 'editor', 'conta'],
         'enviar-imagem' => ['enviarImagem', 'editor', 'imagens'],
         'apagar-imagem' => ['apagarImagem', 'editor', 'imagens'],
+        'salvar-item' => ['salvarItem', 'editor', 'item'],
+        'publicar-item' => ['publicarItem', 'editor', 'item'],
+        'descartar-item' => ['descartarItem', 'editor', 'item'],
+        'apagar-item' => ['apagarItem', 'editor', 'item'],
+        'publicar-tudo' => ['publicarTudo', 'editor', 'modulo'],
+        'ordenar' => ['ordenar', 'editor', 'modulo'],
         'salvar-usuario' => ['salvarUsuario', 'administrador', 'usuario'],
         'desfazer' => ['desfazer', 'administrador', 'registro'],
     ];
@@ -57,14 +64,19 @@ final class Painel
         $limite = bytes((string) ini_get('post_max_size'));
         if ($limite > 0 && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $limite) {
             Sessao::avisar(t('erro.arquivo_hospedagem', (string) ini_get('post_max_size')), false);
-            self::ir(self::texto($_GET['p'] ?? 'inicio'));
+            self::ir(self::texto($_GET['p'] ?? 'inicio'), array_filter(['m' => self::texto($_GET['m'] ?? ''), 'id' => (int) self::texto($_GET['id'] ?? '')]));
 
             return;
         }
         [$metodo, $papel, $tela] = self::ACOES[post('acao')] ?? [null, 'publico', 'inicio'];
         if (!$metodo || !Sessao::confereToken()) {
+            if (post('json') === '1') {
+                self::json(403, ['erro' => t('erro.formulario')]);
+
+                return;
+            }
             Sessao::avisar(t('erro.formulario'), false);
-            self::ir($tela);
+            self::ir($tela, in_array($tela, ['modulo', 'item'], true) ? self::onde() : []);
 
             return;
         }
@@ -76,17 +88,26 @@ final class Painel
         try {
             self::$metodo();
         } catch (Aviso $aviso) {
+            if (post('json') === '1') {
+                self::json(422, ['erro' => $aviso->getMessage()]);
+
+                return;
+            }
             http_response_code(422);
-            self::abrir($tela, $aviso->getMessage());
+            self::abrir($tela, $aviso->getMessage(), $aviso instanceof Conflito);
         }
     }
 
-    private static function abrir(string $tela, string $erro = ''): void
+    private static function abrir(string $tela, string $erro = '', bool $conflito = false): void
     {
         if (!Banco::contar('cms_usuarios')) {
             $tela = 'primeiro-acesso';
         } elseif ($tela === 'primeiro-acesso') {
             $tela = 'inicio';
+        }
+        $modulo = Modulos::um(self::texto($_POST['m'] ?? $_GET['m'] ?? ''));
+        if (!$modulo && in_array($tela, ['modulo', 'item'], true) && Sessao::usuario()) {
+            $tela = 'nada';
         }
         $papel = self::TELAS[$tela] ?? null;
         if ($papel !== null && !self::pode($papel)) {
@@ -104,12 +125,20 @@ final class Painel
         }
         $aviso = $erro !== '' ? [$erro, false] : Sessao::pegarAviso();
         $id = (int) self::texto($_POST['id'] ?? $_GET['id'] ?? '0');
+        if ($tela === 'item' && $id && !Itens::um($modulo['tabela'], $id)) {
+            Sessao::avisar(t('erro.item_sumiu'), false);
+            self::ir('modulo', ['m' => $modulo['slug']]);
+
+            return;
+        }
         $dados = match ($tela) {
             'primeiro-acesso' => ['titulo' => t('titulo.primeiro_acesso'), 'arquivoCodigo' => basename(self::codigoInicial())],
             'login' => ['titulo' => t('titulo.login')],
             'esqueci' => ['titulo' => t('titulo.esqueci')],
             'redefinir' => ['titulo' => t('titulo.redefinir'), 'codigo' => $codigo = self::texto($_POST['codigo'] ?? $_GET['codigo'] ?? ''), 'valido' => Recuperacao::valida($codigo)],
-            'inicio' => ['titulo' => t('titulo.inicio')],
+            'inicio' => ['titulo' => t('titulo.ola', Sessao::usuario()['nome']), 'modulos' => Modulos::lista()],
+            'modulo' => ['titulo' => $modulo['nome'], 'modulo' => $modulo, 'itens' => Itens::noPainel($modulo['tabela'], 'ordem')],
+            'item' => self::dadosDoItem($modulo, $id) + ['conflito' => $conflito],
             'imagens' => ['titulo' => t('titulo.imagens'), 'imagens' => Banco::buscar('cms_imagens', [], 'id desc', 60)],
             'conta' => ['titulo' => t('titulo.conta')],
             'usuarios' => ['titulo' => t('titulo.usuarios'), 'usuarios' => Banco::buscar('cms_usuarios', [], 'nome')],
@@ -118,6 +147,127 @@ final class Painel
             default => ['titulo' => t('titulo.nao_encontrada')],
         };
         self::mostrar($papel === null ? 'nao-encontrada' : $tela, $dados + ['aviso' => $aviso, 'tela' => $tela]);
+    }
+
+    /**
+     * @param array<string, mixed> $modulo
+     * @return array<string, mixed>
+     */
+    private static function dadosDoItem(array $modulo, int $id): array
+    {
+        $item = $id ? Itens::um($modulo['tabela'], $id) : Campos::vazio($modulo);
+        if (isset($_POST['f'])) { // voltou com erro: mantém o que a pessoa digitou e a versão que ela abriu
+            $item = ['versao' => (int) post('versao')] + Campos::enviados($modulo, $item) + $item;
+        }
+        $pagina = Config::painel('paginas', [])[$modulo['slug']] ?? '';
+
+        return [
+            'titulo' => $id ? Modulos::nomeDoItem($modulo, $item) : t('titulo.novo', $modulo['singular']),
+            'modulo' => $modulo,
+            'item' => $item,
+            'previa' => "../../$pagina?previa=" . Previa::codigo(),
+        ];
+    }
+
+    private static function salvarItem(): void
+    {
+        [$modulo, $id] = self::gravarItem();
+        Sessao::avisar(t('aviso.rascunho'));
+        self::ir('item', ['m' => $modulo['slug'], 'id' => $id]);
+    }
+
+    private static function publicarItem(): void
+    {
+        $modulo = Banco::transacao(static function (): array {
+            [$modulo, $id, $versao] = self::gravarItem();
+            Itens::publicar($modulo['tabela'], $id, $versao);
+
+            return $modulo;
+        });
+        Sessao::avisar(t('aviso.publicado'));
+        self::ir('modulo', ['m' => $modulo['slug']]);
+    }
+
+    /**
+     * Grava o formulário no rascunho. Se nada mudou, não mexe.
+     *
+     * @return array{array<string, mixed>, int, int} módulo, id e versão
+     */
+    private static function gravarItem(): array
+    {
+        $modulo = self::modulo();
+        $tabela = $modulo['tabela'];
+        $id = (int) post('id');
+        $atual = $id ? (Itens::um($tabela, $id) ?? throw new Aviso(t('erro.item_sumiu'))) : Campos::vazio($modulo);
+        $dados = Campos::receber($modulo, $atual);
+        if (!$id) {
+            $ordens = array_column(Itens::noPainel($tabela), 'ordem');
+            $id = Itens::criar($tabela, $dados + ['ordem' => $ordens ? (int) max($ordens) + 1 : 1]);
+        } elseif ($atual['remover'] || (int) post('versao') !== (int) $atual['versao'] || array_map('strval', $dados) !== array_map('strval', array_replace($dados, array_intersect_key($atual, $dados)))) {
+            Itens::salvar($tabela, $id, (int) post('versao'), $dados);
+        }
+
+        return [$modulo, $id, (int) Itens::um($tabela, $id)['versao']];
+    }
+
+    private static function descartarItem(): void
+    {
+        $modulo = self::modulo();
+        Itens::descartar($modulo['tabela'], (int) post('id'), (int) post('versao'));
+        Sessao::avisar(t('aviso.descartado'));
+        self::ir('item', self::onde());
+    }
+
+    private static function apagarItem(): void
+    {
+        $modulo = self::modulo();
+        Itens::apagar($modulo['tabela'], (int) post('id'), (int) post('versao'));
+        Sessao::avisar(t(Itens::um($modulo['tabela'], (int) post('id')) ? 'aviso.marcado_apagar' : 'aviso.apagado'));
+        self::ir('modulo', ['m' => $modulo['slug']]);
+    }
+
+    private static function publicarTudo(): void
+    {
+        $modulo = self::modulo();
+        Sessao::avisar(t('aviso.publicados', Itens::publicarTudo($modulo['tabela'])));
+        self::ir('modulo', ['m' => $modulo['slug']]);
+    }
+
+    /** Ordem nova vinda de arrastar (ids) ou dos botões de subir e descer. Fica no rascunho, como o resto. */
+    private static function ordenar(): void
+    {
+        $modulo = self::modulo();
+        Banco::transacao(static function () use ($modulo): void {
+            $itens = array_column(Itens::noPainel($modulo['tabela'], 'ordem'), null, 'id');
+            $ids = array_keys($itens);
+            $posicao = array_search((int) (post('subir') ?: post('descer')), $ids, true);
+            $vizinho = $posicao === false ? -1 : $posicao + (post('subir') !== '' ? -1 : 1);
+            if (isset($ids[$vizinho])) {
+                [$ids[$posicao], $ids[$vizinho]] = [$ids[$vizinho], $ids[$posicao]];
+            } elseif ($posicao === false) {
+                $enviados = array_map('intval', explode(',', post('ids', 5000)));
+                $ids = array_unique([...array_intersect($enviados, $ids), ...$ids]); // quem não veio fica no fim
+            }
+            foreach (array_values($ids) as $i => $id) {
+                if ((int) $itens[$id]['ordem'] !== $i + 1) {
+                    Itens::mover($modulo['tabela'], $id, (int) $itens[$id]['versao'], $i + 1);
+                }
+            }
+        });
+        Sessao::avisar(t('aviso.ordem'));
+        self::ir('modulo', ['m' => $modulo['slug']]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function modulo(): array
+    {
+        return Modulos::um(post('m')) ?? throw new \RuntimeException('Módulo desconhecido');
+    }
+
+    /** @return array<string, string|int> módulo e item do pedido, para voltar à mesma tela */
+    private static function onde(): array
+    {
+        return array_filter(['m' => post('m') ?: self::texto($_GET['m'] ?? ''), 'id' => (int) post('id')]);
     }
 
     private static function entrar(): void
@@ -192,13 +342,21 @@ final class Painel
 
     private static function enviarImagem(): void
     {
-        Imagens::receber($_FILES['imagem'] ?? []);
+        $id = Imagens::receber($_FILES['imagem'] ?? []);
+        if (post('json') === '1') {
+            self::json(200, ['id' => $id, 'src' => Site::imagem($id)['src']]);
+
+            return;
+        }
         Sessao::avisar(t('aviso.imagem_enviada'));
         self::ir('imagens');
     }
 
     private static function apagarImagem(): void
     {
+        if (Modulos::usaImagem((int) post('id'))) {
+            throw new Aviso(t('erro.imagem_em_uso'));
+        }
         Imagens::apagar((int) post('id'));
         Sessao::avisar(t('aviso.imagem_apagada'));
         self::ir('imagens');
@@ -271,22 +429,32 @@ final class Painel
         return is_string($valor) ? $valor : '';
     }
 
-    private static function ir(string $tela): void
+    /** @param array<string, string|int> $extra */
+    private static function ir(string $tela, array $extra = []): void
     {
-        header('Location: ?p=' . rawurlencode($tela), true, 303);
+        header('Location: ?' . http_build_query(['p' => $tela] + $extra), true, 303);
+    }
+
+    /** @param array<string, mixed> $dados */
+    private static function json(int $codigo, array $dados): void
+    {
+        http_response_code($codigo);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($dados, JSON_THROW_ON_ERROR);
     }
 
     /** @param array<string, mixed> $dados */
     private static function mostrar(string $tela, array $dados): void
     {
         $dados += ['aviso' => null, 'tela' => $tela, 'usuario' => Sessao::usuario()];
-        (static function (string $arquivo, array $dados): void {
+        // Cada arquivo com as suas próprias variáveis: o que a tela cria não chega à base
+        $incluir = static function (string $arquivo, array $dados): void {
             extract($dados, EXTR_SKIP);
-            ob_start();
-            require Config::raiz("cms/admin/telas/$arquivo.php");
-            $conteudo = ob_get_clean();
-            require Config::raiz('cms/admin/telas/_base.php');
-        })($tela, $dados);
+            require Config::raiz('cms/admin/telas/' . func_get_arg(0) . '.php');
+        };
+        ob_start();
+        $incluir($tela, $dados);
+        $incluir('_base', $dados + ['conteudo' => ob_get_clean()]);
     }
 
     private static function cabecalhos(): void

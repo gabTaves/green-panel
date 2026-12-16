@@ -58,7 +58,23 @@ function testarPainel(string $site): void
         $r = $pedir('edu', '?p=imagens');
         confere('editor envia imagem', $pedir('edu', '', ['acao' => 'enviar-imagem', 'token' => $r['token'], 'imagem' => new CURLFile("$site/logo.png")])['destino'] === '?p=imagens' && str_contains($pedir('edu', '?p=imagens')['texto'], '-480.webp'));
         confere('arquivo falso é recusado com aviso', str_contains($pedir('edu', '', ['acao' => 'enviar-imagem', 'token' => $r['token'], 'imagem' => new CURLFile("$site/falsa.jpg")])['texto'], 'Envie uma imagem JPG'));
-        foreach (['inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {
+        $pagina = static fn (string $extra = ''): string => (string) file_get_contents("http://$endereco/index.php$extra");
+        $banner = ['m' => 'banner', 'token' => $r['token'], 'f[titulo][pt-br]' => 'Verão <b>', 'f[ativo]' => '1'];
+        $r = $pedir('edu', '', ['acao' => 'enviar-imagem', 'json' => '1', 'token' => $r['token'], 'imagem' => new CURLFile("$site/logo.png")]);
+        $banner['f[imagem]'] = preg_match('/"id":(\d+)/', $r['texto'], $m) ? $m[1] : '';
+        confere('campo obrigatório', str_contains($pedir('edu', '', ['acao' => 'salvar-item', 'f[titulo][pt-br]' => ''] + $banner)['texto'], 'Preencha o campo'));
+        confere('link com javascript é recusado', $pedir('edu', '', ['acao' => 'salvar-item', 'f[link]' => 'JavaScript:alert(1)'] + $banner)['codigo'] === 422);
+        confere('salva um banner em rascunho', $pedir('edu', '', ['acao' => 'salvar-item'] + $banner)['destino'] === '?p=item&m=banner&id=1');
+        $tela = $pedir('edu', '?p=item&m=banner&id=1')['texto'];
+        preg_match('/name="versao" value="(\d+)"/', $tela, $versao);
+        preg_match('/previa=([\w-]+)"/', $tela, $previa);
+        confere('o site não mostra o rascunho', !str_contains($pagina(), 'Verão') && !str_contains($pagina('?previa=9999999999-x'), 'Verão'));
+        confere('a prévia mostra, com o texto escapado', str_contains($pagina('?previa=' . ($previa[1] ?? '')), 'Verão &lt;b&gt;'));
+        confere('publica', $pedir('edu', '', ['acao' => 'publicar-item', 'id' => '1', 'versao' => $versao[1] ?? ''] + $banner)['destino'] === '?p=modulo&m=banner' && str_contains($pagina(), 'Verão &lt;b&gt;'));
+        confere('com a versão antiga, avisa em vez de gravar', str_contains($pedir('edu', '', ['acao' => 'salvar-item', 'id' => '1', 'versao' => $versao[1] ?? '', 'f[titulo][pt-br]' => 'Outro'] + $banner)['texto'], 'Outra pessoa alterou'));
+        $r = $pedir('edu', '?p=imagens');
+        confere('imagem em uso não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => $banner['f[imagem]']])['texto'], 'está em uso'));
+        foreach (['modulo&m=banner', 'item&m=banner', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {
             $r = $pedir('admin', "?p=$tela");
             confere("abre a tela $tela", $r['codigo'] === 200 && str_contains($r['texto'], '</html>'));
         }

@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cms;
+
+/** O lado do site: mostra os blocos dos módulos. As páginas usam cms/site.php e chamam cms('banner'). */
+final class Site
+{
+    /** O HTML do bloco. Módulo desligado, vazio ou com erro não mostra nada e não quebra a página. */
+    public static function bloco(string $slug): string
+    {
+        $nivel = ob_get_level();
+        try {
+            $modulo = Modulos::um($slug);
+            if (!$modulo) {
+                return '';
+            }
+            $itens = self::itens($modulo);
+            ob_start();
+            if ($itens) {
+                (static function (array $itens): void {
+                    require func_get_arg(1);
+                })($itens, Config::raiz("cms/modulos/$slug/site.php"));
+            }
+            $html = (string) ob_get_clean();
+
+            // A marca diz ao painel que parte da página trocar enquanto a pessoa digita
+            return Previa::ativa() ? '<div data-cms="' . e($slug) . "\">$html</div>" : $html;
+        } catch (\Throwable $erro) {
+            while (ob_get_level() > $nivel) {
+                ob_end_clean();
+            }
+            error_log("cms, bloco $slug: " . $erro);
+
+            return '';
+        }
+    }
+
+    /**
+     * Itens prontos para mostrar: textos no idioma da página e imagens com endereço e tamanhos.
+     *
+     * @param array<string, mixed> $modulo
+     * @return list<array<string, mixed>>
+     */
+    private static function itens(array $modulo): array
+    {
+        $itens = Itens::noSite($modulo['tabela'], 'ordem');
+        $editando = Previa::ativa() && post('m') === $modulo['slug'] ? (int) post('id') : null;
+        if ($editando !== null) {
+            $itens = self::comEdicao($modulo, $itens, $editando);
+        }
+        $hoje = date('Y-m-d');
+        $visiveis = array_filter($itens, static fn (array $item): bool => ($editando !== null && (int) $item['id'] === $editando)
+            || (($item['ativo'] ?? 1) && (empty($item['de']) || $item['de'] <= $hoje) && (empty($item['ate']) || $item['ate'] >= $hoje)));
+
+        return array_map(static function (array $item) use ($modulo): array {
+            foreach ($modulo['campos'] as $nome => $campo) {
+                if (!empty($campo['traduzir'])) {
+                    $item[$nome] = Idiomas::texto($item[$nome]);
+                } elseif ($campo['tipo'] === 'imagem') {
+                    $item[$nome] = self::imagem((int) $item[$nome]);
+                } elseif ($campo['tipo'] === 'url' && !Campos::linkSeguro((string) $item[$nome])) {
+                    $item[$nome] = '';
+                }
+            }
+
+            return $item;
+        }, array_values($visiveis));
+    }
+
+    /**
+     * Na prévia, põe no lugar do item salvo o que está no formulário aberto, sem gravar.
+     *
+     * @param array<string, mixed> $modulo
+     * @param list<array<string, mixed>> $itens
+     * @return list<array<string, mixed>>
+     */
+    private static function comEdicao(array $modulo, array $itens, int $id): array
+    {
+        $salvo = ($id ? Itens::um($modulo['tabela'], $id) : null) ?? Campos::vazio($modulo);
+        $novo = Campos::enviados($modulo, $salvo) + $salvo;
+        if ($modulo['previa'] === 'item') {
+            return [$novo];
+        }
+        $outros = array_filter($itens, static fn (array $item): bool => (int) $item['id'] !== $id);
+        $antes = array_filter($outros, static fn (array $item): bool => $id === 0 || $item['ordem'] < $novo['ordem']);
+
+        return [...$antes, $novo, ...array_diff_key($outros, $antes)];
+    }
+
+    /** @return array{src: string, srcset: string, largura: int, altura: int}|null */
+    public static function imagem(int $id): ?array
+    {
+        $imagem = $id ? Banco::um('cms_imagens', ['id' => $id]) : null;
+        if (!$imagem) {
+            return null;
+        }
+        $base = self::base();
+
+        return [
+            'src' => $base . $imagem['caminho'],
+            'srcset' => implode(', ', array_map(static fn (array $v): string => $base . $v['caminho'] . " {$v['largura']}w", Imagens::versoes($imagem))),
+            'largura' => (int) $imagem['largura'],
+            'altura' => (int) $imagem['altura'],
+        ];
+    }
+
+    /** Pasta do site no endereço, com barra no fim: "/" num domínio, "/projeto/" no computador. */
+    private static function base(): string
+    {
+        $script = str_replace('\\', '/', (string) realpath((string) $_SERVER['SCRIPT_FILENAME']));
+        $raiz = str_replace('\\', '/', (string) realpath(Config::raiz()));
+        $dentro = substr($script, strlen($raiz) + 1);
+
+        return substr((string) $_SERVER['SCRIPT_NAME'], 0, -strlen($dentro)) ?: '/';
+    }
+}

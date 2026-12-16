@@ -92,6 +92,16 @@ final class Itens
         });
     }
 
+    /** Muda a posição no rascunho, sem cancelar uma exclusão já marcada. */
+    public static function mover(string $tabela, int $id, int $versao, int $ordem): void
+    {
+        $item = self::exigir($tabela, $id);
+        self::salvar($tabela, $id, $versao, ['ordem' => $ordem], 'moveu');
+        if ($item['remover']) {
+            self::mudar($tabela, $id, $versao + 1, ['remover' => 1]);
+        }
+    }
+
     /** Apaga ao publicar. Se o item nunca foi publicado, apaga já. */
     public static function apagar(string $tabela, int $id, int $versao): void
     {

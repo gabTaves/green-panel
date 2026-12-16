@@ -1,6 +1,7 @@
 <?php
 
 use Cms\Itens;
+use Cms\Modulos;
 use Cms\Sessao;
 
 use function Cms\e;
@@ -14,7 +15,7 @@ use function Cms\t;
     <tr>
         <td><?= e(date(t('formato.data_hora'), strtotime($r['criado_em']))) ?></td>
         <td><?= e($r['usuario'] === '' ? t('texto.sistema') : $r['usuario']) ?></td>
-        <td><?= e(t('texto.registro', t('acao.' . $r['acao']), str_replace('cms_', '', $r['tabela']), (int) $r['item_id'])) ?></td>
+        <td><?= e(t('texto.registro', t('acao.' . $r['acao']), Modulos::nomeDaTabela($r['tabela']), (int) $r['item_id'])) ?></td>
         <td>
         <?php if (Itens::podeDesfazer($r)) { ?>
             <form method="post" action="?p=registro">
