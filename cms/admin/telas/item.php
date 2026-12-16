@@ -57,10 +57,13 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
         <div class="envio">
             <img src="<?= e($foto['src'] ?? '') ?>" alt=""<?= $foto ? '' : ' hidden' ?>>
             <label class="botao"><span><?= e(t($foto ? 'botao.trocar_foto' : 'botao.escolher_foto')) ?></span>
-                <input type="file" name="arquivo_<?= e($nome) ?>" accept="image/jpeg,image/png,image/webp" aria-labelledby="r-<?= e($nome) ?>" data-trocar="<?= e(t('botao.trocar_foto')) ?>" data-enviando="<?= e(t('texto.enviando')) ?>" data-falha="<?= e(t('erro.envio')) ?>">
+                <input type="file" name="arquivo_<?= e($nome) ?>" accept="image/jpeg,image/png,image/webp" aria-labelledby="r-<?= e($nome) ?>" <?= ($campo['tela'] ?? '') === 'celular' ? 'data-tela="390" ' : 'data-tela="1280" ' ?>data-trocar="<?= e(t('botao.trocar_foto')) ?>" data-enviando="<?= e(t('texto.enviando')) ?>" data-falha="<?= e(t('erro.envio')) ?>">
             </label>
             <input type="hidden" name="f[<?= e($nome) ?>]" value="<?= $valor ? (int) $valor : '' ?>">
         </div>
+        <?php if (empty($campo['obrigatorio'])) { ?>
+        <button type="button" class="texto" data-tirar="<?= e(t('botao.escolher_foto')) ?>"<?= $foto ? '' : ' hidden' ?>><?= e(t('botao.tirar_foto')) ?></button>
+        <?php } ?>
         <p class="erro-campo" role="alert"></p>
         <p class="ajuda"><?= e(trim(($campo['ajuda'] ?? '') . ' ' . t('campo.imagem', Imagens::MAXIMO_MB))) ?></p>
     <?php } elseif ($campo['tipo'] === 'sim_nao') { ?>

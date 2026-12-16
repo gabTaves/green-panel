@@ -9,6 +9,7 @@ namespace Cms;
  *
  * Tipos: texto, texto_longo, url, imagem, data, sim_nao.
  * Opções: rotulo, ajuda, obrigatorio, max (letras), traduzir, padrao.
+ * Na imagem, tela => 'celular' muda a prévia para esse tamanho quando a foto é enviada.
  */
 final class Campos
 {

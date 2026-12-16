@@ -51,6 +51,7 @@ return [
     'botao.salvar_rascunho' => 'Salvar rascunho',
     'botao.salvar_senha' => 'Salvar a nova senha',
     'botao.subir' => 'Subir %s',
+    'botao.tirar_foto' => 'Tirar a foto',
     'botao.trocar_foto' => 'Trocar foto',
     'botao.trocar_senha' => 'Trocar a senha',
     'botao.usuario_novo' => 'Novo usuário',

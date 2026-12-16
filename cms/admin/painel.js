@@ -82,8 +82,7 @@ function iniciarEditor(raiz) {
         preparar();
     }
     if (innerWidth < 820) {
-        largura = 390;
-        marcar(raiz.querySelector('[data-largura="390"]'));
+        mudarTela(390);
     }
     new ResizeObserver(ajustar).observe(moldura);
 
@@ -105,10 +104,30 @@ function iniciarEditor(raiz) {
     raiz.querySelector('.telas').addEventListener('click', (e) => {
         const botao = e.target.closest('[data-largura]');
         if (botao) {
-            largura = Number(botao.dataset.largura);
-            marcar(botao);
-            ajustar();
+            mudarTela(botao.dataset.largura);
         }
+    });
+
+    function mudarTela(nova) {
+        largura = Number(nova);
+        marcar(raiz.querySelector(`[data-largura="${nova}"]`));
+        ajustar();
+    }
+
+    // Tirar uma foto opcional
+    form.addEventListener('click', (e) => {
+        const botao = e.target.closest('[data-tirar]');
+        if (!botao) {
+            return;
+        }
+        const caixa = botao.closest('.campo');
+        caixa.querySelector('input[type="hidden"]').value = '';
+        caixa.querySelector('img').hidden = true;
+        caixa.querySelector('.botao span').textContent = botao.dataset.tirar;
+        caixa.querySelector('input[type="file"]').focus();
+        botao.hidden = true;
+        mudou = true;
+        atualizar();
     });
 
     for (const campo of form.querySelectorAll('input[type="file"]')) {
@@ -143,6 +162,9 @@ function iniciarEditor(raiz) {
             foto.src = retorno.src;
             foto.hidden = false;
             rotulo.textContent = campo.dataset.trocar;
+            caixa.querySelector('[data-tirar]')?.removeAttribute('hidden');
+            mudou = true;
+            mudarTela(campo.dataset.tela);
             atualizar();
         } catch (falha) {
             erro.textContent = falha instanceof SyntaxError || !falha.message || falha instanceof TypeError ? campo.dataset.falha : falha.message;

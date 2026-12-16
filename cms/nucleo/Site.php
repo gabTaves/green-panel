@@ -56,6 +56,7 @@ final class Site
 
         return array_map(static function (array $item) use ($modulo): array {
             foreach ($modulo['campos'] as $nome => $campo) {
+                $item[$nome] ??= null; // coluna nova, antes de alguém abrir o painel e ela ser criada
                 if (!empty($campo['traduzir'])) {
                     $item[$nome] = Idiomas::texto($item[$nome]);
                 } elseif ($campo['tipo'] === 'imagem') {

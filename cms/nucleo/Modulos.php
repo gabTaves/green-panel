@@ -100,7 +100,7 @@ final class Modulos
             $campos = array_keys(array_filter($modulo['campos'], static fn (array $campo): bool => $campo['tipo'] === 'imagem'));
             foreach ([...Banco::buscar($modulo['tabela']), ...Itens::noPainel($modulo['tabela'])] as $item) {
                 foreach ($campos as $campo) {
-                    if ((int) $item[$campo] === $imagem) {
+                    if ((int) ($item[$campo] ?? 0) === $imagem) {
                         return true;
                     }
                 }

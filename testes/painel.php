@@ -76,6 +76,8 @@ function testarPainel(string $site): void
         confere('publica banner só de imagem, com a foto como link', $pedir('edu', '', $so)['destino'] === '?p=modulo&m=banner'
             && (bool) preg_match('#so-imagem">\s*<a href="contato">\s*<img [^>]*alt="Promoção"[^>]*></a>\s*</div>#', $pagina()));
         confere('e a lista usa a descrição da foto como nome', str_contains($pedir('edu', '?p=modulo&m=banner')['texto'], 'nome">Promoção<'));
+        $pedir('edu', '', ['id' => '2', 'versao' => preg_match('/name="versao" value="(\d+)"/', $pedir('edu', '?p=item&m=banner&id=2')['texto'], $m) ? $m[1] : '', 'f[imagem_celular]' => $banner['f[imagem]']] + $so);
+        confere('foto para celular', (bool) preg_match('#<picture><source media="\(max-width: 767px\)" srcset="[^"]+-480\.webp 480w[^>]+>\s*<img [^>]+></picture></a>#', $pagina()));
         $r = $pedir('edu', '?p=imagens');
         confere('imagem em uso não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => $banner['f[imagem]']])['texto'], 'está em uso'));
         foreach (['modulo&m=banner', 'item&m=banner', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {

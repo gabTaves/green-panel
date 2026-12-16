@@ -10,6 +10,7 @@ return [
     'previa' => 'item',
     'campos' => [
         'imagem' => ['rotulo' => 'Foto', 'tipo' => 'imagem', 'obrigatorio' => true, 'ajuda' => 'Deitada, com 1600 pixels de largura ou mais.'],
+        'imagem_celular' => ['rotulo' => 'Foto para celular', 'tipo' => 'imagem', 'tela' => 'celular', 'ajuda' => 'Opcional. Em pé, com 1080 pixels de largura. Sem ela, o celular usa a foto de cima.'],
         'titulo' => ['rotulo' => 'Título', 'tipo' => 'texto', 'max' => 120, 'traduzir' => true, 'ajuda' => 'Deixe vazio para um banner só de imagem.'],
         'texto' => ['rotulo' => 'Texto', 'tipo' => 'texto_longo', 'max' => 300, 'traduzir' => true],
         'botao' => ['rotulo' => 'Texto do botão', 'tipo' => 'texto', 'max' => 40, 'traduzir' => true, 'ajuda' => 'O botão só aparece quando há um link.'],

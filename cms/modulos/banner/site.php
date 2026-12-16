@@ -11,7 +11,10 @@ use function Cms\e;
     <div class="cms-banner-item<?= $soImagem ? ' so-imagem' : '' ?>">
     <?php if ($item['imagem']) { ?>
         <?= $soImagem && $link !== '' ? '<a href="' . e($link) . '"' . ($item['alt'] === '' ? ' aria-label="Saiba mais"' : '') . '>' : '' ?>
-<img src="<?= e($item['imagem']['src']) ?>"<?= $item['imagem']['srcset'] ? ' srcset="' . e($item['imagem']['srcset']) . '" sizes="100vw"' : '' ?> width="<?= $item['imagem']['largura'] ?>" height="<?= $item['imagem']['altura'] ?>" alt="<?= e($item['alt']) ?>"<?= $i ? ' loading="lazy"' : '' ?>><?= $soImagem && $link !== '' ? '</a>' : '' ?>
+<?php if ($item['imagem_celular']) {
+            $celular = $item['imagem_celular']; ?>
+<picture><source media="(max-width: 767px)" srcset="<?= e($celular['srcset'] ? $celular['srcset'] . ", {$celular['src']} {$celular['largura']}w" : $celular['src']) ?>" sizes="100vw" width="<?= $celular['largura'] ?>" height="<?= $celular['altura'] ?>"><?php } ?>
+<img src="<?= e($item['imagem']['src']) ?>"<?= $item['imagem']['srcset'] ? ' srcset="' . e($item['imagem']['srcset']) . '" sizes="100vw"' : '' ?> width="<?= $item['imagem']['largura'] ?>" height="<?= $item['imagem']['altura'] ?>" alt="<?= e($item['alt']) ?>"<?= $i ? ' loading="lazy"' : '' ?>><?= $item['imagem_celular'] ? '</picture>' : '' ?><?= $soImagem && $link !== '' ? '</a>' : '' ?>
 
     <?php } ?>
     <?php if (!$soImagem) { ?>
