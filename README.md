@@ -30,7 +30,9 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 
 ## Testes
 
-Ficam em `testes/`. Falta o arquivo que roda todos, `testes/rodar.php`: o antivírus bloqueou.
+`composer test` roda tudo no SQLite e repete no MySQL, se houver um no computador. Usa uma pasta e um banco temporários, apagados no fim.
+
+Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos de `testes/` sumirem, confira a quarentena.
 
 ## Licença
 

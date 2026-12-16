@@ -15,5 +15,6 @@
         "psr-4": { "Cms\\": "cms/nucleo/" },
         "files": ["cms/nucleo/funcoes.php"]
     },
+    "scripts": { "test": "@php testes/rodar.php" },
     "config": { "platform": { "php": "8.0.25" } }
 }
