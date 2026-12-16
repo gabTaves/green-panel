@@ -12,7 +12,12 @@ namespace Cms;
  * Opções: rotulo, ajuda, obrigatorio, max (letras ou fotos), traduzir, padrao.
  * Na imagem, tela => 'celular' muda a prévia para esse tamanho quando a foto é enviada.
  *
- * Para criar um tipo novo: valor() prepara, valido() confere e telas/campos/ mostra no formulário.
+ * Para criar um tipo novo:
+ *   1. acrescente o nome na lista acima
+ *   2. valor() prepara o que a pessoa digitou, e valido() confere
+ *   3. cms/admin/telas/campos/ mostra no formulário. Se for um <input> comum, basta Formulario::TIPO_DO_INPUT
+ *   4. Site::pronto() prepara para o site, se não for um texto
+ *   5. se a pessoa envia um arquivo, entra também em Formulario::COM_ARQUIVO
  */
 final class Campos
 {

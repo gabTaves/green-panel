@@ -21,6 +21,9 @@ final class Mapa
     private const REDIRECIONAMENTOS = 5;
     private const ESPERA = 5; // segundos
 
+    /** Como o número do lugar aparece num link: duas partes em base 16. A segunda é a que importa. */
+    private const NUMERO = '0x[0-9a-f]+:0x([0-9a-f]{1,16})';
+
     /** Prepara para gravar o que a pessoa digitou ou colou. */
     public static function guardar(string $texto): string
     {
@@ -148,6 +151,11 @@ final class Mapa
     /**
      * Nome, número e coordenadas de um link do Google Maps. Sem nenhum deles, devolve null.
      *
+     * O link de um lugar é assim, e cada informação vem depois de um sinal:
+     *
+     *   google.com/maps/place/Museu+Central/@-22.50,-43.17,17z/data=!1s0x99:0xa6a6!3d-22.508!4d-43.175
+     *                         nome           centro da tela          número       ponto do lugar
+     *
      * @return array{nome: string, numero: string, coordenadas: string}|null
      */
     private static function lugarDoLink(string $link): ?array
@@ -155,53 +163,92 @@ final class Mapa
         if (!self::doGoogle($link)) {
             return null;
         }
-        parse_str((string) parse_url($link, PHP_URL_QUERY), $parametros);
-        $parametro = static fn (string $nome): string => textoOuVazio($parametros[$nome] ?? '');
+        $parametros = self::parametros($link);
+        if (self::pedeAceite($link)) {
+            $destino = $parametros['continue'];
 
-        // Na Europa, o Google pode pedir o aceite dos cookies antes: o link certo vem dentro
-        if (str_starts_with((string) parse_url($link, PHP_URL_HOST), 'consent.')) {
-            $continua = $parametro('continue');
-
-            return str_contains($continua, '://consent.') ? null : self::lugarDoLink($continua);
+            return self::pedeAceite($destino) ? null : self::lugarDoLink($destino);
         }
         $caminho = (string) parse_url($link, PHP_URL_PATH);
-        $dados = $caminho . $parametro('pb'); // o código de incorporar traz tudo em "pb"
+        $sinais = $caminho . $parametros['pb']; // o código de incorporar traz os mesmos sinais em "pb"
 
-        $nome = match (true) {
-            (bool) preg_match('~/maps/(?:place|search)/([^/@]+)~', $caminho, $achado) => urldecode($achado[1]),
-            (bool) preg_match('/!1s0x[0-9a-f]+:0x[0-9a-f]+!2s([^!]+)/i', $dados, $achado) => urldecode($achado[1]),
-            default => $parametro('q') ?: $parametro('query'),
-        };
-        $numero = preg_match('/0x[0-9a-f]+:0x([0-9a-f]{1,16})\b/i', $dados . ' ' . $parametro('ftid'), $achado)
-            ? self::paraDecimal($achado[1])
-            : (ctype_digit($parametro('cid')) ? $parametro('cid') : '');
-
-        $coordenadas = self::coordenadas($dados);
-        if ($coordenadas === '' && self::pareceCoordenada($parametro('ll'))) {
-            $coordenadas = $parametro('ll');
-        }
-        if (self::pareceCoordenada($nome)) {
-            $coordenadas = $coordenadas ?: str_replace([' ', '+'], '', $nome);
-            $nome = '';
-        }
-        if ($nome === '' && $numero === '' && $coordenadas === '') {
-            return null;
+        $lugar = [
+            'nome' => trim(self::nome($caminho, $sinais, $parametros)),
+            'numero' => self::numero($sinais, $parametros),
+            'coordenadas' => self::coordenadas($sinais, $parametros),
+        ];
+        if (self::pareceCoordenada($lugar['nome'])) { // a pessoa procurou pelas coordenadas, e não por um nome
+            $lugar['coordenadas'] = $lugar['coordenadas'] ?: str_replace([' ', '+'], '', $lugar['nome']);
+            $lugar['nome'] = '';
         }
 
-        return ['nome' => trim($nome), 'numero' => $numero, 'coordenadas' => $coordenadas];
+        return array_filter($lugar) ? $lugar : null;
     }
 
-    /** "-22.508,-43.175". Prefere o ponto do lugar (!3d!4d) ao centro da tela (@ ou !2d!3d). */
-    private static function coordenadas(string $dados): string
+    /** @return array<string, string> o que vem depois do ? no link, com vazio no que faltar */
+    private static function parametros(string $link): array
     {
-        $numero = '(-?\d{1,3}(?:\.\d+)?)';
+        parse_str((string) parse_url($link, PHP_URL_QUERY), $parametros);
+        $usados = ['continue', 'pb', 'q', 'query', 'ftid', 'cid', 'll'];
 
-        return match (true) {
-            (bool) preg_match("/!3d$numero!4d$numero/", $dados, $ponto) => "$ponto[1],$ponto[2]",
-            (bool) preg_match("/@$numero,$numero/", $dados, $ponto) => "$ponto[1],$ponto[2]",
-            (bool) preg_match("/!2d$numero!3d$numero/", $dados, $ponto) => "$ponto[2],$ponto[1]",
-            default => '',
-        };
+        return array_map('Cms\textoOuVazio', $parametros) + array_fill_keys($usados, '');
+    }
+
+    /** Na Europa, o Google pode pedir antes o aceite dos cookies. O link certo vem em "continue". */
+    private static function pedeAceite(string $link): bool
+    {
+        return str_starts_with((string) parse_url($link, PHP_URL_HOST), 'consent.');
+    }
+
+    /** @param array<string, string> $parametros */
+    private static function nome(string $caminho, string $sinais, array $parametros): string
+    {
+        if (preg_match('~/maps/(?:place|search)/([^/@]+)~', $caminho, $achado)) {
+            return urldecode($achado[1]);
+        }
+        if (preg_match('/!1s' . self::NUMERO . '!2s([^!]+)/i', $sinais, $achado)) {
+            return urldecode($achado[2]);
+        }
+
+        return $parametros['q'] ?: $parametros['query'];
+    }
+
+    /**
+     * O número que identifica o lugar no Google, em base 10.
+     *
+     * @param array<string, string> $parametros
+     */
+    private static function numero(string $sinais, array $parametros): string
+    {
+        if (preg_match('/' . self::NUMERO . '\b/i', "$sinais {$parametros['ftid']}", $achado)) {
+            return self::paraDecimal($achado[1]);
+        }
+
+        return ctype_digit($parametros['cid']) ? $parametros['cid'] : '';
+    }
+
+    /**
+     * "-22.508,-43.175". O ponto do lugar é mais exato do que o centro da tela.
+     *
+     * @param array<string, string> $parametros
+     */
+    private static function coordenadas(string $sinais, array $parametros): string
+    {
+        $grau = '(-?\d{1,3}(?:\.\d+)?)';
+        $latitudePrimeiro = [
+            "/!3d$grau!4d$grau/", // ponto do lugar
+            "/@$grau,$grau/", // centro da tela
+        ];
+        foreach ($latitudePrimeiro as $formato) {
+            if (preg_match($formato, $sinais, $ponto)) {
+                return "$ponto[1],$ponto[2]";
+            }
+        }
+        if (preg_match("/!2d$grau!3d$grau/", $sinais, $ponto)) { // no código de incorporar, a longitude vem antes
+            return "$ponto[2],$ponto[1]";
+        }
+
+        return self::pareceCoordenada($parametros['ll']) ? $parametros['ll'] : '';
     }
 
     private static function pareceCoordenada(string $texto): bool

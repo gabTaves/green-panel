@@ -60,7 +60,7 @@ Elas ficam em `cms/nucleo/html.php`, com exemplos. Um HTML repetido em dois luga
 
 - Cada arquivo de `cms/admin/js/` cuida de um assunto, e `painel.js` liga todos.
 - O JavaScript acha os elementos por atributos `data-...`. As classes são só para o visual.
-- No CSS, uma declaração por linha.
+- No CSS, uma declaração por linha, e o nome inteiro da classe. No SCSS de um site, `.banner-texto`, e não `&-texto`.
 
 ## Comentários
 

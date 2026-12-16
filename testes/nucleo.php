@@ -104,6 +104,7 @@ function testarMapas(string $site): void
         recusa("recusa $outroSite", static fn () => Mapa::guardar($outroSite));
     }
     recusa('link do Google sem lugar', static fn () => Mapa::guardar('https://www.google.com/maps'));
+    recusa('link com o nome em branco', static fn () => Mapa::guardar('https://www.google.com/maps/place/+/'));
 }
 
 function testarBanco(string $site): void
