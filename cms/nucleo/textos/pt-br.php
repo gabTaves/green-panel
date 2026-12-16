@@ -35,6 +35,7 @@ return [
 
     'botao.adicionar_fotos' => 'Adicionar fotos',
     'botao.apagar' => 'Apagar',
+    'botao.apagar_de_vez' => 'Apagar de vez',
     'botao.apagar_nome' => 'Apagar %s',
     'botao.baixar' => 'Baixar',
     'botao.baixar_tudo' => 'Baixar banco e fotos',
@@ -178,6 +179,7 @@ return [
     'situacao.passou' => 'Já passou',
     'situacao.rascunho' => 'Rascunho',
 
+    'texto.apagar_imagem' => 'Não dá para desfazer.',
     'texto.copias' => 'Baixe de vez em quando e guarde fora da hospedagem. Com muitas fotos, pode demorar.',
     'texto.copias_do_banco' => 'O painel copia os textos uma vez por dia, quando alguém entra, e guarda as últimas 7. '
         . 'As fotos não entram nesta cópia.',

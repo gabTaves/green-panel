@@ -97,6 +97,8 @@ function testarEnvioDeImagem(Navegador $navegador): string
     $navegador->enviar('edu', 'enviar-imagem', ['imagem' => $navegador->arquivo('logo.png')]);
     $tela = $navegador->abrir('edu', '?p=imagens')['texto'];
     confere('editor envia imagem', str_contains($tela, '-480.webp'));
+    confere('apagar imagem pede confirmação', str_contains($tela, 'Não dá para desfazer'));
+    confere('CSS com a versão no endereço', str_contains($tela, 'painel.css?v=' . Cms\Config::VERSAO));
     $falsa = $navegador->enviar('edu', 'enviar-imagem', ['imagem' => $navegador->arquivo('falsa.jpg')]);
     confere('arquivo falso é recusado com aviso', str_contains($falsa['texto'], 'Envie uma imagem JPG'));
 

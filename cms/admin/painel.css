@@ -782,6 +782,16 @@ ul.imagens img {
     border-radius: 12px;
 }
 
+.confirmar summary {
+    display: inline-block;
+    min-height: 44px;
+    padding: 10px 16px;
+    font-weight: 600;
+    background: var(--simples);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
 .paginas {
     display: flex;
     flex-wrap: wrap;

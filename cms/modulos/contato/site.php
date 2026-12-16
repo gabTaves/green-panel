@@ -4,6 +4,7 @@
 
 use function Cms\e;
 use function Cms\linhas;
+use function Cms\linkDeTelefone;
 use function Cms\numeroCompleto;
 use function Cms\textoDoSite;
 
@@ -30,7 +31,7 @@ $redes = array_filter([
     <p class="cms-whatsapp"><a href="<?= e($whatsapp) ?>">WhatsApp: <?= e($contato['whatsapp']) ?></a></p>
 <?php endif; ?>
 <?php foreach ($telefones as $telefone): ?>
-    <p><a href="tel:+<?= e(numeroCompleto($telefone)) ?>"><?= e($telefone) ?></a></p>
+    <p><a href="<?= e(linkDeTelefone($telefone)) ?>"><?= e($telefone) ?></a></p>
 <?php endforeach; ?>
 <?php if ($contato['email']): ?>
     <p><a href="mailto:<?= e($contato['email']) ?>"><?= e($contato['email']) ?></a></p>

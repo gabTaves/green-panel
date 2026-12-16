@@ -2,6 +2,13 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.9.2 - 2026-12-16
+
+- Depois de atualizar o painel, o navegador usa o CSS e o JavaScript novos na hora.
+- Apagar uma imagem pede confirmação.
+- Links para ligar funcionam com 0800, 4004 e números sem DDD.
+- Erros do PHP nunca aparecem na tela do painel, só no registro do servidor.
+
 ## 0.9.1 - 2026-12-16
 
 - O site busca todas as fotos de um módulo numa consulta só, e a lista de módulos desligados, uma vez por página.

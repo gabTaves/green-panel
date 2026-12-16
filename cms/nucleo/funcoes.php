@@ -54,7 +54,7 @@ function agora(int $segundos = 0): string
     return date('Y-m-d H:i:s', time() + $segundos);
 }
 
-/** Telefone só com números e o código do país, para links. Sem o código, vale o país do config. */
+/** Telefone só com números e o código do país, como o WhatsApp pede. Sem o código, vale o país do config. */
 function numeroCompleto(string $telefone): string
 {
     $numeros = (string) preg_replace('/\D/', '', $telefone);
@@ -65,6 +65,20 @@ function numeroCompleto(string $telefone): string
     }
 
     return Config::painel('pais', '55') . ltrim($numeros, '0');
+}
+
+
+/** O href de um número para ligar. 0800, 4004, 190 e números sem DDD só funcionam discados como são. */
+function linkDeTelefone(string $telefone): string
+{
+    $numeros = (string) preg_replace('/\D/', '', $telefone);
+    $temMais = str_starts_with(ltrim($telefone), '+');
+    $semDdd = strlen($numeros) < 10 || preg_match('/^0[3589]00/', $numeros) === 1;
+    if (Config::painel('pais', '55') === '55' && $semDdd && !$temMais) {
+        return "tel:$numeros";
+    }
+
+    return 'tel:+' . numeroCompleto($telefone);
 }
 
 /** "128M" vira o número de bytes. */

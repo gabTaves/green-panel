@@ -44,12 +44,13 @@ use function Cms\t;
         </p>
         <form method="post" action="?p=imagens">
             <?= camposEscondidos(['id' => $imagem['id'], 'pagina' => $pagina]) ?>
-            <button <?= atributos([
-                'class' => 'simples',
-                'name' => 'acao',
-                'value' => 'apagar-imagem',
-                'aria-label' => t('botao.apagar_nome', $imagem['nome']),
-            ]) ?>><?= e(t('botao.apagar')) ?></button>
+            <details class="confirmar">
+                <summary <?= atributos(['aria-label' => t('botao.apagar_nome', $imagem['nome'])]) ?>>
+                    <?= e(t('botao.apagar')) ?>
+                </summary>
+                <p><?= e(t('texto.apagar_imagem')) ?></p>
+                <button name="acao" value="apagar-imagem"><?= e(t('botao.apagar_de_vez')) ?></button>
+            </details>
         </form>
     </li>
 <?php endforeach; ?>

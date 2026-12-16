@@ -65,6 +65,16 @@ function testarTelefones(): void
     foreach ($casos as $digitado => $esperado) {
         confere("\"$digitado\" vira \"$esperado\"", Cms\numeroCompleto((string) $digitado) === $esperado);
     }
+    $links = [
+        '(24) 3333-0000' => 'tel:+552433330000',
+        '+351 21 123 4567' => 'tel:+351211234567',
+        '0800 123 4567' => 'tel:08001234567',
+        '4004-1234' => 'tel:40041234',
+        '3333-0000' => 'tel:33330000',
+    ];
+    foreach ($links as $digitado => $esperado) {
+        confere("ligar para \"$digitado\" usa \"$esperado\"", Cms\linkDeTelefone($digitado) === $esperado);
+    }
 }
 
 /** Sem internet: o destino do link curto já está guardado, como se tivesse sido aberto antes. */
