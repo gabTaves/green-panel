@@ -7,6 +7,9 @@ namespace Cms;
 /** Lê os módulos de cms/modulos/. Cada pasta tem um modulo.php que descreve o conteúdo: veja PADRAO e Campos. */
 final class Modulos
 {
+    /** @var list<string>|null os módulos desligados, depois da primeira consulta deste pedido */
+    private static ?array $desligados = null;
+
     /** O que um modulo.php pode dizer, além de nome, singular, tabela, titulo e campos, que são obrigatórios. */
     private const PADRAO = [
         // desenho do menu, de cms/admin/telas/_icones.php
@@ -46,8 +49,9 @@ final class Modulos
      */
     public static function ligarSo(array $ligados): void
     {
+        self::$desligados = null; // vai mudar: a próxima leitura consulta de novo
         Banco::transacao(static function () use ($ligados): void {
-            $antes = self::desligados();
+            $antes = array_column(Banco::buscar('cms_modulos_desligados'), 'slug');
             foreach (self::doSite() as $slug => $modulo) {
                 $estava = !in_array($slug, $antes, true);
                 $fica = in_array($slug, $ligados, true);
@@ -210,7 +214,7 @@ final class Modulos
      * @param array<string, mixed> $campo
      * @return list<int>
      */
-    private static function imagensDoCampo(array $campo, mixed $valor): array
+    public static function imagensDoCampo(array $campo, mixed $valor): array
     {
         return match ($campo['tipo']) {
             'imagem' => [(int) $valor],
@@ -240,7 +244,7 @@ final class Modulos
     private static function desligados(): array
     {
         try {
-            return array_column(Banco::buscar('cms_modulos_desligados'), 'slug');
+            return self::$desligados ??= array_column(Banco::buscar('cms_modulos_desligados'), 'slug');
         } catch (\PDOException) {
             // Depois de atualizar o painel, a tabela só é criada quando alguém o abre. Até lá, o site segue inteiro
             return [];

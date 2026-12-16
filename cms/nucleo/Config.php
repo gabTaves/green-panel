@@ -10,7 +10,7 @@ use Dotenv\Dotenv;
 final class Config
 {
     /** A versão do painel. Ao mudar, escreva o que mudou no CHANGELOG.md. */
-    public const VERSAO = '0.9.0';
+    public const VERSAO = '0.9.1';
 
     private static string $raiz = '';
     /** @var array<string, string|null> */

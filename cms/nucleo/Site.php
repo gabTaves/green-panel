@@ -102,10 +102,31 @@ final class Site
         // O item em edição aparece mesmo fora do período ou desligado
         $aparece = static fn (array $item): bool => (int) $item['id'] === $emEdicao || self::noAr($modulo, $item);
 
-        return array_map(
-            static fn (array $item): array => self::pronto($modulo, $item),
-            array_values(array_filter($itens, $aparece))
-        );
+        $noSite = array_values(array_filter($itens, $aparece));
+        $imagens = self::imagensDosItens($modulo, $noSite);
+
+        return array_map(static fn (array $item): array => self::pronto($modulo, $item, $imagens), $noSite);
+    }
+
+    /**
+     * Todas as imagens dos itens, numa consulta só.
+     *
+     * @param array<string, mixed> $modulo
+     * @param list<array<string, mixed>> $itens
+     * @return array<int, array<string, mixed>> número da imagem => endereço e tamanhos
+     */
+    private static function imagensDosItens(array $modulo, array $itens): array
+    {
+        $numeros = [];
+        foreach ($itens as $item) {
+            foreach ($modulo['campos'] as $nome => $campo) {
+                array_push($numeros, ...Modulos::imagensDoCampo($campo, $item[$nome] ?? null));
+            }
+        }
+        $numeros = array_values(array_unique(array_filter($numeros)));
+        $linhas = $numeros ? Banco::buscar('cms_imagens', ['id' => $numeros]) : [];
+
+        return array_map([self::class, 'comEnderecos'], array_column($linhas, null, 'id'));
     }
 
     /**
@@ -135,17 +156,18 @@ final class Site
     /**
      * @param array<string, mixed> $modulo
      * @param array<string, mixed> $item
+     * @param array<int, array<string, mixed>> $imagens de imagensDosItens()
      * @return array<string, mixed>
      */
-    private static function pronto(array $modulo, array $item): array
+    private static function pronto(array $modulo, array $item, array $imagens): array
     {
         foreach ($modulo['campos'] as $nome => $campo) {
             // Uma coluna nova só é criada quando alguém abre o painel: até lá, vale null
             $valor = $item[$nome] ?? null;
             $item[$nome] = match (true) {
                 !empty($campo['traduzir']) => Idiomas::texto($valor),
-                $campo['tipo'] === 'imagem' => self::imagem((int) $valor),
-                $campo['tipo'] === 'imagens' => self::fotos($valor),
+                $campo['tipo'] === 'imagem' => $imagens[(int) $valor] ?? null,
+                $campo['tipo'] === 'imagens' => self::fotos($valor, $imagens),
                 $campo['tipo'] === 'mapa' => Mapa::ler((string) $valor),
                 in_array($campo['tipo'], ['url', 'rede'], true) => self::link((string) $valor),
                 default => $valor,
@@ -186,19 +208,16 @@ final class Site
     /**
      * As fotos de um campo de várias, com a legenda no idioma da página.
      *
+     * @param array<int, array<string, mixed>> $imagens de imagensDosItens()
      * @return list<array<string, mixed>>
      */
-    private static function fotos(?string $guardado): array
+    private static function fotos(?string $guardado, array $imagens): array
     {
-        $fotos = Fotos::abrir($guardado);
-        $imagens = Banco::buscar('cms_imagens', ['id' => array_column($fotos, 'id')]);
-        $porNumero = array_column($imagens, null, 'id');
-
         $prontas = [];
-        foreach ($fotos as $foto) {
-            $imagem = $porNumero[$foto['id']] ?? null;
+        foreach (Fotos::abrir($guardado) as $foto) {
+            $imagem = $imagens[$foto['id']] ?? null;
             if ($imagem) {
-                $prontas[] = ['legenda' => Idiomas::texto($foto['legenda'])] + self::comEnderecos($imagem);
+                $prontas[] = ['legenda' => Idiomas::texto($foto['legenda'])] + $imagem;
             }
         }
 

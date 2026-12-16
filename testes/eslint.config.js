@@ -3,7 +3,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-    { ignores: ['vendor/', 'design/', 'testes/tmp/'] },
+    { ignores: ['vendor/', 'testes/tmp/'] },
     js.configs.recommended,
     {
         rules: {

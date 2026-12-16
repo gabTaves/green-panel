@@ -2,6 +2,11 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.9.1 - 2026-12-16
+
+- O site busca todas as fotos de um módulo numa consulta só, e a lista de módulos desligados, uma vez por página.
+- As letras do painel acompanham o tamanho de fonte escolhido no navegador.
+
 ## 0.9.0 - 2026-12-16
 
 Primeira versão com número.
