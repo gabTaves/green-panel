@@ -62,7 +62,7 @@ function testarPainel(string $site): void
         $banner = ['m' => 'banner', 'token' => $r['token'], 'f[titulo][pt-br]' => 'Verão <b>', 'f[ativo]' => '1'];
         $r = $pedir('edu', '', ['acao' => 'enviar-imagem', 'json' => '1', 'token' => $r['token'], 'imagem' => new CURLFile("$site/logo.png")]);
         $banner['f[imagem]'] = preg_match('/"id":(\d+)/', $r['texto'], $m) ? $m[1] : '';
-        confere('campo obrigatório', str_contains($pedir('edu', '', ['acao' => 'salvar-item', 'f[titulo][pt-br]' => ''] + $banner)['texto'], 'Preencha o campo'));
+        confere('campo obrigatório', str_contains($pedir('edu', '', ['acao' => 'salvar-item', 'f[imagem]' => ''] + $banner)['texto'], 'Preencha o campo'));
         confere('link com javascript é recusado', $pedir('edu', '', ['acao' => 'salvar-item', 'f[link]' => 'JavaScript:alert(1)'] + $banner)['codigo'] === 422);
         confere('salva um banner em rascunho', $pedir('edu', '', ['acao' => 'salvar-item'] + $banner)['destino'] === '?p=item&m=banner&id=1');
         $tela = $pedir('edu', '?p=item&m=banner&id=1')['texto'];
@@ -72,6 +72,10 @@ function testarPainel(string $site): void
         confere('a prévia mostra, com o texto escapado', str_contains($pagina('?previa=' . ($previa[1] ?? '')), 'Verão &lt;b&gt;'));
         confere('publica', $pedir('edu', '', ['acao' => 'publicar-item', 'id' => '1', 'versao' => $versao[1] ?? ''] + $banner)['destino'] === '?p=modulo&m=banner' && str_contains($pagina(), 'Verão &lt;b&gt;'));
         confere('com a versão antiga, avisa em vez de gravar', str_contains($pedir('edu', '', ['acao' => 'salvar-item', 'id' => '1', 'versao' => $versao[1] ?? '', 'f[titulo][pt-br]' => 'Outro'] + $banner)['texto'], 'Outra pessoa alterou'));
+        $so = ['acao' => 'publicar-item', 'f[titulo][pt-br]' => '', 'f[link]' => 'contato', 'f[alt][pt-br]' => 'Promoção'] + $banner;
+        confere('publica banner só de imagem, com a foto como link', $pedir('edu', '', $so)['destino'] === '?p=modulo&m=banner'
+            && (bool) preg_match('#so-imagem">\s*<a href="contato">\s*<img [^>]*alt="Promoção"[^>]*></a>\s*</div>#', $pagina()));
+        confere('e a lista usa a descrição da foto como nome', str_contains($pedir('edu', '?p=modulo&m=banner')['texto'], 'nome">Promoção<'));
         $r = $pedir('edu', '?p=imagens');
         confere('imagem em uso não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => $banner['f[imagem]']])['texto'], 'está em uso'));
         foreach (['modulo&m=banner', 'item&m=banner', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {

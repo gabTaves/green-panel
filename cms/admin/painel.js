@@ -71,7 +71,9 @@ function iniciarEditor(raiz) {
                 }
             }, true);
         }
-        pagina.querySelector(bloco).scrollIntoView({ block: 'center' });
+        // Rola só a prévia: scrollIntoView rolaria também o painel
+        const { top } = pagina.querySelector(bloco).getBoundingClientRect();
+        iframe.contentWindow.scrollBy(0, top - 80);
         atualizar();
     }
 

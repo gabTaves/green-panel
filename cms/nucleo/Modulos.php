@@ -8,7 +8,7 @@ namespace Cms;
  * Lê os módulos de cms/modulos/. Cada pasta tem um modulo.php que descreve o conteúdo:
  *
  *   nome, singular, icone, tabela
- *   titulo  campo que dá nome ao item nas listas
+ *   titulo  campo que dá nome ao item nas listas, ou vários: vale o primeiro preenchido
  *   foto    campo de imagem que aparece grande nas listas (opcional)
  *   previa  'item' mostra na prévia só o item em edição (opcional)
  *   campos  veja Campos
@@ -66,10 +66,15 @@ final class Modulos
      */
     public static function nomeDoItem(array $modulo, array $item): string
     {
-        $valor = $item[$modulo['titulo']] ?? '';
-        $texto = !empty($modulo['campos'][$modulo['titulo']]['traduzir']) ? Idiomas::texto($valor, Idiomas::padrao()) : (string) $valor;
+        foreach ((array) $modulo['titulo'] as $campo) {
+            $valor = $item[$campo] ?? '';
+            $texto = !empty($modulo['campos'][$campo]['traduzir']) ? Idiomas::texto($valor, Idiomas::padrao()) : (string) $valor;
+            if ($texto !== '') {
+                return $texto;
+            }
+        }
 
-        return $texto !== '' ? $texto : t('texto.sem_titulo');
+        return t('texto.sem_titulo');
     }
 
     /** Nome de uma tabela para o registro: "mod_banner" vira "Banners". */
