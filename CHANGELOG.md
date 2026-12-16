@@ -2,6 +2,11 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.9.3 - 2026-12-16
+
+- Testado no PHP 8.0, 8.3 e 8.5, sem avisos. No 8.5, duas opções do MySQL e o `curl_close` estavam obsoletos.
+- Os testes do painel agora enxergam os avisos do PHP mesmo quando o `php.ini` não os registra.
+
 ## 0.9.2 - 2026-12-16
 
 - Depois de atualizar o painel, o navegador usa o CSS e o JavaScript novos na hora.

@@ -21,6 +21,7 @@ final class Navegador
         $saida = ['file', "$site/servidor.log", 'a'];
         $comando = [PHP_BINARY];
         array_push($comando, '-d', "error_log={$this->errosDoPhp()}", '-d', 'display_errors=0');
+        array_push($comando, '-d', 'log_errors=1', '-d', 'error_reporting=-1');
         array_push($comando, '-S', $this->endereco, '-t', $site);
         $this->servidor = proc_open($comando, [['file', $nada, 'r'], $saida, $saida], $canos);
         $this->esperar();
@@ -120,7 +121,6 @@ final class Navegador
         }
         $resposta = (string) curl_exec($pedido);
         $codigo = curl_getinfo($pedido, CURLINFO_RESPONSE_CODE);
-        curl_close($pedido);
 
         $token = self::achar('/name="token" value="(\w+)"/', $resposta);
         if ($token !== '') {

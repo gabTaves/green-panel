@@ -133,10 +133,8 @@ final class Mapa
                 CURLOPT_TIMEOUT => self::ESPERA,
             ]);
             curl_exec($pedido);
-            $destino = (string) curl_getinfo($pedido, CURLINFO_REDIRECT_URL);
-            curl_close($pedido);
 
-            return $destino;
+            return (string) curl_getinfo($pedido, CURLINFO_REDIRECT_URL);
         }
         $opcoes = ['http' => ['method' => 'HEAD', 'follow_location' => 0, 'timeout' => self::ESPERA]];
         foreach (@get_headers($link, false, stream_context_create($opcoes)) ?: [] as $linha) {

@@ -257,17 +257,18 @@ final class Banco
     {
         $servidor = Config::ler('CMS_DB_HOST', 'localhost');
         $banco = Config::ler('CMS_DB_NAME');
+        // atualizar() conta as linhas encontradas, como no SQLite, e não só as que mudaram
+        $contarEncontradas = PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_FOUND_ROWS : PDO::MYSQL_ATTR_FOUND_ROWS;
 
-        return new PDO(
+        $pdo = new PDO(
             "mysql:host=$servidor;dbname=$banco;charset=utf8mb4",
             Config::ler('CMS_DB_USER'),
             Config::ler('CMS_DB_PASS'),
-            $opcoes + [
-                // atualizar() conta as linhas encontradas, como no SQLite, e não só as que mudaram
-                PDO::MYSQL_ATTR_FOUND_ROWS => true,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET SESSION sql_mode = 'STRICT_ALL_TABLES'",
-            ]
+            $opcoes + [$contarEncontradas => true]
         );
+        $pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");
+
+        return $pdo;
     }
 
     /** @param array<int, mixed> $opcoes */
