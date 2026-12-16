@@ -76,6 +76,14 @@ function bytes(string $valor): int
     return (int) $valor * ($unidades[$letra] ?? 1);
 }
 
+/** 1572864 vira "1,5 MB". */
+function tamanho(int $bytes): string
+{
+    $emMb = $bytes / 1024 ** 2;
+
+    return $emMb >= 1 ? number_format($emMb, 1, ',', '.') . ' MB' : max(1, (int) round($bytes / 1024)) . ' KB';
+}
+
 /** JSON para guardar no banco, com acentos e barras legíveis. */
 function paraJson(mixed $valor): string
 {

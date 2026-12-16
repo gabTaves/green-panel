@@ -4,6 +4,7 @@
 return [
     'acao.alterou' => 'Alterou',
     'acao.apagou' => 'Apagou',
+    'acao.baixou' => 'Baixou',
     'acao.criou' => 'Criou',
     'acao.descartou' => 'Descartou o rascunho',
     'acao.desligou' => 'Desligou',
@@ -35,6 +36,8 @@ return [
     'botao.adicionar_fotos' => 'Adicionar fotos',
     'botao.apagar' => 'Apagar',
     'botao.apagar_nome' => 'Apagar %s',
+    'botao.baixar' => 'Baixar',
+    'botao.baixar_tudo' => 'Baixar banco e fotos',
     'botao.cancelar' => 'Cancelar',
     'botao.celular' => 'Celular',
     'botao.computador' => 'Computador',
@@ -82,6 +85,17 @@ return [
     'campo.senha_repetir' => 'Repita a senha',
     'campo.ultimo_acesso' => 'Último acesso',
 
+    'copia.leia_mysql' => "Cópia do conteúdo do site.\n\n"
+        . "Para voltar a ela:\n"
+        . "1. No phpMyAdmin da hospedagem, abra o banco do site e importe o arquivo banco.sql.\n"
+        . "2. Por FTP, envie a pasta uploads/ para a raiz do site.\n\n"
+        . "Guarde em lugar seguro: ela tem os e-mails e as senhas codificadas de quem usa o painel.\n",
+    'copia.leia_sqlite' => "Cópia do conteúdo do site.\n\n"
+        . "Para voltar a ela, por FTP:\n"
+        . "1. Envie dados/cms.sqlite para a pasta dados/ do site, no lugar do que está lá.\n"
+        . "2. Envie a pasta uploads/ para a raiz do site.\n\n"
+        . "Guarde em lugar seguro: ela tem os e-mails e as senhas codificadas de quem usa o painel.\n",
+
     'email.assunto' => 'Nova senha do painel',
     'email.texto' => "Olá, %s.\n\n"
         . "Para criar uma nova senha, abra este endereço em até 1 hora:\n\n%s\n\n"
@@ -92,6 +106,8 @@ return [
     'erro.codigo' => 'O código não confere.',
     'erro.conflito' => 'Outra pessoa alterou este item enquanto você editava. '
         . 'Confira a versão atual antes de salvar de novo.',
+    'erro.copia' => 'Não foi possível criar a cópia. Pode faltar espaço na hospedagem.',
+    'erro.copia_sumiu' => 'Esta cópia não existe mais.',
     'erro.datas' => 'A data final precisa ser depois da data de começo.',
     'erro.email' => 'Informe um e-mail válido.',
     'erro.email_repetido' => 'Já existe um usuário com este e-mail.',
@@ -125,6 +141,8 @@ return [
     'erro.sem_anterior' => 'Não há versão anterior para voltar.',
     'erro.sem_cms_url' => 'A recuperação por e-mail ainda não está configurada. Fale com quem cuida do site.',
     'erro.sem_imagem' => 'Escolha uma imagem.',
+    'erro.sem_zip' => 'A hospedagem não cria arquivos .zip. '
+        . 'Baixe uma cópia do banco abaixo e a pasta uploads/ por FTP.',
     'erro.senha_atual' => 'A senha atual não confere.',
     'erro.senha_curta' => 'A senha precisa ter pelo menos %d caracteres.',
     'erro.senha_facil' => 'Esta senha é fácil de adivinhar. Escolha outra.',
@@ -160,6 +178,9 @@ return [
     'situacao.passou' => 'Já passou',
     'situacao.rascunho' => 'Rascunho',
 
+    'texto.copias' => 'Baixe de vez em quando e guarde fora da hospedagem. Com muitas fotos, pode demorar.',
+    'texto.copias_do_banco' => 'O painel copia os textos uma vez por dia, quando alguém entra, e guarda as últimas 7. '
+        . 'As fotos não entram nesta cópia.',
     'texto.enviando' => 'Enviando…',
     'texto.erro' => 'Tente de novo em alguns minutos. Se continuar, avise quem cuida do site: '
         . 'o detalhe está no registro de erros da hospedagem.',
@@ -190,6 +211,8 @@ return [
     'texto.tamanho' => 'Tamanho da tela',
 
     'titulo.conta' => 'Minha conta',
+    'titulo.copias' => 'Cópias',
+    'titulo.copias_do_banco' => 'Cópias automáticas',
     'titulo.erro' => 'O painel está com um problema',
     'titulo.esqueci' => 'Recuperar a senha',
     'titulo.imagens' => 'Imagens',

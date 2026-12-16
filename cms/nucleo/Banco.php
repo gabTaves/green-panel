@@ -229,6 +229,29 @@ final class Banco
         self::executar('ALTER TABLE ' . self::nome($tabela) . " ADD COLUMN $definicao");
     }
 
+    /**
+     * As tabelas do painel que já existem. O banco pode ser dividido com outro programa: as dele ficam de fora.
+     *
+     * @return list<string>
+     */
+    public static function tabelas(): array
+    {
+        $sql = self::mysql() ? 'SHOW TABLES' : "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name";
+        $todas = self::executar($sql)->fetchAll(PDO::FETCH_COLUMN);
+
+        return array_values(preg_grep('/^(cms|mod)_/', $todas));
+    }
+
+    /** Um valor escrito dentro do SQL, já protegido. Só para as cópias de segurança: o resto usa executar(). */
+    public static function literal(string|int|float|null $valor): string
+    {
+        return match (true) {
+            $valor === null => 'NULL',
+            is_string($valor) => self::pdo()->quote($valor),
+            default => (string) $valor,
+        };
+    }
+
     /** @param array<int, mixed> $opcoes */
     private static function conectarMysql(array $opcoes): PDO
     {

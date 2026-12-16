@@ -38,7 +38,7 @@ Para atualizar, copie de novo a pasta `cms/`, menos o `config.php`. As tabelas s
 Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
 
 - `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
-- `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`.
+- `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`. O nome dela começa com `mod_`.
 - `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página.
 
 Tipos de campo:
@@ -63,6 +63,10 @@ Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário
 No painel, o administrador escolhe em **Módulos**. O editor não vê essa tela. Um módulo desligado sai do menu e do site na hora, e o conteúdo fica guardado.
 
 No código, a linha `modulos` do `cms/config.php` diz quais módulos o site tem e a ordem do menu. O que não está nela não aparece nem para o administrador.
+
+## Cópias de segurança
+
+O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últimas 7 em `dados/copias/`. Em **Cópias**, o administrador baixa uma delas ou um `.zip` com o banco e as fotos. O `.zip` traz um `LEIA-ME.txt` com os passos para voltar. Guarde essa cópia fora da hospedagem: as automáticas ficam no mesmo servidor do site.
 
 ## Mostrar no site
 

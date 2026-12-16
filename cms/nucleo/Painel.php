@@ -26,6 +26,7 @@ final class Painel
         'usuarios' => 'administrador',
         'usuario' => 'administrador',
         'modulos' => 'administrador',
+        'copias' => 'administrador',
         'registro' => 'administrador',
     ];
 
@@ -47,6 +48,7 @@ final class Painel
         'apagar-imagem' => [Acoes\Arquivos::class, 'apagar', 'editor', 'imagens'],
         'salvar-usuario' => [Acoes\Administracao::class, 'salvarUsuario', 'administrador', 'usuario'],
         'salvar-modulos' => [Acoes\Administracao::class, 'salvarModulos', 'administrador', 'modulos'],
+        'baixar-copia' => [Acoes\Administracao::class, 'baixarCopia', 'administrador', 'copias'],
         'desfazer' => [Acoes\Administracao::class, 'desfazer', 'administrador', 'registro'],
     ];
 
@@ -57,6 +59,7 @@ final class Painel
             Config::iniciar($raiz);
             Pastas::preparar();
             Banco::conectar();
+            Copias::diaria(); // antes das migrações, que mudam as tabelas
             Migracoes::aplicar();
             Sessao::iniciar();
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

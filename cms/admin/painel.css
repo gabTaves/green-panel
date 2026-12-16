@@ -752,8 +752,13 @@ main > form:not(.barra, [data-ordenar]) {
     max-width: 520px;
 }
 
-main > .dica + form {
+main > .dica + form,
+main > .dica + .rolar {
     margin-top: 20px;
+}
+
+.secao {
+    margin-top: 40px;
 }
 
 ul.imagens {

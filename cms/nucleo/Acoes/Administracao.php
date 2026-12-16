@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Cms\Acoes;
 
+use Cms\Copias;
 use Cms\Itens;
 use Cms\Modulos;
+use Cms\Registro;
 use Cms\Resposta;
 use Cms\Sessao;
 use Cms\Usuarios;
@@ -14,7 +16,7 @@ use function Cms\post;
 use function Cms\postSenha;
 use function Cms\t;
 
-/** O que só o administrador faz: cuidar dos usuários, ligar módulos e voltar uma mudança do registro. */
+/** O que só o administrador faz: cuidar dos usuários, ligar módulos, baixar cópias e voltar uma mudança do registro. */
 final class Administracao
 {
     public static function salvarUsuario(): void
@@ -36,6 +38,22 @@ final class Administracao
         Modulos::ligarSo(is_array($marcados) ? array_map('strval', array_keys($marcados)) : []);
         Sessao::avisar(t('aviso.modulos_salvos'));
         Resposta::ir('modulos');
+    }
+
+    /** Com o nome, uma cópia do banco. Sem ele, tudo: banco e fotos. */
+    public static function baixarCopia(): void
+    {
+        $nome = post('arquivo');
+        $arquivo = $nome === '' ? Copias::completa() : Copias::arquivo($nome);
+        Registro::anotar('baixou', 'cms_copias', 0);
+        session_write_close(); // o painel continua livre durante um download demorado
+        try {
+            Resposta::arquivo($arquivo, $nome ?: 'copia-' . date('Y-m-d') . '.zip');
+        } finally {
+            if ($nome === '') {
+                @unlink($arquivo);
+            }
+        }
     }
 
     public static function desfazer(): void

@@ -252,11 +252,11 @@ final class Itens
         return $sentido === 'desc' ? array_reverse($itens) : $itens;
     }
 
-    /** As tabelas cms_ são do núcleo (usuários, registro) e têm regras próprias. */
+    /** As tabelas cms_ são do núcleo e têm regras próprias. O começo mod_ também põe a tabela nas cópias. */
     private static function exigirModulo(string $tabela): void
     {
-        if (str_starts_with($tabela, 'cms_')) {
-            throw new \InvalidArgumentException("A tabela de um módulo não pode começar com cms_: $tabela");
+        if (!str_starts_with($tabela, 'mod_')) {
+            throw new \InvalidArgumentException("A tabela de um módulo precisa começar com mod_: $tabela");
         }
     }
 

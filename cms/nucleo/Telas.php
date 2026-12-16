@@ -44,6 +44,7 @@ final class Telas
                 'modulos' => Modulos::doSite(),
                 'ligados' => array_keys(Modulos::lista()),
             ],
+            'copias' => ['titulo' => t('titulo.copias'), 'copias' => Copias::lista()],
             'registro' => ['titulo' => t('titulo.registro')] + self::pagina('cms_registro', self::REGISTROS_NA_TELA),
         };
     }
@@ -73,6 +74,7 @@ final class Telas
             $emUsuarios = in_array($tela, ['usuarios', 'usuario'], true);
             $menu[] = $link('?p=usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios);
             $menu[] = $link('?p=modulos', t('titulo.modulos'), 'modulos', $tela === 'modulos');
+            $menu[] = $link('?p=copias', t('titulo.copias'), 'copias', $tela === 'copias');
             $menu[] = $link('?p=registro', t('titulo.registro'), 'registro', $tela === 'registro');
         }
 

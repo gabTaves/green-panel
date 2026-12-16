@@ -181,6 +181,7 @@ final class Modulos
         $nomes = array_column(self::abrir(self::instalados()), 'nome', 'tabela') + [
             'cms_usuarios' => t('titulo.usuarios'),
             'cms_imagens' => t('titulo.imagens'),
+            'cms_copias' => t('titulo.copias'),
         ];
 
         return $nomes[$tabela] ?? $tabela;

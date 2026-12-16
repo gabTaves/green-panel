@@ -52,6 +52,20 @@ final class Resposta
         return post('json') === '1';
     }
 
+    /** Um arquivo para baixar, com o nome que a pessoa vai ver. */
+    public static function arquivo(string $caminho, string $nome): void
+    {
+        @set_time_limit(0); // um arquivo grande demora mais do que o limite comum
+        ignore_user_abort(true); // se a pessoa cancelar, quem chamou ainda consegue limpar
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+        header('Content-Type: application/octet-stream');
+        header("Content-Disposition: attachment; filename=\"$nome\"");
+        header('Content-Length: ' . filesize($caminho));
+        readfile($caminho);
+    }
+
     /** @param array<string, mixed> $dados */
     public static function json(int $codigo, array $dados): void
     {
