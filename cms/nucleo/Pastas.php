@@ -28,8 +28,10 @@ final class Pastas
     /** Sem a proteção, o banco poderia ser baixado pelo navegador: melhor parar do que seguir sem ela. */
     private static function proteger(string $nome): void
     {
+        $modelo = __DIR__ . "/modelos/$nome.htaccess";
         $destino = Config::raiz("$nome/.htaccess");
-        if (!is_file($destino) && !@copy(__DIR__ . "/modelos/$nome.htaccess", $destino)) {
+        $atualizado = is_file($destino) && sha1_file($destino) === sha1_file($modelo);
+        if (!$atualizado && !@copy($modelo, $destino) && !is_file($destino)) {
             throw new \RuntimeException("Sem permissão de escrita na pasta $nome/.");
         }
     }

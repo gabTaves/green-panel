@@ -774,6 +774,14 @@ ul.imagens img {
     border-radius: 12px;
 }
 
+.paginas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    margin-top: 24px;
+}
+
 ul.imagens p {
     margin: 8px 0;
     overflow-wrap: anywhere;

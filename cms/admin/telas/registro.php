@@ -1,6 +1,12 @@
 <?php
 
-/** @var list<array<string, mixed>> $registros do mais novo para o mais antigo */
+/**
+ * Quem mudou o quê, do mais novo para o mais antigo.
+ *
+ * @var list<array<string, mixed>> $linhas de cms_registro
+ * @var int $pagina
+ * @var int $paginas
+ */
 
 use Cms\Datas;
 use Cms\Itens;
@@ -8,6 +14,7 @@ use Cms\Modulos;
 
 use function Cms\camposEscondidos;
 use function Cms\e;
+use function Cms\parte;
 use function Cms\t;
 
 ?>
@@ -19,7 +26,7 @@ use function Cms\t;
         <th><?= e(t('campo.acao')) ?></th>
         <th></th>
     </tr>
-<?php foreach ($registros as $registro): ?>
+<?php foreach ($linhas as $registro): ?>
     <?php
     $acao = t('acao.' . $registro['acao']);
     $onde = Modulos::nomeDaTabela($registro['tabela']);
@@ -42,3 +49,4 @@ use function Cms\t;
 <?php endforeach; ?>
 </table>
 </div>
+<?= parte('_paginas', ['tela' => 'registro', 'pagina' => $pagina, 'paginas' => $paginas]) ?>

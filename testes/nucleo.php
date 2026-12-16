@@ -14,7 +14,6 @@ use Cms\Migracoes;
 use Cms\Modulos;
 use Cms\Previa;
 use Cms\Recuperacao;
-use Cms\Registro;
 use Cms\Tentativas;
 use Cms\Usuarios;
 
@@ -24,6 +23,7 @@ function testarNucleo(string $site): void
     Banco::conectar();
 
     testarDatas();
+    testarTelefones();
     testarMapas($site);
     testarBanco($site);
     $item = testarIdiomas();
@@ -50,6 +50,21 @@ function testarDatas(): void
     confere('hora com minutos', Datas::hora('09:30') === '9h30');
     confere('hora em inglês', Datas::hora('20:30', 'en') === '20:30');
     confere('sem hora', Datas::hora(null) === '');
+}
+
+function testarTelefones(): void
+{
+    echo 'Telefones', PHP_EOL;
+    $casos = [
+        '(24) 99999-0000' => '5524999990000',
+        '024 3333-0000' => '552433330000',
+        '5524999990000' => '5524999990000',
+        '+351 21 123 4567' => '351211234567',
+        '' => '',
+    ];
+    foreach ($casos as $digitado => $esperado) {
+        confere("\"$digitado\" vira \"$esperado\"", Cms\numeroCompleto((string) $digitado) === $esperado);
+    }
 }
 
 /** Sem internet: o destino do link curto já está guardado, como se tivesse sido aberto antes. */
@@ -188,7 +203,10 @@ function testarRascunho(array $original): void
     Itens::descartar('mod_exemplo', $id, $versao());
     confere('descartar volta ao que está no ar', $ordem() === 2 && !$item()['pendente']);
 
-    $desfazerUltima = static fn () => Itens::desfazer((int) Registro::listar(1)[0]['id']);
+    $desfazerUltima = static function (): void {
+        $ultima = Banco::buscar('cms_registro', [], 'id desc', 1)[0];
+        Itens::desfazer((int) $ultima['id']);
+    };
     Itens::salvar('mod_exemplo', $id, $versao(), ['ordem' => 7]);
     $desfazerUltima();
     confere('desfaz uma alteração', $ordem() === 2);
@@ -223,7 +241,7 @@ function testarUsuarios(): string
     $papel = Banco::um('cms_usuarios', ['id' => $admin])['papel'];
     confere('e a mudança recusada não fica gravada', $papel === 'administrador');
     $temSenha = static fn (array $linha): bool => str_contains($linha['antes'] . $linha['depois'], '$2y$');
-    confere('o registro nunca guarda a senha', !array_filter(Registro::listar(100), $temSenha));
+    confere('o registro nunca guarda a senha', !array_filter(Banco::buscar('cms_registro'), $temSenha));
 
     for ($i = 1; $i <= 5; $i++) {
         $_SERVER['REMOTE_ADDR'] = "203.0.113.1$i";

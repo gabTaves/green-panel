@@ -37,6 +37,6 @@ final class Arquivos
         }
         Imagens::apagar($id);
         Sessao::avisar(t('aviso.imagem_apagada'));
-        Resposta::ir('imagens');
+        Resposta::ir('imagens', ['pagina' => (int) post('pagina')]);
     }
 }

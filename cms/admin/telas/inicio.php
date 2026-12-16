@@ -2,12 +2,19 @@
 
 /** @var array<string, array<string, mixed>> $cartoes um por módulo: veja Telas::cartao() */
 
+use Cms\Sessao;
+
 use function Cms\atributos;
 use function Cms\e;
 use function Cms\icone;
 use function Cms\t;
 
 ?>
+<?php if (Sessao::administrador()): ?>
+<p class="aviso erro" role="alert" data-privados="../../dados/migracoes.lock ../../mail/.env" hidden>
+    <?= e(t('texto.pasta_aberta')) ?>
+</p>
+<?php endif; ?>
 <p class="dica"><?= e(t('texto.inicio')) ?></p>
 <ul class="cartoes">
 <?php foreach ($cartoes as $cartao): ?>

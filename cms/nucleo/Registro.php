@@ -33,14 +33,6 @@ final class Registro
         ]);
     }
 
-    /** @return list<array<string, mixed>> do mais novo para o mais antigo */
-    public static function listar(int $limite = 50, string $tabela = '', int $itemId = 0): array
-    {
-        $onde = array_filter(['tabela' => $tabela, 'item_id' => $itemId]);
-
-        return Banco::buscar('cms_registro', $onde, 'id desc', $limite);
-    }
-
     /** @param array<string, mixed>|null $dados */
     private static function json(?array $dados): ?string
     {

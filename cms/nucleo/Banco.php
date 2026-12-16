@@ -63,18 +63,23 @@ final class Banco
     }
 
     /**
-     * $ordem: 'nome' ou 'ordem, id desc'.
+     * $ordem: 'nome' ou 'ordem, id desc'. Com $limite, $pular diz quantas linhas ficam para trás.
      *
      * @param array<string, mixed> $onde
      * @return list<array<string, mixed>>
      */
-    public static function buscar(string $tabela, array $onde = [], string $ordem = 'id', int $limite = 0): array
-    {
+    public static function buscar(
+        string $tabela,
+        array $onde = [],
+        string $ordem = 'id',
+        int $limite = 0,
+        int $pular = 0
+    ): array {
         [$filtro, $valores] = self::filtro($onde);
         $ordem = implode(', ', array_map([self::class, 'parteDaOrdem'], explode(',', $ordem)));
         $sql = 'SELECT * FROM ' . self::nome($tabela) . "$filtro ORDER BY $ordem";
         if ($limite > 0) {
-            $sql .= " LIMIT $limite";
+            $sql .= " LIMIT $limite OFFSET $pular";
         }
 
         return self::executar($sql, $valores)->fetchAll();

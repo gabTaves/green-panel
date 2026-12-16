@@ -4,7 +4,7 @@
 
 use function Cms\e;
 use function Cms\linhas;
-use function Cms\telefone;
+use function Cms\numeroCompleto;
 use function Cms\textoDoSite;
 
 /** @var list<array<string, mixed>> $itens */
@@ -12,7 +12,7 @@ $contato = $itens[0];
 
 $telefones = array_filter([$contato['telefone'], $contato['telefone2']]);
 
-$whatsapp = 'https://wa.me/' . telefone((string) $contato['whatsapp']);
+$whatsapp = 'https://wa.me/' . numeroCompleto((string) $contato['whatsapp']);
 if ($contato['mensagem'] !== '') {
     $whatsapp .= '?text=' . rawurlencode($contato['mensagem']);
 }
@@ -30,7 +30,7 @@ $redes = array_filter([
     <p class="cms-whatsapp"><a href="<?= e($whatsapp) ?>">WhatsApp: <?= e($contato['whatsapp']) ?></a></p>
 <?php endif; ?>
 <?php foreach ($telefones as $telefone): ?>
-    <p><a href="tel:+<?= e(telefone($telefone)) ?>"><?= e($telefone) ?></a></p>
+    <p><a href="tel:+<?= e(numeroCompleto($telefone)) ?>"><?= e($telefone) ?></a></p>
 <?php endforeach; ?>
 <?php if ($contato['email']): ?>
     <p><a href="mailto:<?= e($contato['email']) ?>"><?= e($contato['email']) ?></a></p>

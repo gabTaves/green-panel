@@ -1,2 +1,8 @@
 # Nada desta pasta abre no navegador
 Require all denied
+
+# O mesmo, para servidores que não conhecem o comando de cima
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [F]
+</IfModule>

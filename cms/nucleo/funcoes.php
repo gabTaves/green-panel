@@ -54,13 +54,17 @@ function agora(int $segundos = 0): string
     return date('Y-m-d H:i:s', time() + $segundos);
 }
 
-/** Só os números do telefone, com o código do país, para links. Sem + no começo, vale o país do config. */
-function telefone(string $telefone): string
+/** Telefone só com números e o código do país, para links. Sem o código, vale o país do config. */
+function numeroCompleto(string $telefone): string
 {
     $numeros = (string) preg_replace('/\D/', '', $telefone);
-    $temPais = str_starts_with(ltrim($telefone), '+');
+    // Com DDD, um número do Brasil tem até 11: mais que isso, o país já veio junto, mesmo sem o +
+    $temPais = str_starts_with(ltrim($telefone), '+') || strlen($numeros) > 11;
+    if ($numeros === '' || $temPais) {
+        return $numeros;
+    }
 
-    return $temPais ? $numeros : Config::painel('pais', '55') . ltrim($numeros, '0');
+    return Config::painel('pais', '55') . ltrim($numeros, '0');
 }
 
 /** "128M" vira o número de bytes. */

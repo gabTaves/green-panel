@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Cms\Banco;
+
 /** O painel usado por duas pessoas: "admin", que é administrador, e "edu", que é editor. */
 function testarPainel(string $site): void
 {
@@ -12,6 +14,7 @@ function testarPainel(string $site): void
         testarPrimeiroAcesso($navegador, $site, $senha);
         testarPapeis($navegador, $senha);
         $imagem = testarEnvioDeImagem($navegador);
+        testarPaginas($navegador);
         testarBanner($navegador, $imagem);
         testarContato($navegador);
         testarGaleria($navegador, $imagem);
@@ -97,6 +100,27 @@ function testarEnvioDeImagem(Navegador $navegador): string
     confere('arquivo falso é recusado com aviso', str_contains($falsa['texto'], 'Envie uma imagem JPG'));
 
     return $navegador->enviarImagem('edu');
+}
+
+/** Com muitas imagens, todas continuam ao alcance. */
+function testarPaginas(Navegador $navegador): void
+{
+    $comuns = ['largura' => 10, 'altura' => 10, 'tamanhos' => '', 'criado_em' => Cms\agora()];
+    Banco::conectar();
+    Banco::transacao(static function () use ($comuns): void {
+        for ($i = 1; $i <= 60; $i++) {
+            Banco::inserir('cms_imagens', ['nome' => "extra$i", 'caminho' => "uploads/extra$i.jpg"] + $comuns);
+        }
+    });
+    $primeira = $navegador->abrir('edu', '?p=imagens')['texto'];
+    confere('as imagens mais antigas vão para a outra página', !str_contains($primeira, 'logo.png'));
+    confere('com o botão para chegar nelas', str_contains($primeira, '?p=imagens&amp;pagina=2'));
+    $segunda = $navegador->abrir('edu', '?p=imagens&pagina=2')['texto'];
+    confere('que mostra as que faltavam', str_contains($segunda, 'logo.png'));
+    $alem = $navegador->abrir('edu', '?p=imagens&pagina=999')['texto'];
+    confere('uma página que não existe abre a última', str_contains($alem, 'Página 2 de 2'));
+    Banco::executar('DELETE FROM cms_imagens WHERE nome LIKE ?', ['extra%']);
+    Banco::desconectar();
 }
 
 function testarBanner(Navegador $navegador, string $imagem): void

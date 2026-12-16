@@ -32,10 +32,7 @@ final class Telas
             'item' => self::item(Modulos::um(pedido('m')), (int) pedido('id')) + [
                 'conflito' => $erro instanceof Conflito,
             ],
-            'imagens' => [
-                'titulo' => t('titulo.imagens'),
-                'imagens' => Banco::buscar('cms_imagens', [], 'id desc', self::IMAGENS_NA_TELA),
-            ],
+            'imagens' => ['titulo' => t('titulo.imagens')] + self::pagina('cms_imagens', self::IMAGENS_NA_TELA),
             'conta' => ['titulo' => t('titulo.conta')],
             'usuarios' => [
                 'titulo' => t('titulo.usuarios'),
@@ -47,10 +44,7 @@ final class Telas
                 'modulos' => Modulos::doSite(),
                 'ligados' => array_keys(Modulos::lista()),
             ],
-            'registro' => [
-                'titulo' => t('titulo.registro'),
-                'registros' => Registro::listar(self::REGISTROS_NA_TELA),
-            ],
+            'registro' => ['titulo' => t('titulo.registro')] + self::pagina('cms_registro', self::REGISTROS_NA_TELA),
         };
     }
 
@@ -97,6 +91,23 @@ final class Telas
     public static function moduloEItem(): array
     {
         return array_filter(['m' => pedido('m'), 'id' => (int) pedido('id')]);
+    }
+
+    /**
+     * Uma página de uma lista longa, do mais novo para o mais antigo.
+     *
+     * @return array{linhas: list<array<string, mixed>>, pagina: int, paginas: int}
+     */
+    private static function pagina(string $tabela, int $porPagina): array
+    {
+        $paginas = max(1, (int) ceil(Banco::contar($tabela) / $porPagina));
+        $pagina = min(max(1, (int) pedido('pagina')), $paginas);
+
+        return [
+            'linhas' => Banco::buscar($tabela, [], 'id desc', $porPagina, ($pagina - 1) * $porPagina),
+            'pagina' => $pagina,
+            'paginas' => $paginas,
+        ];
     }
 
     /** @return array<string, mixed> */
