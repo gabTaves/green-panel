@@ -4,7 +4,7 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 
 ## Abrir no computador
 
-1. `composer install`. Para verificar o código, também `npm install`
+1. `composer install`. Para verificar o código, também `npm install`, com o Node 26 (`nvm use 26.15.0`)
 2. Copie `mail/.env.example` para `mail/.env`. Sem ele, o painel usa SQLite.
 3. Abra `cms/admin/` no navegador. No primeiro acesso ele pede o código que está em `dados/primeiro-acesso.txt`.
 

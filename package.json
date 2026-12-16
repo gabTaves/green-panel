@@ -4,39 +4,24 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=16"
+    "node": ">=26"
   },
   "scripts": {
     "test": "composer test",
-    "lint:js": "eslint cms",
+    "lint:js": "eslint -c testes/eslint.config.js .",
     "lint:css": "stylelint \"cms/**/*.css\" exemplo.css",
     "lint:formato": "prettier --check \"{cms,testes}/**/*.{js,css}\" exemplo.css package.json composer.json",
     "lint:php": "php vendor/squizlabs/php_codesniffer/bin/phpcs --standard=regras-php.xml",
     "lint": "npm run lint:js && npm run lint:css && npm run lint:formato && npm run lint:php",
-    "format": "eslint cms --fix && stylelint \"cms/**/*.css\" exemplo.css --fix && prettier --write \"{cms,testes}/**/*.{js,css}\" exemplo.css package.json composer.json && php vendor/squizlabs/php_codesniffer/bin/phpcbf --standard=regras-php.xml"
+    "format": "eslint -c testes/eslint.config.js . --fix && stylelint \"cms/**/*.css\" exemplo.css --fix && prettier --write \"{cms,testes}/**/*.{js,css}\" exemplo.css package.json composer.json && php vendor/squizlabs/php_codesniffer/bin/phpcbf --standard=regras-php.xml"
   },
   "devDependencies": {
-    "eslint": "~8.57.0",
-    "prettier": "^3.10.2",
-    "stylelint": "~15.11.0",
-    "stylelint-config-standard": "~34.0.0"
-  },
-  "eslintConfig": {
-    "root": true,
-    "extends": "eslint:recommended",
-    "parserOptions": {
-      "ecmaVersion": 2022,
-      "sourceType": "module"
-    },
-    "env": {
-      "browser": true,
-      "es2022": true
-    },
-    "rules": {
-      "no-var": "error",
-      "prefer-const": "error",
-      "eqeqeq": "error"
-    }
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0"
   },
   "prettier": {
     "singleQuote": true,

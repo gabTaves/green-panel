@@ -10,7 +10,7 @@ Primeira versão com número.
 - Todas as imagens e todo o registro aparecem, divididos em páginas.
 - Aviso para o administrador quando a hospedagem deixa abrir os arquivos privados, e segunda trava nos `.htaccess`.
 - Telefone com o código do país e sem `+` gera o link certo.
-- Verificação do código com `npm run lint`.
+- Verificação do código com `npm run lint`. Precisa do Node 26, como o esqueleto de site. O painel em si não usa Node.
 
 Para quem tem módulos próprios:
 
