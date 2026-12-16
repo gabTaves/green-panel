@@ -1,38 +1,49 @@
 <?php
 
-use Cms\Idiomas;
+/** Faixa de banners. Um banner sem título, texto nem botão mostra só a imagem, que pode ser um link. */
 
+use function Cms\atributos;
 use function Cms\e;
+use function Cms\imagem;
+use function Cms\linhas;
+use function Cms\textoDoSite;
 
 /** @var list<array<string, mixed>> $itens */
-$saibaMais = Idiomas::escolher(['pt-br' => 'Saiba mais', 'en' => 'Learn more', 'es' => 'Más información']);
 ?>
 <section class="cms-banner" aria-label="Destaques">
-<?php foreach ($itens as $i => $item) {
-    $link = (string) $item['link'];
-    $soImagem = $item['titulo'] . $item['texto'] . $item['botao'] === ''; ?>
-    <div class="cms-banner-item<?= $soImagem ? ' so-imagem' : '' ?>">
-    <?php if ($item['imagem']) { ?>
-        <?= $soImagem && $link !== '' ? '<a href="' . e($link) . '"' . ($item['alt'] === '' ? ' aria-label="' . e($saibaMais) . '"' : '') . '>' : '' ?>
-<?php if ($item['imagem_celular']) {
-            $celular = $item['imagem_celular']; ?>
-<picture><source media="(max-width: 767px)" srcset="<?= e($celular['srcset'] ? $celular['srcset'] . ", {$celular['src']} {$celular['largura']}w" : $celular['src']) ?>" sizes="100vw" width="<?= $celular['largura'] ?>" height="<?= $celular['altura'] ?>"><?php } ?>
-<img src="<?= e($item['imagem']['src']) ?>"<?= $item['imagem']['srcset'] ? ' srcset="' . e($item['imagem']['srcset']) . '" sizes="100vw"' : '' ?> width="<?= $item['imagem']['largura'] ?>" height="<?= $item['imagem']['altura'] ?>" alt="<?= e($item['alt']) ?>"<?= $i ? ' loading="lazy"' : '' ?>><?= $item['imagem_celular'] ? '</picture>' : '' ?><?= $soImagem && $link !== '' ? '</a>' : '' ?>
+<?php foreach ($itens as $posicao => $banner): ?>
+    <?php
+    $soImagem = $banner['titulo'] === '' && $banner['texto'] === '' && $banner['botao'] === '';
+    $temLink = $banner['link'] !== '';
+    $foto = imagem($banner['imagem'], $banner['alt'], '100vw', $banner['imagem_celular'], adiar: $posicao > 0);
+    ?>
 
-    <?php } ?>
-    <?php if (!$soImagem) { ?>
-        <div class="cms-banner-texto">
-        <?php if ($item['titulo'] !== '') { ?>
-            <h2><?= e($item['titulo']) ?></h2>
-        <?php } ?>
-        <?php if ($item['texto'] !== '') { ?>
-            <p><?= nl2br(e($item['texto'])) ?></p>
-        <?php } ?>
-        <?php if ($link !== '') { ?>
-            <a href="<?= e($link) ?>"><?= e($item['botao'] !== '' ? $item['botao'] : $saibaMais) ?></a>
-        <?php } ?>
+    <?php if ($soImagem): ?>
+        <div class="cms-banner-item so-imagem">
+        <?php if ($temLink): ?>
+            <a <?= atributos([
+                'href' => $banner['link'],
+                'aria-label' => $banner['alt'] === '' ? textoDoSite('saiba_mais') : null,
+            ]) ?>><?= $foto ?></a>
+        <?php else: ?>
+            <?= $foto ?>
+        <?php endif; ?>
         </div>
-    <?php } ?>
-    </div>
-<?php } ?>
+    <?php else: ?>
+        <div class="cms-banner-item">
+            <?= $foto ?>
+            <div class="cms-banner-texto">
+            <?php if ($banner['titulo'] !== ''): ?>
+                <h2><?= e($banner['titulo']) ?></h2>
+            <?php endif; ?>
+            <?php if ($banner['texto'] !== ''): ?>
+                <p><?= linhas($banner['texto']) ?></p>
+            <?php endif; ?>
+            <?php if ($temLink): ?>
+                <a href="<?= e($banner['link']) ?>"><?= e($banner['botao'] ?: textoDoSite('saiba_mais')) ?></a>
+            <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+<?php endforeach; ?>
 </section>

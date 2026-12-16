@@ -1,30 +1,32 @@
 <?php
 
+/** Próximos eventos, em ordem de data. */
+
 use Cms\Datas;
-use Cms\Idiomas;
 
 use function Cms\e;
+use function Cms\imagem;
+use function Cms\linhas;
+use function Cms\textoDoSite;
 
 /** @var list<array<string, mixed>> $itens */
-$saibaMais = Idiomas::escolher(['pt-br' => 'Saiba mais', 'en' => 'Learn more', 'es' => 'Más información']);
 ?>
 <ul class="cms-agenda">
-<?php foreach ($itens as $item) { ?>
+<?php foreach ($itens as $evento): ?>
+    <?php $quando = Datas::doEvento($evento); ?>
     <li>
-    <?php if ($item['imagem']) { ?>
-        <img src="<?= e($item['imagem']['src']) ?>"<?= $item['imagem']['srcset'] ? ' srcset="' . e($item['imagem']['srcset']) . '" sizes="(max-width: 767px) 100vw, 33vw"' : '' ?> width="<?= $item['imagem']['largura'] ?>" height="<?= $item['imagem']['altura'] ?>" alt="" loading="lazy">
-    <?php } ?>
-        <p><time datetime="<?= e($item['data'] . ($item['hora'] ? "T{$item['hora']}" : '')) ?>"><?= e(implode(', ', array_filter([Datas::periodo((string) $item['data'], (string) $item['data_fim']), Datas::hora($item['hora'])]))) ?></time></p>
-        <h3><?= e($item['titulo']) ?></h3>
-    <?php if ($item['local'] !== '') { ?>
-        <p><?= e($item['local']) ?></p>
-    <?php } ?>
-    <?php if ($item['texto'] !== '') { ?>
-        <p><?= nl2br(e($item['texto'])) ?></p>
-    <?php } ?>
-    <?php if ($item['link'] !== '') { ?>
-        <a href="<?= e($item['link']) ?>"><?= e($item['botao'] !== '' ? $item['botao'] : $saibaMais) ?></a>
-    <?php } ?>
+        <?= imagem($evento['imagem'], tamanho: '(max-width: 767px) 100vw, 33vw') ?>
+        <p><time datetime="<?= e($quando['codigo']) ?>"><?= e($quando['texto']) ?></time></p>
+        <h3><?= e($evento['titulo']) ?></h3>
+    <?php if ($evento['local'] !== ''): ?>
+        <p><?= e($evento['local']) ?></p>
+    <?php endif; ?>
+    <?php if ($evento['texto'] !== ''): ?>
+        <p><?= linhas($evento['texto']) ?></p>
+    <?php endif; ?>
+    <?php if ($evento['link'] !== ''): ?>
+        <a href="<?= e($evento['link']) ?>"><?= e($evento['botao'] ?: textoDoSite('saiba_mais')) ?></a>
+    <?php endif; ?>
     </li>
-<?php } ?>
+<?php endforeach; ?>
 </ul>

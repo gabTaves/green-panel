@@ -9,6 +9,7 @@ use Cms\Conflito;
 use Cms\Datas;
 use Cms\Idiomas;
 use Cms\Itens;
+use Cms\Mapa;
 use Cms\Migracoes;
 use Cms\Previa;
 use Cms\Recuperacao;
@@ -21,114 +22,257 @@ function testarNucleo(string $site): void
     Config::iniciar($site, [], ['idiomas' => ['pt-br' => 'Português', 'en' => 'English', 'es' => 'Español']]);
     Banco::conectar();
 
+    testarDatas();
+    testarMapas($site);
+    testarBanco($site);
+    $item = testarIdiomas();
+    testarRascunho($item);
+    $senha = testarUsuarios();
+    testarRecuperacao($site, $senha);
+}
+
+function testarDatas(): void
+{
+    echo 'Datas', PHP_EOL;
+    $casos = [
+        '1º de março de 2027' => ['2027-03-01'],
+        '12 a 15 de março de 2027' => ['2027-03-12', '2027-03-15'],
+        '30 de março a 2 de abril de 2027' => ['2027-03-30', '2027-04-02'],
+        '30 de diciembre de 2027 al 2 de enero de 2028' => ['2027-12-30', '2028-01-02', 'es'],
+        'March 12–15, 2027' => ['2027-03-12', '2027-03-15', 'en'],
+        '12/03/2027' => ['2027-03-12', '', 'fr'],
+    ];
+    foreach ($casos as $esperado => $periodo) {
+        confere($esperado, Datas::periodo(...$periodo) === $esperado);
+    }
+    confere('hora cheia', Datas::hora('20:00') === '20h');
+    confere('hora com minutos', Datas::hora('09:30') === '9h30');
+    confere('hora em inglês', Datas::hora('20:30', 'en') === '20:30');
+    confere('sem hora', Datas::hora(null) === '');
+}
+
+/** Sem internet: o destino do link curto já está guardado, como se tivesse sido aberto antes. */
+function testarMapas(string $site): void
+{
+    echo 'Mapas', PHP_EOL;
+    $incorporar = static fn (string $texto): string => Mapa::ler(Mapa::guardar($texto))['incorporar'] ?? '';
+    $peloNumero = static fn (string $numero): string => "https://www.google.com/maps?cid=$numero&output=embed";
+
+    $longo = 'https://www.google.com/maps/place/Museu+da+Pra%C3%A7a/@-22.50,-43.17,17z/'
+        . 'data=!3m1!4b1!4m6!3m5!1s0x9908004e1d5b27:0xa6a68b319c6dc6b0!8m2!3d-22.5081723!4d-43.1752245?entry=ttu';
+    confere('link longo: usa o número do lugar', $incorporar($longo) === $peloNumero('12008438501624104624'));
+    confere('e guarda o nome', Mapa::ler(Mapa::guardar($longo))['nome'] === 'Museu da Praça');
+    confere('guardar de novo não muda nada', Mapa::guardar(Mapa::guardar($longo)) === Mapa::guardar($longo));
+
+    $codigo = '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3685.8!2d-43.17!3d-22.50!2m3!1f0'
+        . '!3m3!1m2!1s0x9908004e1d5b27%3A0x3276bb74b7c165c9!2sMuseu%20Central!5e0" width="600"></iframe>';
+    confere('código de incorporar', $incorporar($codigo) === $peloNumero('3636299859121759689'));
+    confere('com o nome', Mapa::ler(Mapa::guardar($codigo))['nome'] === 'Museu Central');
+
+    $curto = 'https://maps.app.goo.gl/Exemplo123';
+    mkdir("$site/dados/mapas");
+    file_put_contents("$site/dados/mapas/" . hash('sha256', $curto) . '.txt', $longo);
+    confere('link curto, colado com outro texto', $incorporar("Museu\n$curto") === $incorporar($longo));
+
+    $ponto = 'https://www.google.com.br/maps/@-22.5085397,-43.1733177,17z';
+    $noPonto = 'https://www.google.com/maps?q=-22.5085397%2C-43.1733177&z=17&output=embed';
+    confere('link sem lugar usa o ponto', $incorporar($ponto) === $noPonto);
+    confere('coordenadas na busca', $incorporar('https://maps.google.com/?q=-22.5085397,-43.1733177') === $noPonto);
+    $endereco = $incorporar('Rua das Flores, 100 - Centro');
+    $peloEndereco = 'https://www.google.com/maps?q=Rua+das+Flores%2C+100+-+Centro&output=embed';
+    confere('endereço escrito', $endereco === $peloEndereco);
+
+    $nomeLongo = 'https://www.google.com/maps/place/' . str_repeat('Praça+', 60) . '/data=!3d-22.5!4d-43.1';
+    confere('nome longo demais cabe no banco', strlen(Mapa::guardar($nomeLongo)) <= 190);
+    foreach (['https://exemplo.com/maps/place/X/@1.5,2.5', 'https://google.com.exemplo.com/maps?q=X'] as $outroSite) {
+        recusa("recusa $outroSite", static fn () => Mapa::guardar($outroSite));
+    }
+    recusa('link do Google sem lugar', static fn () => Mapa::guardar('https://www.google.com/maps'));
+}
+
+function testarBanco(string $site): void
+{
     echo 'Banco e migrações', PHP_EOL;
-    confere('datas por extenso', Datas::periodo('2027-03-01') === '1º de março de 2027' && Datas::periodo('2027-03-12', '2027-03-15') === '12 a 15 de março de 2027'
-        && Datas::periodo('2027-03-30', '2027-04-02') === '30 de março a 2 de abril de 2027' && Datas::periodo('2027-12-30', '2028-01-02', 'es') === '30 de diciembre de 2027 al 2 de enero de 2028'
-        && Datas::periodo('2027-03-12', '2027-03-15', 'en') === 'March 12–15, 2027' && Datas::periodo('2027-03-12', '', 'fr') === '12/03/2027');
-    confere('horas', Datas::hora('20:00') === '20h' && Datas::hora('09:30') === '9h30' && Datas::hora('20:30', 'en') === '20:30' && Datas::hora(null) === '');
-    confere('cria as tabelas do núcleo e do módulo', Migracoes::aplicar() === ['nucleo/001_criar', 'agenda/001_criar', 'banner/001_criar', 'banner/002_foto_celular', 'contato/001_criar', 'exemplo/001_criar', 'galeria/001_criar', 'mapa/001_criar', 'popup/001_criar']);
+    $migracoes = [
+        'nucleo/001_criar',
+        'agenda/001_criar',
+        'banner/001_criar',
+        'banner/002_foto_celular',
+        'contato/001_criar',
+        'exemplo/001_criar',
+        'galeria/001_criar',
+        'mapa/001_criar',
+        'popup/001_criar',
+    ];
+    confere('cria as tabelas do núcleo e dos módulos', Migracoes::aplicar() === $migracoes);
     confere('não repete o que já aplicou', Migracoes::aplicar() === []);
     copy(__DIR__ . '/exemplo/002_link.php', "$site/cms/modulos/exemplo/migracoes/002_link.php");
     confere('aplica só a migração nova', Migracoes::aplicar() === ['exemplo/002_link']);
-    recusa('nome de coluna com SQL', static fn () => Banco::buscar('mod_exemplo', ['id; DROP TABLE x' => 1]), InvalidArgumentException::class);
-    recusa('atualizar sem condição', static fn () => Banco::atualizar('mod_exemplo', ['ordem' => 1], []), InvalidArgumentException::class);
-    recusa('erro no meio da transação', static fn () => Banco::transacao(static function (): void {
+
+    $comSql = static fn () => Banco::buscar('mod_exemplo', ['id; DROP TABLE x' => 1]);
+    recusa('nome de coluna com SQL', $comSql, InvalidArgumentException::class);
+    $semCondicao = static fn () => Banco::atualizar('mod_exemplo', ['ordem' => 1], []);
+    recusa('atualizar sem condição', $semCondicao, InvalidArgumentException::class);
+
+    $comErro = static fn () => Banco::transacao(static function (): void {
         Itens::criar('mod_exemplo', ['titulo' => '{}', 'ordem' => 9]);
         throw new RuntimeException('de propósito');
-    }), RuntimeException::class);
-    confere('a transação com erro não grava nada', Banco::contar('mod_exemplo') === 0 && Banco::contar('cms_registro') === 0);
+    });
+    recusa('erro no meio da transação', $comErro, RuntimeException::class);
+    $nadaGravado = Banco::contar('mod_exemplo') === 0 && Banco::contar('cms_registro') === 0;
+    confere('a transação com erro não grava nada', $nadaGravado);
+}
 
-    echo 'Conteúdo, idiomas e histórico', PHP_EOL;
+/** @return array<string, mixed> o item criado, para os próximos testes */
+function testarIdiomas(): array
+{
+    echo 'Conteúdo e idiomas', PHP_EOL;
     $texto = "Olá 'mundo' 🌎 \"; DROP TABLE cms_usuarios; --";
-    $id = Itens::criar('mod_exemplo', ['titulo' => Idiomas::juntar(['pt-br' => $texto, 'en' => 'Hello']), 'preco' => 12.5, 'ordem' => 1]);
+    $titulo = Idiomas::juntar(['pt-br' => $texto, 'en' => 'Hello']);
+    $id = Itens::criar('mod_exemplo', ['titulo' => $titulo, 'preco' => 12.5, 'ordem' => 1]);
     $item = Banco::um('mod_exemplo', ['id' => $id]);
     confere('acentos, aspas e emoji voltam iguais', Idiomas::texto($item['titulo']) === $texto);
     confere('número decimal', (float) $item['preco'] === 12.5);
+
     Idiomas::definir('en');
     confere('texto no idioma da página', Idiomas::texto($item['titulo']) === 'Hello');
     Idiomas::definir('es');
     confere('sem tradução, cai no português', Idiomas::texto($item['titulo']) === $texto);
     Idiomas::definir('fr');
     confere('idioma que o site não usa vira o principal', Idiomas::atual() === 'pt-br');
-    confere('salvar um idioma mantém os outros', Idiomas::abrir(Idiomas::juntar(['es' => 'Hola'], $item['titulo'])) === ['es' => 'Hola', 'pt-br' => $texto, 'en' => 'Hello']);
+
+    $comEspanhol = Idiomas::abrir(Idiomas::juntar(['es' => 'Hola'], $item['titulo']));
+    $esperado = ['es' => 'Hola', 'pt-br' => $texto, 'en' => 'Hello'];
+    confere('salvar um idioma mantém os outros', $comEspanhol === $esperado);
     confere('texto antigo, sem idioma, vale como principal', Idiomas::texto('Texto comum') === 'Texto comum');
 
+    return $item;
+}
+
+/** @param array<string, mixed> $original */
+function testarRascunho(array $original): void
+{
     echo 'Rascunho e publicação', PHP_EOL;
-    $ver = static fn (): array => Itens::um('mod_exemplo', $id);
+    $id = (int) $original['id'];
+    $item = static fn (): array => Itens::um('mod_exemplo', $id);
+    $versao = static fn (): int => (int) $item()['versao'];
+    $ordem = static fn (): int => (int) $item()['ordem'];
+    // A coluna "ordem" de cada item que o site mostra: basta para saber o que está no ar
     $noAr = static fn (): array => array_map('intval', array_column(Itens::noSite('mod_exemplo', 'ordem'), 'ordem'));
-    confere('item novo não aparece no site', $noAr() === [] && $ver()['pendente']);
-    Itens::publicar('mod_exemplo', $id, (int) $ver()['versao']);
-    confere('publicado, aparece', $noAr() === [1] && !$ver()['pendente']);
-    $aberta = (int) $ver()['versao'];
-    Itens::salvar('mod_exemplo', $id, $aberta, ['ordem' => 2]);
-    recusa('quem abriu antes não sobrescreve', static fn () => Itens::salvar('mod_exemplo', $id, $aberta, ['ordem' => 3]), Conflito::class);
-    confere('salvar não muda o site', $noAr() === [1] && (int) $ver()['ordem'] === 2);
-    $outro = Itens::criar('mod_exemplo', ['titulo' => '{}', 'ordem' => 0]);
-    confere('código de prévia inventado não vale', !Previa::ligar('9999999999-' . str_repeat('a', 64)) && $noAr() === [1]);
+
+    confere('item novo não aparece no site', $noAr() === [] && $item()['pendente']);
+    Itens::publicar('mod_exemplo', $id, $versao());
+    confere('publicado, aparece', $noAr() === [1] && !$item()['pendente']);
+
+    $versaoAberta = $versao();
+    Itens::salvar('mod_exemplo', $id, $versaoAberta, ['ordem' => 2]);
+    $atrasado = static fn () => Itens::salvar('mod_exemplo', $id, $versaoAberta, ['ordem' => 3]);
+    recusa('quem abriu antes não sobrescreve', $atrasado, Conflito::class);
+    confere('salvar não muda o site', $noAr() === [1] && $ordem() === 2);
+
+    Itens::criar('mod_exemplo', ['titulo' => '{}', 'ordem' => 0]);
+    $inventado = '9999999999-' . str_repeat('a', 64);
+    confere('código de prévia inventado não vale', !Previa::ligar($inventado) && $noAr() === [1]);
     Previa::ligar(Previa::codigo());
     confere('a prévia mostra os rascunhos, na ordem nova', $noAr() === [0, 2]);
     Previa::ligar('');
-    confere('publicar tudo põe os dois no ar', Itens::publicarTudo('mod_exemplo') === 2 && $noAr() === [0, 2] && Itens::publicarTudo('mod_exemplo') === 0);
-    Itens::salvar('mod_exemplo', $id, (int) $ver()['versao'], ['ordem' => 5]);
-    Itens::descartar('mod_exemplo', $id, (int) $ver()['versao']);
-    confere('descartar volta ao que está no ar', (int) $ver()['ordem'] === 2 && !$ver()['pendente']);
-    Itens::salvar('mod_exemplo', $id, (int) $ver()['versao'], ['ordem' => 7]);
-    Itens::desfazer((int) Registro::listar(1)[0]['id']);
-    confere('desfaz uma alteração', (int) $ver()['ordem'] === 2);
-    Itens::apagar('mod_exemplo', $id, (int) $ver()['versao']);
-    confere('apagar só tira do site ao publicar', $noAr() === [0, 2] && $ver()['remover']);
-    Itens::publicar('mod_exemplo', $id, (int) $ver()['versao']);
-    confere('e então some', $noAr() === [0] && Itens::um('mod_exemplo', $id) === null);
-    Itens::desfazer((int) Registro::listar(1)[0]['id']);
-    confere('desfaz a exclusão, como rascunho e com o mesmo número', $noAr() === [0] && Idiomas::texto($ver()['titulo']) === $texto && (float) $ver()['preco'] === 12.5);
 
+    confere('publicar tudo', Itens::publicarTudo('mod_exemplo') === 2);
+    confere('põe os dois no ar', $noAr() === [0, 2]);
+    confere('e não sobra nada para publicar', Itens::publicarTudo('mod_exemplo') === 0);
+
+    Itens::salvar('mod_exemplo', $id, $versao(), ['ordem' => 5]);
+    Itens::descartar('mod_exemplo', $id, $versao());
+    confere('descartar volta ao que está no ar', $ordem() === 2 && !$item()['pendente']);
+
+    $desfazerUltima = static fn () => Itens::desfazer((int) Registro::listar(1)[0]['id']);
+    Itens::salvar('mod_exemplo', $id, $versao(), ['ordem' => 7]);
+    $desfazerUltima();
+    confere('desfaz uma alteração', $ordem() === 2);
+
+    Itens::apagar('mod_exemplo', $id, $versao());
+    confere('apagar só tira do site ao publicar', $noAr() === [0, 2] && $item()['remover']);
+    Itens::publicar('mod_exemplo', $id, $versao());
+    confere('e então some', $noAr() === [0] && Itens::um('mod_exemplo', $id) === null);
+    $desfazerUltima();
+    confere('desfaz a exclusão, com o mesmo número', $item()['titulo'] === $original['titulo']);
+    confere('e os mesmos valores', (float) $item()['preco'] === (float) $original['preco']);
+    confere('mas só como rascunho', $noAr() === [0]);
+}
+
+/** @return string a senha do administrador criado, para os próximos testes */
+function testarUsuarios(): string
+{
     echo 'Usuários', PHP_EOL;
     $_SERVER['REMOTE_ADDR'] = '203.0.113.1';
     $senha = bin2hex(random_bytes(8));
     $admin = Usuarios::criar('Admin', 'Admin@Exemplo.com', $senha, 'administrador');
-    confere('entra, sem diferenciar maiúsculas no e-mail', (int) Usuarios::entrar('admin@exemplo.COM', $senha)['id'] === $admin);
-    recusa('e-mail repetido', static fn () => Usuarios::criar('Outro', 'admin@exemplo.com', $senha, 'editor'));
-    recusa('senha curta', static fn () => Usuarios::criar('Outro', 'b@exemplo.com', 'curta', 'editor'));
-    recusa('senha repetitiva', static fn () => Usuarios::criar('Outro', 'b@exemplo.com', 'aaaaaaaaaaaa', 'editor'));
-    recusa('papel inventado', static fn () => Usuarios::criar('Outro', 'b@exemplo.com', $senha, 'dono'));
+    $entra = static fn (string $email): int => (int) Usuarios::entrar($email, $senha)['id'];
+    confere('entra, sem diferenciar maiúsculas no e-mail', $entra('admin@exemplo.COM') === $admin);
+
+    $criar = static fn (string $email, string $senha, string $papel): callable =>
+        static fn () => Usuarios::criar('Outro', $email, $senha, $papel);
+    recusa('e-mail repetido', $criar('admin@exemplo.com', $senha, 'editor'));
+    recusa('senha curta', $criar('b@exemplo.com', 'curta', 'editor'));
+    recusa('senha repetitiva', $criar('b@exemplo.com', 'aaaaaaaaaaaa', 'editor'));
+    recusa('papel inventado', $criar('b@exemplo.com', $senha, 'dono'));
     recusa('tirar o último administrador', static fn () => Usuarios::alterar($admin, 'Admin', 'editor', true));
-    confere('e a mudança recusada não fica gravada', Banco::um('cms_usuarios', ['id' => $admin])['papel'] === 'administrador');
-    confere('o registro nunca guarda a senha', !array_filter(Registro::listar(100), static fn (array $r): bool => str_contains($r['antes'] . $r['depois'], '$2y$')));
+    $papel = Banco::um('cms_usuarios', ['id' => $admin])['papel'];
+    confere('e a mudança recusada não fica gravada', $papel === 'administrador');
+    $temSenha = static fn (array $linha): bool => str_contains($linha['antes'] . $linha['depois'], '$2y$');
+    confere('o registro nunca guarda a senha', !array_filter(Registro::listar(100), $temSenha));
 
     for ($i = 1; $i <= 5; $i++) {
         $_SERVER['REMOTE_ADDR'] = "203.0.113.1$i";
-        try {
-            Usuarios::entrar('admin@exemplo.com', 'errada');
-        } catch (Aviso) {
-        }
+        errarSenha('admin@exemplo.com');
     }
     $_SERVER['REMOTE_ADDR'] = '203.0.113.99';
-    recusa('5 erros bloqueiam o usuário, mesmo de outro IP e com a senha certa', static fn () => Usuarios::entrar('admin@exemplo.com', $senha));
+    $comSenhaCerta = static fn () => $entra('admin@exemplo.com');
+    recusa('5 erros bloqueiam o usuário, até de outro IP e com a senha certa', $comSenhaCerta);
     for ($i = 1; $i <= 5; $i++) {
-        try {
-            Usuarios::entrar("ninguem$i@exemplo.com", 'errada');
-        } catch (Aviso) {
-        }
+        errarSenha("ninguem$i@exemplo.com");
     }
     confere('5 erros bloqueiam o IP', !Tentativas::permitir(['login-ip:203.0.113.99']));
     Banco::executar('UPDATE cms_tentativas SET ate = ?', ['2020-01-01 00:00:00']);
-    confere('passado o tempo, libera', (int) Usuarios::entrar('admin@exemplo.com', $senha)['id'] === $admin);
+    confere('passado o tempo, libera', $entra('admin@exemplo.com') === $admin);
 
+    return $senha;
+}
+
+function errarSenha(string $email): void
+{
+    try {
+        Usuarios::entrar($email, 'errada');
+    } catch (Aviso) {
+        // é o esperado
+    }
+}
+
+function testarRecuperacao(string $site, string $senhaAntiga): void
+{
     echo 'Recuperação de senha', PHP_EOL;
-    Recuperacao::pedir('ninguem@exemplo.com', 'http://localhost/');
-    confere('e-mail desconhecido não recebe nada', !glob("$site/dados/emails/*.txt"));
-    Recuperacao::pedir('admin@exemplo.com', 'http://localhost/');
-    $emails = glob("$site/dados/emails/*.txt") ?: [''];
-    preg_match('/codigo=(\w+)/', (string) @file_get_contents($emails[0]), $achado);
+    $pedir = static fn (string $email) => Recuperacao::pedir($email, 'http://localhost/');
+    $emails = static fn (): array => glob("$site/dados/emails/*.txt") ?: [];
+
+    $pedir('ninguem@exemplo.com');
+    confere('e-mail desconhecido não recebe nada', $emails() === []);
+    $pedir('admin@exemplo.com');
+    confere('quem tem cadastro recebe', count($emails()) === 1);
+    preg_match('/codigo=(\w+)/', implode('', array_map('file_get_contents', $emails())), $achado);
     $codigo = $achado[1] ?? '';
     confere('o código do e-mail vale', Recuperacao::valida($codigo));
     confere('no banco fica só o hash', Banco::contar('cms_recuperacoes', ['codigo' => $codigo]) === 0);
+
     $nova = bin2hex(random_bytes(8));
     Recuperacao::redefinir($codigo, $nova);
-    confere('entra com a nova', (int) Usuarios::entrar('admin@exemplo.com', $nova)['id'] === $admin);
-    recusa('a antiga não serve mais', static fn () => Usuarios::entrar('admin@exemplo.com', $senha));
-    recusa('o código vale uma vez só', static fn () => Recuperacao::redefinir($codigo, $senha));
-    Recuperacao::pedir('admin@exemplo.com', 'http://localhost/');
+    $entrou = Usuarios::entrar('admin@exemplo.com', $nova);
+    confere('entra com a nova', $entrou['email'] === 'admin@exemplo.com');
+    recusa('a antiga não serve mais', static fn () => Usuarios::entrar('admin@exemplo.com', $senhaAntiga));
+    recusa('o código vale uma vez só', static fn () => Recuperacao::redefinir($codigo, $nova));
+
+    $pedir('admin@exemplo.com');
+    confere('um pedido novo fica guardado', Banco::contar('cms_recuperacoes') === 1);
     Banco::executar('UPDATE cms_recuperacoes SET expira_em = ?', ['2020-01-01 00:00:00']);
-    confere('link vencido não vale', Banco::contar('cms_recuperacoes') === 1 && Banco::contar('cms_recuperacoes', ['expira_em >' => Cms\agora()]) === 0);
+    $noPrazo = Banco::contar('cms_recuperacoes', ['expira_em >' => Cms\agora()]);
+    confere('e deixa de valer quando vence', $noPrazo === 0);
 }

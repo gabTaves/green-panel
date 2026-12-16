@@ -6,14 +6,13 @@ namespace Cms;
 
 use PHPMailer\PHPMailer\PHPMailer;
 
+/** Envia e-mail pelo SMTP do mail/.env. Com CMS_EMAIL=arquivo, grava em dados/emails/. */
 final class Correio
 {
     public static function enviar(string $para, string $assunto, string $texto): void
     {
         if (Config::ler('CMS_EMAIL', 'smtp') === 'arquivo') {
-            $pasta = Config::raiz('dados/emails');
-            is_dir($pasta) || mkdir($pasta, 0700, true);
-            file_put_contents($pasta . '/' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.txt', "Para: $para\nAssunto: $assunto\n\n$texto\n");
+            self::gravarEmArquivo("Para: $para\nAssunto: $assunto\n\n$texto\n");
 
             return;
         }
@@ -32,5 +31,16 @@ final class Correio
         $mail->Subject = $assunto;
         $mail->Body = $texto;
         $mail->send();
+    }
+
+    /** Para testar no computador, sem servidor de e-mail. */
+    private static function gravarEmArquivo(string $mensagem): void
+    {
+        $pasta = Config::raiz('dados/emails');
+        if (!is_dir($pasta)) {
+            mkdir($pasta, 0700, true);
+        }
+        $nome = date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.txt';
+        file_put_contents("$pasta/$nome", $mensagem);
     }
 }

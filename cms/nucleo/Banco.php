@@ -15,28 +15,36 @@ use Throwable;
  */
 final class Banco
 {
+    private const TIPOS_MYSQL = [
+        'texto' => 'VARCHAR(190)',
+        'longo' => 'MEDIUMTEXT',
+        'inteiro' => 'INT',
+        'decimal' => 'DECIMAL(14,4)',
+        'data' => 'VARCHAR(19)',
+    ];
+    private const TIPOS_SQLITE = [
+        'texto' => 'TEXT',
+        'longo' => 'TEXT',
+        'inteiro' => 'INTEGER',
+        'decimal' => 'REAL',
+        'data' => 'TEXT',
+    ];
+    private const OPERADORES = ['=', '<', '<=', '>', '>=', '<>'];
+
     private static ?PDO $pdo = null;
     private static bool $emTransacao = false;
 
     public static function conectar(): void
     {
+        self::$emTransacao = false;
         $opcoes = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ];
-        self::$emTransacao = false;
-        if (Config::ler('CMS_DB', 'sqlite') === 'mysql') {
-            $dsn = 'mysql:host=' . Config::ler('CMS_DB_HOST', 'localhost') . ';dbname=' . Config::ler('CMS_DB_NAME') . ';charset=utf8mb4';
-            self::$pdo = new PDO($dsn, Config::ler('CMS_DB_USER'), Config::ler('CMS_DB_PASS'), $opcoes + [
-                // atualizar() conta as linhas encontradas, como no SQLite, e não só as que mudaram
-                PDO::MYSQL_ATTR_FOUND_ROWS => true,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET SESSION sql_mode = 'STRICT_ALL_TABLES'",
-            ]);
-        } else {
-            self::$pdo = new PDO('sqlite:' . Config::raiz('dados/cms.sqlite'), null, null, $opcoes);
-            self::$pdo->exec('PRAGMA busy_timeout = 5000');
-        }
+        self::$pdo = Config::ler('CMS_DB', 'sqlite') === 'mysql'
+            ? self::conectarMysql($opcoes)
+            : self::conectarSqlite($opcoes);
     }
 
     public static function conectado(): bool
@@ -63,12 +71,11 @@ final class Banco
     public static function buscar(string $tabela, array $onde = [], string $ordem = 'id', int $limite = 0): array
     {
         [$filtro, $valores] = self::filtro($onde);
-        $partes = array_map(static function (string $parte): string {
-            [$coluna, $sentido] = explode(' ', trim($parte)) + [1 => ''];
-
-            return self::nome($coluna) . (strtolower($sentido) === 'desc' ? ' DESC' : '');
-        }, explode(',', $ordem));
-        $sql = 'SELECT * FROM ' . self::nome($tabela) . $filtro . ' ORDER BY ' . implode(', ', $partes) . ($limite > 0 ? " LIMIT $limite" : '');
+        $ordem = implode(', ', array_map([self::class, 'parteDaOrdem'], explode(',', $ordem)));
+        $sql = 'SELECT * FROM ' . self::nome($tabela) . "$filtro ORDER BY $ordem";
+        if ($limite > 0) {
+            $sql .= " LIMIT $limite";
+        }
 
         return self::executar($sql, $valores)->fetchAll();
     }
@@ -95,10 +102,11 @@ final class Banco
     /** @param array<string, mixed> $dados */
     public static function inserir(string $tabela, array $dados, bool $ignorarRepetido = false): int
     {
+        $ignorar = self::mysql() ? 'IGNORE' : 'OR IGNORE';
+        $comando = $ignorarRepetido ? "INSERT $ignorar INTO" : 'INSERT INTO';
         $colunas = implode(', ', array_map([self::class, 'nome'], array_keys($dados)));
-        $comando = !$ignorarRepetido ? 'INSERT' : (self::mysql() ? 'INSERT IGNORE' : 'INSERT OR IGNORE');
-        $marcas = implode(', ', array_fill(0, count($dados), '?'));
-        self::executar("$comando INTO " . self::nome($tabela) . " ($colunas) VALUES ($marcas)", array_values($dados));
+        $marcas = self::marcas(count($dados));
+        self::executar("$comando " . self::nome($tabela) . " ($colunas) VALUES ($marcas)", array_values($dados));
 
         return (int) self::pdo()->lastInsertId();
     }
@@ -113,9 +121,11 @@ final class Banco
     {
         self::exigirCondicao($onde);
         [$filtro, $valores] = self::filtro($onde);
-        $mudancas = implode(', ', array_map(static fn (string $coluna): string => self::nome($coluna) . ' = ?', array_keys($dados)));
+        $coluna = static fn (string $nome): string => self::nome($nome) . ' = ?';
+        $mudancas = implode(', ', array_map($coluna, array_keys($dados)));
+        $sql = 'UPDATE ' . self::nome($tabela) . " SET $mudancas$filtro";
 
-        return self::executar('UPDATE ' . self::nome($tabela) . " SET $mudancas$filtro", [...array_values($dados), ...$valores])->rowCount();
+        return self::executar($sql, [...array_values($dados), ...$valores])->rowCount();
     }
 
     /** @param array<string, mixed> $onde */
@@ -135,9 +145,13 @@ final class Banco
     public static function executar(string $sql, array $valores = []): PDOStatement
     {
         $consulta = self::pdo()->prepare($sql);
-        foreach ($valores as $i => $valor) {
-            $tipo = is_int($valor) || is_bool($valor) ? PDO::PARAM_INT : ($valor === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-            $consulta->bindValue($i + 1, is_bool($valor) ? (int) $valor : $valor, $tipo);
+        foreach ($valores as $indice => $valor) {
+            $tipo = match (true) {
+                is_int($valor), is_bool($valor) => PDO::PARAM_INT,
+                $valor === null => PDO::PARAM_NULL,
+                default => PDO::PARAM_STR,
+            };
+            $consulta->bindValue($indice + 1, is_bool($valor) ? (int) $valor : $valor, $tipo);
         }
         $consulta->execute();
 
@@ -180,45 +194,107 @@ final class Banco
      */
     public static function criarTabela(string $tabela, array $colunas, array $unicas = [], array $indices = []): void
     {
-        $tabela = self::nome($tabela);
-        $linhas = [self::mysql() ? 'id INT NOT NULL AUTO_INCREMENT PRIMARY KEY' : 'id INTEGER PRIMARY KEY AUTOINCREMENT'];
+        $chave = self::mysql()
+            ? 'id INT NOT NULL AUTO_INCREMENT PRIMARY KEY'
+            : 'id INTEGER PRIMARY KEY AUTOINCREMENT';
+        $linhas = [$chave];
         foreach ($colunas as $coluna => $tipo) {
             $linhas[] = self::nome($coluna) . ' ' . self::tipo($tipo);
         }
         foreach ($unicas as $coluna) {
             $linhas[] = 'UNIQUE (' . self::nome($coluna) . ')';
         }
-        $fim = self::mysql() ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
-        self::executar("CREATE TABLE IF NOT EXISTS $tabela (" . implode(', ', $linhas) . ")$fim");
+        $opcoes = self::mysql() ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+        $definicao = implode(', ', $linhas);
+        self::executar('CREATE TABLE IF NOT EXISTS ' . self::nome($tabela) . " ($definicao)$opcoes");
+
         foreach ($indices as $coluna) {
-            $indice = self::nome($tabela . '_' . $coluna);
-            $existe = self::mysql() && array_filter(
-                self::executar("SHOW INDEX FROM $tabela")->fetchAll(),
-                static fn (array $linha): bool => $linha['Key_name'] === $indice
-            );
-            if (!$existe) {
-                self::executar('CREATE INDEX ' . (self::mysql() ? '' : 'IF NOT EXISTS ') . "$indice ON $tabela (" . self::nome($coluna) . ')');
-            }
+            self::criarIndice($tabela, $coluna);
         }
     }
 
-    /** Acrescenta uma coluna, para as migrações. Ela sempre aceita vazio, porque as linhas antigas não têm o valor. */
+    /** Acrescenta uma coluna, para as migrações. Ela aceita vazio, porque as linhas antigas não têm o valor. */
     public static function criarColuna(string $tabela, string $coluna, string $tipo): void
     {
+        if (in_array($coluna, self::colunas($tabela), true)) {
+            return;
+        }
+        $aceitaVazio = rtrim($tipo, '?') . '?';
+        $definicao = self::nome($coluna) . ' ' . self::tipo($aceitaVazio);
+        self::executar('ALTER TABLE ' . self::nome($tabela) . " ADD COLUMN $definicao");
+    }
+
+    /** @param array<int, mixed> $opcoes */
+    private static function conectarMysql(array $opcoes): PDO
+    {
+        $servidor = Config::ler('CMS_DB_HOST', 'localhost');
+        $banco = Config::ler('CMS_DB_NAME');
+
+        return new PDO(
+            "mysql:host=$servidor;dbname=$banco;charset=utf8mb4",
+            Config::ler('CMS_DB_USER'),
+            Config::ler('CMS_DB_PASS'),
+            $opcoes + [
+                // atualizar() conta as linhas encontradas, como no SQLite, e não só as que mudaram
+                PDO::MYSQL_ATTR_FOUND_ROWS => true,
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET SESSION sql_mode = 'STRICT_ALL_TABLES'",
+            ]
+        );
+    }
+
+    /** @param array<int, mixed> $opcoes */
+    private static function conectarSqlite(array $opcoes): PDO
+    {
+        $pdo = new PDO('sqlite:' . Config::raiz('dados/cms.sqlite'), null, null, $opcoes);
+        $pdo->exec('PRAGMA busy_timeout = 5000'); // espera até 5 segundos se outra pessoa estiver salvando
+
+        return $pdo;
+    }
+
+    private static function criarIndice(string $tabela, string $coluna): void
+    {
+        $indice = self::nome($tabela . '_' . $coluna);
         $tabela = self::nome($tabela);
-        $existentes = self::mysql()
+        $coluna = self::nome($coluna);
+        if (!self::mysql()) {
+            self::executar("CREATE INDEX IF NOT EXISTS $indice ON $tabela ($coluna)");
+
+            return;
+        }
+        // O MySQL não tem IF NOT EXISTS para índices
+        $existentes = array_column(self::executar("SHOW INDEX FROM $tabela")->fetchAll(), 'Key_name');
+        if (!in_array($indice, $existentes, true)) {
+            self::executar("CREATE INDEX $indice ON $tabela ($coluna)");
+        }
+    }
+
+    /** @return list<string> */
+    private static function colunas(string $tabela): array
+    {
+        $tabela = self::nome($tabela);
+
+        return self::mysql()
             ? array_column(self::executar("SHOW COLUMNS FROM $tabela")->fetchAll(), 'Field')
             : array_column(self::executar("PRAGMA table_info($tabela)")->fetchAll(), 'name');
-        if (!in_array($coluna, $existentes, true)) {
-            self::executar("ALTER TABLE $tabela ADD COLUMN " . self::nome($coluna) . ' ' . self::tipo(rtrim($tipo, '?') . '?'));
-        }
+    }
+
+    /** "nome desc" vira "nome DESC", com o nome conferido. */
+    private static function parteDaOrdem(string $parte): string
+    {
+        [$coluna, $sentido] = explode(' ', trim($parte)) + [1 => ''];
+
+        return self::nome($coluna) . (strtolower($sentido) === 'desc' ? ' DESC' : '');
+    }
+
+    /** "?, ?, ?" para uma consulta preparada. */
+    private static function marcas(int $quantas): string
+    {
+        return implode(', ', array_fill(0, $quantas, '?'));
     }
 
     private static function tipo(string $tipo): string
     {
-        $tipos = self::mysql()
-            ? ['texto' => 'VARCHAR(190)', 'longo' => 'MEDIUMTEXT', 'inteiro' => 'INT', 'decimal' => 'DECIMAL(14,4)', 'data' => 'VARCHAR(19)']
-            : ['texto' => 'TEXT', 'longo' => 'TEXT', 'inteiro' => 'INTEGER', 'decimal' => 'REAL', 'data' => 'TEXT'];
+        $tipos = self::mysql() ? self::TIPOS_MYSQL : self::TIPOS_SQLITE;
         $tipos['traduzivel'] = $tipos['longo']; // um valor por idioma, em JSON: veja Idiomas
         $base = rtrim($tipo, '?');
         if (!isset($tipos[$base])) {
@@ -248,20 +324,19 @@ final class Banco
         $valores = [];
         foreach ($onde as $chave => $valor) {
             [$coluna, $operador] = explode(' ', $chave) + [1 => '='];
-            if (!in_array($operador, ['=', '<', '<=', '>', '>=', '<>'], true)) {
+            if (!in_array($operador, self::OPERADORES, true)) {
                 throw new \InvalidArgumentException("Operador inválido: $operador");
             }
+            $coluna = self::nome($coluna);
             if ($valor === null) {
-                $partes[] = self::nome($coluna) . ($operador === '<>' ? ' IS NOT NULL' : ' IS NULL');
-                continue;
-            }
-            if (is_array($valor)) { // qualquer um da lista
-                $partes[] = $valor ? self::nome($coluna) . ' IN (' . implode(', ', array_fill(0, count($valor), '?')) . ')' : '1 = 0';
+                $partes[] = $coluna . ($operador === '<>' ? ' IS NOT NULL' : ' IS NULL');
+            } elseif (is_array($valor)) { // qualquer um da lista
+                $partes[] = $valor ? "$coluna IN (" . self::marcas(count($valor)) . ')' : '1 = 0';
                 array_push($valores, ...array_values($valor));
-                continue;
+            } else {
+                $partes[] = "$coluna $operador ?";
+                $valores[] = $valor;
             }
-            $partes[] = self::nome($coluna) . " $operador ?";
-            $valores[] = $valor;
         }
 
         return [$partes ? ' WHERE ' . implode(' AND ', $partes) : '', $valores];

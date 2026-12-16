@@ -13,9 +13,13 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 | Pasta | O que tem |
 | --- | --- |
 | `cms/nucleo/` | banco, login, idiomas, imagens, rascunho e registro. Igual em todos os sites |
+| `cms/nucleo/Acoes/` | o que cada botão do painel faz: entrar, salvar, enviar imagem, apagar |
+| `cms/nucleo/html.php` | funções para montar HTML, como `e()`, `atributos()` e `imagem()` |
 | `cms/modulos/` | um módulo por pasta, com as tabelas em `migracoes/` |
-| `cms/admin/telas/` | o HTML do painel |
-| `cms/nucleo/textos/` | textos da interface, um arquivo por idioma |
+| `cms/admin/telas/` | o HTML do painel. Os que começam com `_` são pedaços usados por outras telas |
+| `cms/admin/telas/campos/` | o HTML de cada tipo de campo |
+| `cms/admin/js/` | o JavaScript do painel, um arquivo por assunto |
+| `cms/nucleo/textos/` | textos da interface, um arquivo por idioma, e os textos fixos dos blocos, em `site.php` |
 | `cms/config.php` | nome e logo do painel, site e idiomas |
 | `dados/` | banco SQLite e códigos. **Nunca envie por FTP**: apagaria o conteúdo do cliente |
 | `uploads/` | imagens enviadas. Também não envie por FTP |
@@ -33,9 +37,26 @@ Para atualizar, copie de novo a pasta `cms/`, menos o `config.php`. As tabelas s
 
 Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
 
-- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui. Tipos de campo: `texto`, `texto_longo`, `url`, `email`, `telefone`, `rede` (perfil de rede social, com a opção `base`), `imagem`, `imagens` (várias fotos, com legenda e ordem), `data`, `hora`, `escolha` (lista de `opcoes`) e `sim_nao`. Opções: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`. Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções do módulo, como a ordem por data da Agenda e a janela do Pop-up, estão no começo de `cms/nucleo/Modulos.php`.
+- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`.
 - `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página.
+
+Tipos de campo:
+
+| Tipo | O que guarda |
+| --- | --- |
+| `texto`, `texto_longo` | texto de uma ou de várias linhas |
+| `url`, `email`, `telefone` | conferidos ao salvar |
+| `rede` | perfil de rede social. A opção `base` completa o endereço de quem digita só o nome |
+| `mapa` | lugar no Google Maps: link de compartilhar, código de incorporar, nome ou endereço |
+| `imagem`, `imagens` | uma foto, ou várias com legenda e ordem |
+| `data`, `hora` | com o calendário do navegador |
+| `escolha` | um item da lista `opcoes` |
+| `sim_nao` | caixa de marcar |
+
+Opções de um campo: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`.
+
+Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
 
 ## Mostrar no site
 
@@ -43,7 +64,13 @@ No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, 
 
 Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Vem sem escapar: mostre com `Cms\e()`. `Cms\telefone()` devolve o número pronto para o link.
 
+O campo `mapa` chega ao bloco com `nome`, `abrir` (link) e `incorporar` (endereço para o `<iframe>`). Um link curto do Google (`maps.app.goo.gl`) é aberto pelo servidor ao salvar, então a hospedagem precisa deixar o PHP acessar a internet. Se ela bloquear, use o código de "Incorporar um mapa". Se o site tiver `Content-Security-Policy`, libere `https://www.google.com` em `frame-src`.
+
 A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
+
+## Escrever código
+
+O [guia de código](docs/guia-de-codigo.md) mostra como os arquivos são escritos, com exemplos.
 
 ## Regras
 

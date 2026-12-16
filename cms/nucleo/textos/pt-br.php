@@ -78,12 +78,15 @@ return [
     'campo.ultimo_acesso' => 'Último acesso',
 
     'email.assunto' => 'Nova senha do painel',
-    'email.texto' => "Olá, %s.\n\nPara criar uma nova senha, abra este endereço em até 1 hora:\n\n%s\n\nSe você não pediu, ignore esta mensagem: sua senha continua a mesma.",
+    'email.texto' => "Olá, %s.\n\n"
+        . "Para criar uma nova senha, abra este endereço em até 1 hora:\n\n%s\n\n"
+        . 'Se você não pediu, ignore esta mensagem: sua senha continua a mesma.',
 
     'erro.algum' => 'Preencha pelo menos um destes campos: %s.',
     'erro.arquivo_hospedagem' => 'O arquivo é maior do que a hospedagem aceita (%s).',
     'erro.codigo' => 'O código não confere.',
-    'erro.conflito' => 'Outra pessoa alterou este item enquanto você editava. Confira a versão atual antes de salvar de novo.',
+    'erro.conflito' => 'Outra pessoa alterou este item enquanto você editava. '
+        . 'Confira a versão atual antes de salvar de novo.',
     'erro.datas' => 'A data final precisa ser depois da data de começo.',
     'erro.email' => 'Informe um e-mail válido.',
     'erro.email_repetido' => 'Já existe um usuário com este e-mail.',
@@ -101,6 +104,10 @@ return [
     'erro.item_sumiu' => 'Este item não existe mais.',
     'erro.link' => 'Este link não vale mais. Peça outro.',
     'erro.login' => 'E-mail ou senha incorretos.',
+    'erro.mapa_curto' => 'Não foi possível abrir este link do Google Maps. '
+        . 'Confira o link ou use o código de "Incorporar um mapa".',
+    'erro.mapa_link' => 'Este link não é de um lugar no Google Maps. '
+        . 'Use o link do botão Compartilhar ou escreva o endereço.',
     'erro.nome' => 'Informe o nome, com até 100 letras.',
     'erro.nunca_publicado' => 'Este item ainda não foi publicado: não há versão no ar para voltar.',
     'erro.obrigatorio' => 'Preencha o campo "%s".',
@@ -148,7 +155,8 @@ return [
     'situacao.rascunho' => 'Rascunho',
 
     'texto.enviando' => 'Enviando…',
-    'texto.erro' => 'Tente de novo em alguns minutos. Se continuar, avise quem cuida do site: o detalhe está no registro de erros da hospedagem.',
+    'texto.erro' => 'Tente de novo em alguns minutos. Se continuar, avise quem cuida do site: '
+        . 'o detalhe está no registro de erros da hospedagem.',
     'texto.esqueci' => 'Enviamos um link para você criar uma nova senha.',
     'texto.falta_preencher' => 'Falta preencher e publicar',
     'texto.inicio' => 'Escolha o que você quer mudar no site.',

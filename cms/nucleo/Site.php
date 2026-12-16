@@ -4,55 +4,83 @@ declare(strict_types=1);
 
 namespace Cms;
 
-/** O lado do site: mostra os blocos dos módulos. As páginas usam cms/site.php e chamam cms('banner'). */
+/**
+ * O lado do site: mostra os blocos dos módulos. As páginas usam cms/site.php e chamam cms('banner').
+ * Módulo desligado, vazio ou com erro não mostra nada e não quebra a página.
+ */
 final class Site
 {
-    /** O HTML do bloco. Módulo desligado, vazio ou com erro não mostra nada e não quebra a página. */
+    /** O HTML do bloco. */
     public static function bloco(string $slug): string
     {
-        $nivel = ob_get_level();
-        try {
-            $modulo = Banco::conectado() ? Modulos::um($slug) : null; // a falha de conexão já foi para o registro
+        return self::semQuebrar("bloco $slug", '', static function () use ($slug): string {
+            $modulo = self::modulo($slug);
             if (!$modulo) {
                 return '';
             }
             $itens = self::itens($modulo);
-            ob_start();
-            if ($itens) {
-                (static function (array $itens): void {
-                    require func_get_arg(1);
-                })($itens, Config::raiz("cms/modulos/$slug/site.php"));
-            }
-            $html = (string) ob_get_clean();
+            $html = $itens ? self::montar($slug, $itens) : '';
 
             // A marca diz ao painel que parte da página trocar enquanto a pessoa digita
             return Previa::ativa() ? '<div data-cms="' . e($slug) . "\">$html</div>" : $html;
-        } catch (\Throwable $erro) {
-            while (ob_get_level() > $nivel) {
-                ob_end_clean();
-            }
-            error_log("cms, bloco $slug: " . $erro);
-
-            return '';
-        }
+        });
     }
 
     /**
-     * O conteúdo do módulo sem o HTML, para montar outro visual. Com erro, vem vazio e não quebra a página.
+     * O conteúdo do módulo sem o HTML, para montar outro visual.
      *
      * @return list<array<string, mixed>>
      */
     public static function dados(string $slug): array
     {
-        try {
-            $modulo = Banco::conectado() ? Modulos::um($slug) : null;
+        return self::semQuebrar("dados de $slug", [], static function () use ($slug): array {
+            $modulo = self::modulo($slug);
 
             return $modulo ? self::itens($modulo) : [];
-        } catch (\Throwable $erro) {
-            error_log("cms, dados de $slug: " . $erro);
+        });
+    }
 
-            return [];
+    /** @return array{src: string, srcset: string, largura: int, altura: int}|null */
+    public static function imagem(int $id): ?array
+    {
+        $imagem = $id ? Banco::um('cms_imagens', ['id' => $id]) : null;
+
+        return $imagem ? self::comEnderecos($imagem) : null;
+    }
+
+    /** Faz a tarefa ou, se algo falhar, anota no registro de erros do PHP e devolve o valor de reserva. */
+    private static function semQuebrar(string $oQue, mixed $reserva, callable $tarefa): mixed
+    {
+        $nivel = ob_get_level();
+        try {
+            return $tarefa();
+        } catch (\Throwable $erro) {
+            while (ob_get_level() > $nivel) {
+                ob_end_clean(); // descarta o HTML que ficou pela metade
+            }
+            error_log("cms, $oQue: " . $erro);
+
+            return $reserva;
         }
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function modulo(string $slug): ?array
+    {
+        // Sem conexão não há o que mostrar, e a falha já foi para o registro em cms/site.php
+        return Banco::conectado() ? Modulos::um($slug) : null;
+    }
+
+    /** @param list<array<string, mixed>> $itens */
+    private static function montar(string $slug, array $itens): string
+    {
+        ob_start();
+        // Função à parte: as variáveis do site.php do módulo não se misturam com as daqui
+        (static function () use ($slug, $itens): void {
+            require Config::raiz("cms/modulos/$slug/site.php");
+        })();
+
+        return (string) ob_get_clean();
     }
 
     /**
@@ -63,34 +91,74 @@ final class Site
      */
     private static function itens(array $modulo): array
     {
-        $editando = Previa::ativa() && post('m') === $modulo['slug'] ? (int) post('id') : null;
-        if ($modulo['janela'] && Previa::ativa() && $editando === null) {
+        $emEdicao = self::emEdicao($modulo);
+        if ($modulo['janela'] && Previa::ativa() && $emEdicao === null) {
             return []; // cobriria o que a pessoa está editando
         }
-        $itens = Itens::noSite($modulo['tabela'], $modulo['datas'][0] ?? 'ordem');
-        if ($editando !== null) {
-            $itens = self::comEdicao($modulo, $itens, $editando);
+        $itens = Itens::noSite($modulo['tabela'], Modulos::ordem($modulo));
+        if ($emEdicao !== null) {
+            $itens = self::comEdicao($modulo, $itens, $emEdicao);
         }
+        // O item em edição aparece mesmo fora do período ou desligado
+        $aparece = static fn (array $item): bool => (int) $item['id'] === $emEdicao || self::noAr($modulo, $item);
+
+        return array_map(
+            static fn (array $item): array => self::pronto($modulo, $item),
+            array_values(array_filter($itens, $aparece))
+        );
+    }
+
+    /**
+     * O número do item aberto no painel, quando a prévia pede este módulo. Item novo é 0. Fora da prévia, null.
+     *
+     * @param array<string, mixed> $modulo
+     */
+    private static function emEdicao(array $modulo): ?int
+    {
+        return Previa::ativa() && post('m') === $modulo['slug'] ? (int) post('id') : null;
+    }
+
+    /**
+     * @param array<string, mixed> $modulo
+     * @param array<string, mixed> $item
+     */
+    private static function noAr(array $modulo, array $item): bool
+    {
         $hoje = date('Y-m-d');
-        $visiveis = array_filter($itens, static fn (array $item): bool => ($editando !== null && (int) $item['id'] === $editando)
-            || (($item['ativo'] ?? 1) && !Modulos::passou($modulo, $item) && (empty($item['de']) || $item['de'] <= $hoje) && (empty($item['ate']) || $item['ate'] >= $hoje)));
+        $ligado = (bool) ($item['ativo'] ?? 1);
+        $comecou = empty($item['de']) || $item['de'] <= $hoje;
+        $terminou = (!empty($item['ate']) && $item['ate'] < $hoje) || Modulos::passou($modulo, $item);
 
-        return array_map(static function (array $item) use ($modulo): array {
-            foreach ($modulo['campos'] as $nome => $campo) {
-                $item[$nome] ??= null; // coluna nova, antes de alguém abrir o painel e ela ser criada
-                if (!empty($campo['traduzir'])) {
-                    $item[$nome] = Idiomas::texto($item[$nome]);
-                } elseif ($campo['tipo'] === 'imagem') {
-                    $item[$nome] = self::imagem((int) $item[$nome]);
-                } elseif ($campo['tipo'] === 'imagens') {
-                    $item[$nome] = self::fotos($item[$nome]);
-                } elseif (in_array($campo['tipo'], ['url', 'rede'], true) && !Campos::linkSeguro((string) $item[$nome])) {
-                    $item[$nome] = '';
-                }
-            }
+        return $ligado && $comecou && !$terminou;
+    }
 
-            return $item;
-        }, array_values($visiveis));
+    /**
+     * @param array<string, mixed> $modulo
+     * @param array<string, mixed> $item
+     * @return array<string, mixed>
+     */
+    private static function pronto(array $modulo, array $item): array
+    {
+        foreach ($modulo['campos'] as $nome => $campo) {
+            // Uma coluna nova só é criada quando alguém abre o painel: até lá, vale null
+            $valor = $item[$nome] ?? null;
+            $item[$nome] = match (true) {
+                !empty($campo['traduzir']) => Idiomas::texto($valor),
+                $campo['tipo'] === 'imagem' => self::imagem((int) $valor),
+                $campo['tipo'] === 'imagens' => self::fotos($valor),
+                $campo['tipo'] === 'mapa' => Mapa::ler((string) $valor),
+                in_array($campo['tipo'], ['url', 'rede'], true) => self::link((string) $valor),
+                default => $valor,
+            };
+        }
+
+        return $item;
+    }
+
+    /** Confere de novo na saída, para o caso de um link ter entrado no banco por outro caminho. */
+    private static function link(string $link): string
+    {
+        return Campos::linkSeguro($link) ? $link : '';
     }
 
     /**
@@ -103,22 +171,16 @@ final class Site
     private static function comEdicao(array $modulo, array $itens, int $id): array
     {
         $salvo = ($id ? Itens::um($modulo['tabela'], $id) : null) ?? Campos::vazio($modulo);
-        $novo = Campos::enviados($modulo, $salvo) + $salvo;
+        $editado = Campos::enviados($modulo, $salvo) + $salvo;
         if ($modulo['previa'] === 'item') {
-            return [$novo];
+            return [$editado];
         }
         $outros = array_filter($itens, static fn (array $item): bool => (int) $item['id'] !== $id);
-        $antes = array_filter($outros, static fn (array $item): bool => $id === 0 || $item['ordem'] < $novo['ordem']);
+        $vemAntes = static fn (array $item): bool => $id === 0 || $item['ordem'] < $editado['ordem'];
+        $antes = array_filter($outros, $vemAntes);
+        $depois = array_diff_key($outros, $antes);
 
-        return [...$antes, $novo, ...array_diff_key($outros, $antes)];
-    }
-
-    /** @return array{src: string, srcset: string, largura: int, altura: int}|null */
-    public static function imagem(int $id): ?array
-    {
-        $imagem = $id ? Banco::um('cms_imagens', ['id' => $id]) : null;
-
-        return $imagem ? self::pronta($imagem) : null;
+        return [...$antes, $editado, ...$depois];
     }
 
     /**
@@ -128,12 +190,15 @@ final class Site
      */
     private static function fotos(?string $guardado): array
     {
-        $fotos = Campos::abrirFotos($guardado);
-        $imagens = array_column(Banco::buscar('cms_imagens', ['id' => array_column($fotos, 'id')]), null, 'id');
+        $fotos = Fotos::abrir($guardado);
+        $imagens = Banco::buscar('cms_imagens', ['id' => array_column($fotos, 'id')]);
+        $porNumero = array_column($imagens, null, 'id');
+
         $prontas = [];
         foreach ($fotos as $foto) {
-            if (isset($imagens[$foto['id']])) {
-                $prontas[] = ['legenda' => Idiomas::texto($foto['legenda'])] + self::pronta($imagens[$foto['id']]);
+            $imagem = $porNumero[$foto['id']] ?? null;
+            if ($imagem) {
+                $prontas[] = ['legenda' => Idiomas::texto($foto['legenda'])] + self::comEnderecos($imagem);
             }
         }
 
@@ -141,16 +206,20 @@ final class Site
     }
 
     /**
-     * @param array<string, mixed> $imagem
+     * @param array<string, mixed> $imagem linha de cms_imagens
      * @return array{src: string, srcset: string, largura: int, altura: int}
      */
-    private static function pronta(array $imagem): array
+    private static function comEnderecos(array $imagem): array
     {
         $base = self::base();
+        $versoes = [];
+        foreach (Imagens::versoes($imagem) as $versao) {
+            $versoes[] = "$base{$versao['caminho']} {$versao['largura']}w";
+        }
 
         return [
             'src' => $base . $imagem['caminho'],
-            'srcset' => implode(', ', array_map(static fn (array $v): string => $base . $v['caminho'] . " {$v['largura']}w", Imagens::versoes($imagem))),
+            'srcset' => implode(', ', $versoes),
             'largura' => (int) $imagem['largura'],
             'altura' => (int) $imagem['altura'],
         ];
@@ -159,10 +228,10 @@ final class Site
     /** Pasta do site no endereço, com barra no fim: "/" num domínio, "/projeto/" no computador. */
     private static function base(): string
     {
-        $script = str_replace('\\', '/', (string) realpath((string) $_SERVER['SCRIPT_FILENAME']));
-        $raiz = str_replace('\\', '/', (string) realpath(Config::raiz()));
-        $dentro = substr($script, strlen($raiz) + 1);
+        $caminhoReal = static fn (string $caminho): string => str_replace('\\', '/', (string) realpath($caminho));
+        $pagina = $caminhoReal((string) $_SERVER['SCRIPT_FILENAME']);
+        $dentroDoSite = substr($pagina, strlen($caminhoReal(Config::raiz())) + 1);
 
-        return substr((string) $_SERVER['SCRIPT_NAME'], 0, -strlen($dentro)) ?: '/';
+        return substr((string) $_SERVER['SCRIPT_NAME'], 0, -strlen($dentroDoSite)) ?: '/';
     }
 }

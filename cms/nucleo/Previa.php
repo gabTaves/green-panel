@@ -12,7 +12,7 @@ namespace Cms;
  */
 final class Previa
 {
-    private const VALIDADE = 7200;
+    private const VALIDADE = 7200; // segundos
 
     private static bool $ativa = false;
 
@@ -26,7 +26,8 @@ final class Previa
     public static function ligar(string $codigo): bool
     {
         [$ate, $assinatura] = explode('-', $codigo, 2) + [1 => ''];
-        self::$ativa = ctype_digit($ate) && (int) $ate > time() && hash_equals(self::assinar($ate), $assinatura);
+        $dentroDoPrazo = ctype_digit($ate) && (int) $ate > time();
+        self::$ativa = $dentroDoPrazo && hash_equals(self::assinar($ate), $assinatura);
         if (self::$ativa && !headers_sent()) {
             header('Cache-Control: no-store');
             header('X-Robots-Tag: noindex, nofollow');

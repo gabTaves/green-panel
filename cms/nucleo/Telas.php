@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cms;
+
+/** Busca o que cada tela mostra. As chaves viram variáveis no arquivo da tela, em cms/admin/telas/. */
+final class Telas
+{
+    private const IMAGENS_NA_TELA = 60;
+    private const REGISTROS_NA_TELA = 100;
+
+    /**
+     * @param Aviso|null $erro o que impediu a ação, quando a tela volta com erro
+     * @return array<string, mixed>
+     */
+    public static function dados(string $tela, ?Aviso $erro = null): array
+    {
+        return match ($tela) {
+            'primeiro-acesso' => [
+                'titulo' => t('titulo.primeiro_acesso'),
+                'arquivoCodigo' => 'dados/' . basename(Acoes\Acesso::arquivoDoCodigo()),
+            ],
+            'login' => ['titulo' => t('titulo.login')],
+            'esqueci' => ['titulo' => t('titulo.esqueci')],
+            'redefinir' => self::redefinir(),
+            'inicio' => [
+                'titulo' => t('titulo.ola', Sessao::usuario()['nome']),
+                'cartoes' => array_map([self::class, 'cartao'], Modulos::lista()),
+            ],
+            'modulo' => self::modulo(Modulos::um(pedido('m'))),
+            'item' => self::item(Modulos::um(pedido('m')), (int) pedido('id')) + [
+                'conflito' => $erro instanceof Conflito,
+            ],
+            'imagens' => [
+                'titulo' => t('titulo.imagens'),
+                'imagens' => Banco::buscar('cms_imagens', [], 'id desc', self::IMAGENS_NA_TELA),
+            ],
+            'conta' => ['titulo' => t('titulo.conta')],
+            'usuarios' => [
+                'titulo' => t('titulo.usuarios'),
+                'usuarios' => Banco::buscar('cms_usuarios', [], 'nome'),
+            ],
+            'usuario' => self::usuario((int) pedido('id')),
+            'registro' => [
+                'titulo' => t('titulo.registro'),
+                'registros' => Registro::listar(self::REGISTROS_NA_TELA),
+            ],
+        };
+    }
+
+    /**
+     * Os links da lateral.
+     *
+     * @return list<array{endereco: string, rotulo: string, icone: string, atual: bool}>
+     */
+    public static function menu(string $tela): array
+    {
+        $link = static fn (string $endereco, string $rotulo, string $icone, bool $atual): array => compact(
+            'endereco',
+            'rotulo',
+            'icone',
+            'atual'
+        );
+        $menu = [$link('?p=inicio', t('titulo.inicio'), 'inicio', $tela === 'inicio')];
+
+        $moduloAberto = in_array($tela, ['modulo', 'item'], true) ? pedido('m') : '';
+        foreach (Modulos::lista() as $slug => $modulo) {
+            $menu[] = $link(self::endereco($slug), $modulo['nome'], $modulo['icone'], $slug === $moduloAberto);
+        }
+
+        $menu[] = $link('?p=imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
+        if (Sessao::administrador()) {
+            $emUsuarios = in_array($tela, ['usuarios', 'usuario'], true);
+            $menu[] = $link('?p=usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios);
+            $menu[] = $link('?p=registro', t('titulo.registro'), 'registro', $tela === 'registro');
+        }
+
+        return $menu;
+    }
+
+    /** Endereço da lista de um módulo ou, com o número, de um item. Com 0, do formulário de um item novo. */
+    public static function endereco(string $slug, ?int $item = null): string
+    {
+        $parametros = ['p' => $item === null ? 'modulo' : 'item', 'm' => $slug];
+
+        return '?' . http_build_query($parametros + array_filter(['id' => $item]));
+    }
+
+    /** @return array<string, string|int> módulo e item do pedido, para voltar à mesma tela */
+    public static function moduloEItem(): array
+    {
+        return array_filter(['m' => pedido('m'), 'id' => (int) pedido('id')]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function redefinir(): array
+    {
+        $codigo = pedido('codigo');
+
+        return [
+            'titulo' => t('titulo.redefinir'),
+            'codigo' => $codigo,
+            'valido' => Recuperacao::valida($codigo),
+        ];
+    }
+
+    /**
+     * Um módulo na tela inicial.
+     *
+     * @param array<string, mixed> $modulo
+     * @return array<string, mixed>
+     */
+    private static function cartao(array $modulo): array
+    {
+        $itens = Modulos::itens($modulo);
+        $noAr = count(array_filter($itens, static fn (array $item): bool => (bool) $item['publicado']));
+
+        return [
+            'endereco' => self::endereco($modulo['slug']),
+            'nome' => $modulo['nome'],
+            'icone' => $modulo['icone'],
+            'foto' => $itens ? Modulos::fotoDoItem($modulo, $itens[0]) : null,
+            'resumo' => match (true) {
+                !$modulo['unico'] => t('texto.publicados', $noAr),
+                $noAr > 0 => t('situacao.no_ar'),
+                default => t('texto.falta_preencher'),
+            },
+            'pendentes' => self::pendentes($itens),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $modulo
+     * @return array<string, mixed>
+     */
+    private static function modulo(array $modulo): array
+    {
+        $itens = Modulos::itens($modulo);
+        $ordenavel = !$modulo['datas'];
+
+        return [
+            'titulo' => $modulo['nome'],
+            'modulo' => $modulo,
+            'ordenavel' => $ordenavel,
+            'dica' => trim($modulo['dica'] . ' ' . ($ordenavel ? t('texto.ordenar') : '')),
+            'pendentes' => self::pendentes($itens),
+            'linhas' => array_map(static fn (array $item): array => self::linha($modulo, $item), $itens),
+        ];
+    }
+
+    /**
+     * Um item na lista do módulo.
+     *
+     * @param array<string, mixed> $modulo
+     * @param array<string, mixed> $item
+     * @return array<string, mixed>
+     */
+    private static function linha(array $modulo, array $item): array
+    {
+        $datas = array_map(static fn (string $campo): string => (string) $item[$campo], $modulo['datas']);
+        $id = (int) $item['id'];
+
+        return [
+            'id' => $id,
+            'endereco' => self::endereco($modulo['slug'], $id),
+            'nome' => Modulos::nomeDoItem($modulo, $item),
+            'periodo' => $datas ? Datas::periodo($datas[0], $datas[1], Idiomas::padrao()) : '',
+            'foto' => Modulos::fotoDoItem($modulo, $item),
+            'situacao' => Modulos::situacao($item, $modulo),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $modulo
+     * @return array<string, mixed>
+     */
+    private static function item(array $modulo, int $id): array
+    {
+        $item = $id ? Itens::um($modulo['tabela'], $id) : Campos::vazio($modulo);
+        if (isset($_POST['f'])) { // voltou com erro: mantém o que a pessoa digitou e a versão que ela abriu
+            $item = ['versao' => (int) post('versao')] + Campos::enviados($modulo, $item) + $item;
+        }
+        $pagina = Config::painel('paginas', [])[$modulo['slug']] ?? '';
+
+        return [
+            'titulo' => match (true) {
+                $modulo['unico'] => $modulo['nome'],
+                $id > 0 => Modulos::nomeDoItem($modulo, $item),
+                default => t('titulo.novo', $modulo['singular']),
+            },
+            'modulo' => $modulo,
+            'item' => $item,
+            'situacao' => Modulos::situacao($item, $modulo),
+            'previa' => "../../$pagina?previa=" . Previa::codigo(),
+        ];
+    }
+
+    /** @return array<string, mixed> o usuário como está no banco ou, depois de um erro, como foi digitado */
+    private static function usuario(int $id): array
+    {
+        $salvo = $id ? Banco::um('cms_usuarios', ['id' => $id]) : null;
+        $valores = isset($_POST['nome'])
+            ? ['nome' => post('nome'), 'papel' => post('papel'), 'ativo' => post('ativo') === '1']
+            : $salvo ?? ['nome' => '', 'papel' => 'editor', 'ativo' => true];
+
+        return [
+            'titulo' => t($id ? 'titulo.usuario_editar' : 'titulo.usuario_novo'),
+            'salvo' => $salvo,
+            'valores' => $valores,
+        ];
+    }
+
+    /** @param list<array<string, mixed>> $itens */
+    private static function pendentes(array $itens): int
+    {
+        return count(array_filter($itens, static fn (array $item): bool => $item['pendente']));
+    }
+}

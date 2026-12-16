@@ -1,37 +1,63 @@
 <?php
 
-use Cms\Sessao;
+/**
+ * Cadastro de quem entra no painel.
+ *
+ * @var array<string, mixed>|null $salvo null quando o usuário é novo
+ * @var array<string, mixed> $valores nome, papel e ativo, como devem aparecer
+ */
+
 use Cms\Usuarios;
 
+use function Cms\atributos;
+use function Cms\camposEscondidos;
+use function Cms\campoSimples;
 use function Cms\e;
+use function Cms\parte;
 use function Cms\post;
 use function Cms\t;
 
 ?>
-<?php
-$enviado = isset($_POST['nome']);
-$papel = $enviado ? post('papel') : ($item['papel'] ?? 'editor');
-$ativo = $enviado ? post('ativo') === '1' : (bool) ($item['ativo'] ?? true);
-?>
 <form method="post" action="?p=usuario">
-    <input type="hidden" name="token" value="<?= e(Sessao::token()) ?>">
-    <input type="hidden" name="id" value="<?= (int) ($item['id'] ?? 0) ?>">
-    <label><?= e(t('campo.nome')) ?> <input name="nome" value="<?= e($enviado ? post('nome') : ($item['nome'] ?? '')) ?>" maxlength="100" required></label>
-    <label><?= e(t('campo.papel')) ?>
+    <?= camposEscondidos(['id' => $salvo['id'] ?? 0]) ?>
+    <?= campoSimples(t('campo.nome'), [
+        'name' => 'nome',
+        'value' => $valores['nome'],
+        'maxlength' => 100,
+        'required' => true,
+    ]) ?>
+    <label>
+        <?= e(t('campo.papel')) ?>
         <select name="papel">
-        <?php foreach (Usuarios::PAPEIS as $valor) { ?>
-            <option value="<?= e($valor) ?>"<?= $valor === $papel ? ' selected' : '' ?>><?= e(t("papel.$valor")) ?></option>
-        <?php } ?>
+        <?php foreach (Usuarios::PAPEIS as $papel): ?>
+            <option <?= atributos([
+                'value' => $papel,
+                'selected' => $papel === $valores['papel'],
+            ]) ?>><?= e(t("papel.$papel")) ?></option>
+        <?php endforeach; ?>
         </select>
     </label>
-<?php if ($item) { ?>
-    <p><?= e(t('campo.email')) ?>: <?= e($item['email']) ?></p>
-    <label><input type="checkbox" name="ativo" value="1"<?= $ativo ? ' checked' : '' ?>><?= e(t('campo.pode_entrar')) ?></label>
-<?php } else { ?>
-    <label><?= e(t('campo.email')) ?> <input type="email" name="email" value="<?= e(post('email')) ?>" autocomplete="off" required></label>
-    <label><?= e(t('campo.senha_nova')) ?> <input type="password" name="senha" autocomplete="new-password" minlength="<?= Usuarios::SENHA_MINIMA ?>" required></label>
-    <label><?= e(t('campo.senha_repetir')) ?> <input type="password" name="repetir" autocomplete="new-password" required></label>
-<?php } ?>
+<?php if ($salvo): ?>
+    <p><?= e(t('campo.email')) ?>: <?= e($salvo['email']) ?></p>
+    <label>
+        <input <?= atributos([
+            'type' => 'checkbox',
+            'name' => 'ativo',
+            'value' => '1',
+            'checked' => (bool) $valores['ativo'],
+        ]) ?>>
+        <?= e(t('campo.pode_entrar')) ?>
+    </label>
+<?php else: ?>
+    <?= campoSimples(t('campo.email'), [
+        'type' => 'email',
+        'name' => 'email',
+        'value' => post('email'),
+        'autocomplete' => 'off',
+        'required' => true,
+    ]) ?>
+    <?= parte('_senha-nova') ?>
+<?php endif; ?>
     <button name="acao" value="salvar-usuario"><?= e(t('botao.salvar')) ?></button>
     <a href="?p=usuarios"><?= e(t('botao.cancelar')) ?></a>
 </form>

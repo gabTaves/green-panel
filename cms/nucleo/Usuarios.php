@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Cms;
 
+/** Quem pode entrar no painel: cadastro, papéis e senhas. */
 final class Usuarios
 {
     public const PAPEIS = ['administrador', 'editor'];
     public const SENHA_MINIMA = 10;
+    private const SENHA_MAXIMA = 72; // o bcrypt ignora o que passa disso
+    private const LETRAS_DIFERENTES = 4; // recusa senhas como "aaaaaaaaaa"
 
     public static function criar(string $nome, string $email, string $senha, string $papel): int
     {
@@ -20,7 +23,15 @@ final class Usuarios
             if (Banco::um('cms_usuarios', ['email' => $email])) {
                 throw new Aviso(t('erro.email_repetido'));
             }
-            $dados = ['nome' => $nome, 'email' => $email, 'senha' => self::hash($senha), 'papel' => $papel, 'ativo' => 1, 'sessao' => 1, 'criado_em' => agora()];
+            $dados = [
+                'nome' => $nome,
+                'email' => $email,
+                'senha' => self::hash($senha),
+                'papel' => $papel,
+                'ativo' => 1,
+                'sessao' => 1,
+                'criado_em' => agora(),
+            ];
             $id = Banco::inserir('cms_usuarios', $dados);
             Registro::anotar('criou', 'cms_usuarios', $id, null, $dados);
 
@@ -77,7 +88,10 @@ final class Usuarios
         $usuario = Banco::um('cms_usuarios', ['id' => $id]) ?? throw new Aviso(t('erro.usuario_sumiu'));
         self::validarSenha($nova, $usuario['email']);
         Banco::transacao(static function () use ($id, $nova, $usuario): void {
-            Banco::executar('UPDATE cms_usuarios SET senha = ?, sessao = sessao + 1 WHERE id = ?', [self::hash($nova), $id]);
+            Banco::executar(
+                'UPDATE cms_usuarios SET senha = ?, sessao = sessao + 1 WHERE id = ?',
+                [self::hash($nova), $id]
+            );
             Banco::apagar('cms_recuperacoes', ['usuario_id' => $id]);
             Tentativas::limpar(['login:' . $usuario['email']]);
             Registro::anotar('trocou_senha', 'cms_usuarios', $id);
@@ -127,10 +141,11 @@ final class Usuarios
         if (mb_strlen($senha) < self::SENHA_MINIMA) {
             throw new Aviso(t('erro.senha_curta', self::SENHA_MINIMA));
         }
-        if (strlen($senha) > 72) { // limite do bcrypt
-            throw new Aviso(t('erro.senha_longa', 72));
+        if (strlen($senha) > self::SENHA_MAXIMA) {
+            throw new Aviso(t('erro.senha_longa', self::SENHA_MAXIMA));
         }
-        if (mb_strtolower($senha) === $email || count(array_unique(mb_str_split($senha))) < 4) {
+        $repetitiva = count(array_unique(mb_str_split($senha))) < self::LETRAS_DIFERENTES;
+        if ($repetitiva || mb_strtolower($senha) === $email) {
             throw new Aviso(t('erro.senha_facil'));
         }
     }

@@ -82,9 +82,8 @@ final class Idiomas
     {
         $textos = array_intersect_key($novos, self::lista()) + self::abrir($guardado);
 
-        return json_encode(
-            (object) array_filter($textos, static fn (string $texto): bool => $texto !== ''),
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR
-        );
+        $preenchidos = array_filter($textos, static fn (string $texto): bool => $texto !== '');
+
+        return paraJson((object) $preenchidos); // object: sem nenhum texto, grava {} e não []
     }
 }

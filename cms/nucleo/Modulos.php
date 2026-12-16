@@ -4,31 +4,37 @@ declare(strict_types=1);
 
 namespace Cms;
 
-/**
- * Lê os módulos de cms/modulos/. Cada pasta tem um modulo.php que descreve o conteúdo:
- *
- *   nome, singular, icone, tabela
- *   titulo  campo que dá nome ao item nas listas, ou vários: vale o primeiro preenchido
- *   unico   true quando há um só, como os dados de contato: sem lista, abre direto o formulário (opcional)
- *   foto    campo de imagem, ou de várias, que aparece grande nas listas (opcional)
- *   previa  'item' mostra na prévia só o item em edição (opcional)
- *   janela  true para o que abre por cima da página: na prévia, só aparece enquanto é editado (opcional)
- *   datas   [campo do começo, campo do fim]: ordena por data e tira do site o que já passou (opcional)
- *   algum   campos dos quais pelo menos um precisa estar preenchido (opcional)
- *   dica    frase acima da lista (opcional)
- *   campos  veja Campos
- */
+/** Lê os módulos de cms/modulos/. Cada pasta tem um modulo.php que descreve o conteúdo: veja PADRAO e Campos. */
 final class Modulos
 {
+    /** O que um modulo.php pode dizer, além de nome, singular, tabela, titulo e campos, que são obrigatórios. */
+    private const PADRAO = [
+        // desenho do menu, de cms/admin/telas/_icones.php
+        'icone' => 'texto',
+        // campo de imagem, ou de várias, que aparece grande nas listas
+        'foto' => '',
+        // true quando há um item só, como os dados de contato: sem lista, abre direto o formulário
+        'unico' => false,
+        // 'item' mostra na prévia só o item em edição
+        'previa' => '',
+        // true para o que abre por cima da página: na prévia, só aparece enquanto é editado
+        'janela' => false,
+        // [campo do começo, campo do fim]: ordena por data e tira do site o que já passou
+        'datas' => [],
+        // campos dos quais pelo menos um precisa estar preenchido
+        'algum' => [],
+        // frase acima da lista
+        'dica' => '',
+    ];
+
     /** @return array<string, array<string, mixed>> só os ligados neste site, na ordem do menu */
     public static function lista(): array
     {
-        $ligados = Config::painel('modulos') ?? array_map('basename', glob(Config::raiz('cms/modulos/*'), GLOB_ONLYDIR) ?: []);
         $lista = [];
-        foreach ($ligados as $slug) {
+        foreach (Config::painel('modulos') ?? self::instalados() as $slug) {
             $arquivo = Config::raiz('cms/modulos/' . basename($slug) . '/modulo.php');
             if (is_file($arquivo)) {
-                $lista[$slug] = (require $arquivo) + ['slug' => $slug, 'icone' => 'texto', 'foto' => '', 'unico' => false, 'previa' => '', 'janela' => false, 'datas' => [], 'algum' => [], 'dica' => ''];
+                $lista[$slug] = (require $arquivo) + ['slug' => $slug] + self::PADRAO;
             }
         }
 
@@ -51,6 +57,8 @@ final class Modulos
     public static function situacao(array $item, array $modulo): array
     {
         $hoje = date('Y-m-d');
+        $de = $item['de'] ?? '';
+        $ate = $item['ate'] ?? '';
         $dia = static fn (string $data): string => date(t('formato.data'), (int) strtotime($data));
 
         return match (true) {
@@ -59,8 +67,8 @@ final class Modulos
             $item['pendente'] => ['pendente', t('situacao.alterado')],
             isset($item['ativo']) && !$item['ativo'] => ['fora', t('situacao.oculto')],
             self::passou($modulo, $item) => ['fora', t('situacao.passou')],
-            !empty($item['de']) && $item['de'] > $hoje => ['agendado', t('situacao.agendado', $dia($item['de']))],
-            !empty($item['ate']) && $item['ate'] < $hoje => ['fora', t('situacao.encerrado', $dia($item['ate']))],
+            $de && $de > $hoje => ['agendado', t('situacao.agendado', $dia($de))],
+            $ate && $ate < $hoje => ['fora', t('situacao.encerrado', $dia($ate))],
             default => ['no-ar', t('situacao.no_ar')],
         };
     }
@@ -73,13 +81,26 @@ final class Modulos
      */
     public static function itens(array $modulo): array
     {
-        $itens = Itens::noPainel($modulo['tabela'], $modulo['datas'][0] ?? 'ordem');
+        $itens = Itens::noPainel($modulo['tabela'], self::ordem($modulo));
         $passados = array_filter($itens, static fn (array $item): bool => self::passou($modulo, $item));
+        $proximos = array_diff_key($itens, $passados);
 
-        return [...array_diff_key($itens, $passados), ...array_reverse($passados)];
+        return [...$proximos, ...array_reverse($passados)];
     }
 
     /**
+     * A coluna que ordena os itens: a data ou a posição escolhida no painel.
+     *
+     * @param array<string, mixed> $modulo
+     */
+    public static function ordem(array $modulo): string
+    {
+        return $modulo['datas'][0] ?? 'ordem';
+    }
+
+    /**
+     * Diz se o item, num módulo com datas, terminou antes de hoje.
+     *
      * @param array<string, mixed> $modulo
      * @param array<string, mixed> $item
      */
@@ -89,13 +110,13 @@ final class Modulos
             return false;
         }
         [$inicio, $fim] = $modulo['datas'];
-        $ultimo = ($item[$fim] ?? '') ?: ($item[$inicio] ?? '');
+        $ultimoDia = ($item[$fim] ?? '') ?: ($item[$inicio] ?? '');
 
-        return $ultimo !== '' && $ultimo < date('Y-m-d');
+        return $ultimoDia !== '' && $ultimoDia < date('Y-m-d');
     }
 
     /**
-     * Nome do item para listas e títulos, no idioma principal.
+     * Nome do item para listas e títulos, no idioma principal. Com vários campos, vale o primeiro preenchido.
      *
      * @param array<string, mixed> $modulo
      * @param array<string, mixed> $item
@@ -103,10 +124,11 @@ final class Modulos
     public static function nomeDoItem(array $modulo, array $item): string
     {
         foreach ((array) $modulo['titulo'] as $campo) {
-            $valor = $item[$campo] ?? '';
-            $texto = !empty($modulo['campos'][$campo]['traduzir']) ? Idiomas::texto($valor, Idiomas::padrao()) : (string) $valor;
-            if ($texto !== '') {
-                return $texto;
+            $valor = (string) ($item[$campo] ?? '');
+            $traduzir = !empty($modulo['campos'][$campo]['traduzir']);
+            $nome = $traduzir ? Idiomas::texto($valor, Idiomas::padrao()) : $valor;
+            if ($nome !== '') {
+                return $nome;
             }
         }
 
@@ -122,37 +144,33 @@ final class Modulos
      */
     public static function fotoDoItem(array $modulo, array $item): ?array
     {
-        $valor = $item[$modulo['foto']] ?? null;
-        $varias = ($modulo['campos'][$modulo['foto']]['tipo'] ?? '') === 'imagens';
+        if ($modulo['foto'] === '') {
+            return null;
+        }
+        $imagens = self::imagensDoCampo($modulo['campos'][$modulo['foto']], $item[$modulo['foto']] ?? null);
 
-        return Site::imagem((int) ($varias ? Campos::abrirFotos($valor)[0]['id'] ?? 0 : $valor));
+        return Site::imagem($imagens[0] ?? 0);
     }
 
     /** Nome de uma tabela para o registro: "mod_banner" vira "Banners". */
     public static function nomeDaTabela(string $tabela): string
     {
-        foreach (self::lista() as $modulo) {
-            if ($modulo['tabela'] === $tabela) {
-                return $modulo['nome'];
-            }
-        }
-
-        return match ($tabela) {
+        $nomes = array_column(self::lista(), 'nome', 'tabela') + [
             'cms_usuarios' => t('titulo.usuarios'),
             'cms_imagens' => t('titulo.imagens'),
-            default => $tabela,
-        };
+        ];
+
+        return $nomes[$tabela] ?? $tabela;
     }
 
     /** Diz se uma imagem aparece em algum item, no ar ou em rascunho. */
     public static function usaImagem(int $imagem): bool
     {
         foreach (self::lista() as $modulo) {
-            $campos = array_filter($modulo['campos'], static fn (array $campo): bool => in_array($campo['tipo'], ['imagem', 'imagens'], true));
-            foreach ([...Banco::buscar($modulo['tabela']), ...Itens::noPainel($modulo['tabela'])] as $item) {
-                foreach ($campos as $nome => $campo) {
-                    $valor = $item[$nome] ?? null;
-                    if (in_array($imagem, $campo['tipo'] === 'imagens' ? array_column(Campos::abrirFotos($valor), 'id') : [(int) $valor], true)) {
+            $itens = [...Banco::buscar($modulo['tabela']), ...Itens::noPainel($modulo['tabela'])];
+            foreach ($itens as $item) {
+                foreach ($modulo['campos'] as $nome => $campo) {
+                    if (in_array($imagem, self::imagensDoCampo($campo, $item[$nome] ?? null), true)) {
                         return true;
                     }
                 }
@@ -160,5 +178,26 @@ final class Modulos
         }
 
         return false;
+    }
+
+    /**
+     * Os números das imagens guardadas num campo. Nos tipos que não são de imagem, vem vazio.
+     *
+     * @param array<string, mixed> $campo
+     * @return list<int>
+     */
+    private static function imagensDoCampo(array $campo, mixed $valor): array
+    {
+        return match ($campo['tipo']) {
+            'imagem' => [(int) $valor],
+            'imagens' => array_column(Fotos::abrir($valor), 'id'),
+            default => [],
+        };
+    }
+
+    /** @return list<string> */
+    private static function instalados(): array
+    {
+        return array_map('basename', glob(Config::raiz('cms/modulos/*'), GLOB_ONLYDIR) ?: []);
     }
 }

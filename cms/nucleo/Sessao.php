@@ -18,9 +18,10 @@ final class Sessao
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.gc_maxlifetime', (string) self::MAXIMA);
+        $pastaDoPainel = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
         session_name('cms');
         session_set_cookie_params([
-            'path' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/',
+            'path' => $pastaDoPainel . '/',
             'secure' => self::https(),
             'httponly' => true,
             'samesite' => 'Strict',
@@ -32,9 +33,7 @@ final class Sessao
             return;
         }
         $usuario = Banco::um('cms_usuarios', ['id' => $_SESSION['id']]);
-        $valida = $usuario && $usuario['ativo'] && (int) $usuario['sessao'] === $_SESSION['sessao']
-            && time() - $_SESSION['uso'] < self::PARADA && time() - $_SESSION['inicio'] < self::MAXIMA;
-        if (!$valida) {
+        if (!$usuario || !self::vale($usuario)) {
             self::sair();
             self::avisar(t('erro.sessao'), false);
 
@@ -48,7 +47,12 @@ final class Sessao
     public static function entrar(array $usuario): void
     {
         self::sair(); // número de sessão novo: um número conhecido antes do login não serve
-        $_SESSION = ['id' => (int) $usuario['id'], 'sessao' => (int) $usuario['sessao'], 'inicio' => time(), 'uso' => time()];
+        $_SESSION = [
+            'id' => (int) $usuario['id'],
+            'sessao' => (int) $usuario['sessao'],
+            'inicio' => time(),
+            'uso' => time(),
+        ];
         self::$usuario = $usuario;
     }
 
@@ -77,9 +81,9 @@ final class Sessao
 
     public static function confereToken(): bool
     {
-        $enviado = $_POST['token'] ?? '';
+        $enviado = textoOuVazio($_POST['token'] ?? '');
 
-        return is_string($enviado) && isset($_SESSION['token']) && hash_equals($_SESSION['token'], $enviado);
+        return isset($_SESSION['token']) && hash_equals($_SESSION['token'], $enviado);
     }
 
     /** Guarda um aviso para a próxima tela. */
@@ -99,6 +103,23 @@ final class Sessao
 
     public static function https(): bool
     {
-        return ($_SERVER['HTTPS'] ?? 'off') !== 'off' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        $direto = ($_SERVER['HTTPS'] ?? 'off') !== 'off';
+        $porIntermediario = ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'; // Cloudflare e parecidos
+
+        return $direto || $porIntermediario;
+    }
+
+    /**
+     * Diz se o acesso aberto continua valendo: usuário ativo, mesma senha e dentro do tempo.
+     *
+     * @param array<string, mixed> $usuario
+     */
+    private static function vale(array $usuario): bool
+    {
+        $mesmaSenha = (int) $usuario['sessao'] === $_SESSION['sessao']; // o número muda quando a senha é trocada
+        $usouHaPouco = time() - $_SESSION['uso'] < self::PARADA;
+        $entrouHaPouco = time() - $_SESSION['inicio'] < self::MAXIMA;
+
+        return $usuario['ativo'] && $mesmaSenha && $usouHaPouco && $entrouHaPouco;
     }
 }

@@ -1,29 +1,37 @@
 <?php
 
-use Cms\Modulos;
+/** @var array<string, array<string, mixed>> $cartoes um por módulo: veja Telas::cartao() */
 
+use function Cms\atributos;
 use function Cms\e;
+use function Cms\icone;
 use function Cms\t;
 
-/** @var array $modulos */
-$icones = require __DIR__ . '/_icones.php';
 ?>
 <p class="dica"><?= e(t('texto.inicio')) ?></p>
 <ul class="cartoes">
-<?php foreach ($modulos as $slug => $modulo) {
-    $itens = Modulos::itens($modulo);
-    $noAr = count(array_filter($itens, static fn (array $item): bool => (bool) $item['publicado']));
-    $pendentes = count(array_filter($itens, static fn (array $item): bool => $item['pendente']));
-    $foto = $modulo['foto'] && $itens ? Modulos::fotoDoItem($modulo, $itens[0]) : null; ?>
+<?php foreach ($cartoes as $cartao): ?>
+    <?php $foto = $cartao['foto']; ?>
     <li>
-        <a href="?p=modulo&amp;m=<?= e($slug) ?>">
-            <span class="foto"><?php if ($foto) { ?><img src="<?= e($foto['src']) ?>" srcset="<?= e($foto['srcset']) ?>" sizes="420px" alt=""><?php } else { ?><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= e($icones[$modulo['icone']] ?? $icones['texto']) ?>"/></svg><?php } ?></span>
-            <span class="nome"><?= e($modulo['nome']) ?></span>
-            <span class="dica"><?= e($modulo['unico'] ? t($noAr ? 'situacao.no_ar' : 'texto.falta_preencher') : t('texto.publicados', $noAr)) ?></span>
-        <?php if ($pendentes) { ?>
-            <span class="selo pendente"><?= e(t('texto.pendentes', $pendentes)) ?></span>
-        <?php } ?>
+        <a href="<?= e($cartao['endereco']) ?>">
+            <span class="foto">
+            <?php if ($foto): ?>
+                <img <?= atributos([
+                    'src' => $foto['src'],
+                    'srcset' => $foto['srcset'],
+                    'sizes' => '420px',
+                    'alt' => '',
+                ]) ?>>
+            <?php else: ?>
+                <?= icone($cartao['icone']) ?>
+            <?php endif; ?>
+            </span>
+            <span class="nome"><?= e($cartao['nome']) ?></span>
+            <span class="dica"><?= e($cartao['resumo']) ?></span>
+        <?php if ($cartao['pendentes']): ?>
+            <span class="selo pendente"><?= e(t('texto.pendentes', $cartao['pendentes'])) ?></span>
+        <?php endif; ?>
         </a>
     </li>
-<?php } ?>
+<?php endforeach; ?>
 </ul>

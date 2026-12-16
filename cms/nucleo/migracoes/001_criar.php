@@ -12,9 +12,17 @@ return static function (): void {
         'sessao' => 'inteiro', // muda junto com a senha: derruba os acessos abertos
         'criado_em' => 'data',
         'entrou_em' => 'data?',
-    ], ['email']);
-    Banco::criarTabela('cms_tentativas', ['chave' => 'texto', 'erros' => 'inteiro', 'ate' => 'data'], ['chave'], ['ate']);
-    Banco::criarTabela('cms_recuperacoes', ['usuario_id' => 'inteiro', 'codigo' => 'texto', 'expira_em' => 'data'], ['codigo'], ['usuario_id']);
+    ], unicas: ['email']);
+    Banco::criarTabela('cms_tentativas', [
+        'chave' => 'texto',
+        'erros' => 'inteiro',
+        'ate' => 'data',
+    ], unicas: ['chave'], indices: ['ate']);
+    Banco::criarTabela('cms_recuperacoes', [
+        'usuario_id' => 'inteiro',
+        'codigo' => 'texto',
+        'expira_em' => 'data',
+    ], unicas: ['codigo'], indices: ['usuario_id']);
     Banco::criarTabela('cms_imagens', [
         'nome' => 'texto',
         'caminho' => 'texto',
@@ -24,7 +32,7 @@ return static function (): void {
         'descricao' => 'traduzivel?', // texto alternativo
         'usuario_id' => 'inteiro?',
         'criado_em' => 'data',
-    ], ['caminho']);
+    ], unicas: ['caminho']);
     Banco::criarTabela('cms_registro', [
         'usuario_id' => 'inteiro?',
         'usuario' => 'texto',
@@ -34,5 +42,5 @@ return static function (): void {
         'antes' => 'longo?',
         'depois' => 'longo?',
         'criado_em' => 'data',
-    ], [], ['tabela', 'item_id']);
+    ], indices: ['tabela', 'item_id']);
 };

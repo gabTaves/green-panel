@@ -14,4 +14,6 @@ spl_autoload_register(static function (string $classe): void {
         }
     }
 });
+
 require_once __DIR__ . '/nucleo/funcoes.php';
+require_once __DIR__ . '/nucleo/html.php';

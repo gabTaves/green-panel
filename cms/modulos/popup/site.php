@@ -1,31 +1,44 @@
 <?php
 
-use Cms\Idiomas;
+/**
+ * Janela por cima da página, com o primeiro pop-up que estiver no ar.
+ * Abre e fecha sem JavaScript. Lembrar de quem já fechou (campo "dias") fica por conta do site.
+ */
 
+use function Cms\atributos;
 use function Cms\e;
-
-// Abre e fecha sem JavaScript. Lembrar de quem já fechou (campo "dias") fica por conta do site.
+use function Cms\imagem;
+use function Cms\linhas;
+use function Cms\textoDoSite;
 
 /** @var list<array<string, mixed>> $itens */
 $popup = $itens[0];
-$saibaMais = Idiomas::escolher(['pt-br' => 'Saiba mais', 'en' => 'Learn more', 'es' => 'Más información']);
-$fechar = Idiomas::escolher(['pt-br' => 'Fechar', 'en' => 'Close', 'es' => 'Cerrar']);
-$soImagem = $popup['imagem'] && $popup['titulo'] . $popup['texto'] . $popup['botao'] === '';
-$abre = $soImagem && $popup['link'] !== '' ? '<a href="' . e($popup['link']) . '"' . ($popup['alt'] === '' ? ' aria-label="' . e($saibaMais) . '"' : '') . '>' : '';
-?>
-<dialog open class="cms-popup" aria-label="<?= e($popup['titulo'] ?: ($popup['alt'] ?: Idiomas::escolher(['pt-br' => 'Aviso', 'en' => 'Notice', 'es' => 'Aviso']))) ?>">
-    <form method="dialog"><button aria-label="<?= e($fechar) ?>">×</button></form>
-<?php if ($popup['imagem']) { ?>
-    <?= $abre ?><img src="<?= e($popup['imagem']['src']) ?>"<?= $popup['imagem']['srcset'] ? ' srcset="' . e($popup['imagem']['srcset']) . '" sizes="(max-width: 560px) 90vw, 500px"' : '' ?> width="<?= $popup['imagem']['largura'] ?>" height="<?= $popup['imagem']['altura'] ?>" alt="<?= e($popup['alt']) ?>"><?= $abre ? '</a>' : '' ?>
 
-<?php } ?>
-<?php if ($popup['titulo'] !== '') { ?>
+$foto = imagem($popup['imagem'], $popup['alt'], '(max-width: 560px) 90vw, 500px', adiar: false);
+$temLink = $popup['link'] !== '';
+$temTexto = $popup['titulo'] !== '' || $popup['texto'] !== '' || $popup['botao'] !== '';
+$fotoComLink = $foto && $temLink && !$temTexto;
+$titulo = $popup['titulo'] ?: $popup['alt'] ?: textoDoSite('aviso');
+?>
+<dialog open class="cms-popup" aria-label="<?= e($titulo) ?>">
+    <form method="dialog"><button aria-label="<?= e(textoDoSite('fechar')) ?>">×</button></form>
+
+<?php if ($fotoComLink): ?>
+    <a <?= atributos([
+        'href' => $popup['link'],
+        'aria-label' => $popup['alt'] === '' ? textoDoSite('saiba_mais') : null,
+    ]) ?>><?= $foto ?></a>
+<?php else: ?>
+    <?= $foto ?>
+<?php endif; ?>
+
+<?php if ($popup['titulo'] !== ''): ?>
     <h2><?= e($popup['titulo']) ?></h2>
-<?php } ?>
-<?php if ($popup['texto'] !== '') { ?>
-    <p><?= nl2br(e($popup['texto'])) ?></p>
-<?php } ?>
-<?php if ($popup['link'] !== '' && !$soImagem) { ?>
-    <p><a href="<?= e($popup['link']) ?>"><?= e($popup['botao'] !== '' ? $popup['botao'] : $saibaMais) ?></a></p>
-<?php } ?>
+<?php endif; ?>
+<?php if ($popup['texto'] !== ''): ?>
+    <p><?= linhas($popup['texto']) ?></p>
+<?php endif; ?>
+<?php if ($temLink && !$fotoComLink): ?>
+    <p><a href="<?= e($popup['link']) ?>"><?= e($popup['botao'] ?: textoDoSite('saiba_mais')) ?></a></p>
+<?php endif; ?>
 </dialog>

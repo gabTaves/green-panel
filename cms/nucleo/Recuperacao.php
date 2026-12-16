@@ -7,13 +7,16 @@ namespace Cms;
 /** Recuperação de senha. No banco fica só o hash do código, que vale 1 hora e uma única vez. */
 final class Recuperacao
 {
-    private const VALIDADE = 3600;
+    private const VALIDADE = 3600; // segundos
+    private const PEDIDOS_POR_IP = 10; // por hora
+    private const PEDIDOS_POR_EMAIL = 3;
 
     /** Nunca diz se o e-mail existe. $endereco é a URL do painel. */
     public static function pedir(string $email, string $endereco): void
     {
         $email = mb_strtolower(trim($email));
-        if (!Tentativas::permitir(['recuperar-ip:' . Tentativas::ip()], 10, 3600) || !Tentativas::permitir(["recuperar:$email"], 3, 3600)) {
+        $podePeloIp = Tentativas::permitir(['recuperar-ip:' . Tentativas::ip()], self::PEDIDOS_POR_IP, self::VALIDADE);
+        if (!$podePeloIp || !Tentativas::permitir(["recuperar:$email"], self::PEDIDOS_POR_EMAIL, self::VALIDADE)) {
             return;
         }
         $usuario = Banco::um('cms_usuarios', ['email' => $email, 'ativo' => 1]);
@@ -24,10 +27,15 @@ final class Recuperacao
         Banco::transacao(static function () use ($usuario, $codigo): void {
             Banco::apagar('cms_recuperacoes', ['expira_em <' => agora()]);
             Banco::apagar('cms_recuperacoes', ['usuario_id' => $usuario['id']]);
-            Banco::inserir('cms_recuperacoes', ['usuario_id' => $usuario['id'], 'codigo' => hash('sha256', $codigo), 'expira_em' => agora(self::VALIDADE)]);
+            Banco::inserir('cms_recuperacoes', [
+                'usuario_id' => $usuario['id'],
+                'codigo' => hash('sha256', $codigo),
+                'expira_em' => agora(self::VALIDADE),
+            ]);
         });
         try {
-            Correio::enviar($email, t('email.assunto'), t('email.texto', $usuario['nome'], "$endereco?p=redefinir&codigo=$codigo"));
+            $link = "$endereco?p=redefinir&codigo=$codigo";
+            Correio::enviar($email, t('email.assunto'), t('email.texto', $usuario['nome'], $link));
         } catch (\Throwable $erro) {
             error_log('cms, recuperação de senha: ' . $erro->getMessage());
         }

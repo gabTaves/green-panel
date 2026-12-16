@@ -36,8 +36,9 @@ final class Itens
      */
     public static function noSite(string $tabela, string $ordem = 'id'): array
     {
+        $fica = static fn (array $item): bool => !$item['remover'];
         $itens = Previa::ativa()
-            ? array_filter(self::noPainel($tabela), static fn (array $item): bool => !$item['remover'])
+            ? array_filter(self::noPainel($tabela), $fica)
             : Banco::buscar($tabela, ['publicado' => 1]);
 
         return self::ordenar($itens, $ordem);
@@ -86,8 +87,7 @@ final class Itens
         Banco::transacao(static function () use ($tabela, $id, $versao, $dados, $acao): void {
             $antes = self::exigir($tabela, $id);
             $depois = self::conteudo($dados) + self::conteudo($antes);
-            $rascunho = json_encode($depois, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
-            self::mudar($tabela, $id, $versao, ['rascunho' => $rascunho, 'remover' => 0]);
+            self::mudar($tabela, $id, $versao, ['rascunho' => paraJson($depois), 'remover' => 0]);
             Registro::anotar($acao, $tabela, $id, self::conteudo($antes), $depois);
         });
     }
@@ -169,7 +169,7 @@ final class Itens
             }
             $tabela = $registro['tabela'];
             $id = (int) $registro['item_id'];
-            $antes = json_decode($registro['antes'], true, 512, JSON_THROW_ON_ERROR);
+            $antes = deJson($registro['antes']);
             $atual = self::um($tabela, $id);
             if ($atual) {
                 self::salvar($tabela, $id, (int) $atual['versao'], $antes, 'restaurou');
@@ -190,8 +190,15 @@ final class Itens
     /** @return array<string, mixed> */
     private static function novo(): array
     {
-        // A versão começa pela hora: um formulário antigo, aberto antes de apagar e restaurar, não vale mais
-        return ['versao' => time(), 'publicado' => 0, 'remover' => 0, 'rascunho' => null, 'criado_em' => agora(), 'alterado_em' => agora()];
+        return [
+            // Começa pela hora: um formulário antigo, aberto antes de apagar e restaurar, não vale mais
+            'versao' => time(),
+            'publicado' => 0,
+            'remover' => 0,
+            'rascunho' => null,
+            'criado_em' => agora(),
+            'alterado_em' => agora(),
+        ];
     }
 
     /** @param array<string, mixed> $mudancas */
@@ -224,7 +231,7 @@ final class Itens
      */
     private static function comRascunho(array $item): array
     {
-        $rascunho = $item['rascunho'] === null ? [] : json_decode($item['rascunho'], true, 512, JSON_THROW_ON_ERROR);
+        $rascunho = deJson($item['rascunho']);
         $item['pendente'] = $rascunho || $item['remover'] || !$item['publicado'];
         unset($item['rascunho']);
 
@@ -239,7 +246,8 @@ final class Itens
     {
         // Em PHP, porque a ordem nova pode estar só no rascunho
         [$coluna, $sentido] = explode(' ', $ordem) + [1 => ''];
-        usort($itens, static fn (array $a, array $b): int => [$a[$coluna], $a['id']] <=> [$b[$coluna], $b['id']]);
+        $chave = static fn (array $item): array => [$item[$coluna], $item['id']];
+        usort($itens, static fn (array $a, array $b): int => $chave($a) <=> $chave($b));
 
         return $sentido === 'desc' ? array_reverse($itens) : $itens;
     }

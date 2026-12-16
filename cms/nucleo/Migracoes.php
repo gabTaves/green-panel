@@ -25,17 +25,14 @@ final class Migracoes
         try {
             Banco::criarTabela('cms_migracoes', ['nome' => 'texto', 'aplicada_em' => 'data'], ['nome']);
             $feitas = array_column(Banco::buscar('cms_migracoes'), 'nome');
-            $novas = [];
-            foreach (self::arquivos() as $nome => $arquivo) {
-                if (in_array($nome, $feitas, true)) {
-                    continue;
-                }
-                (require $arquivo)();
+            $novas = array_diff_key(self::arquivos(), array_flip($feitas));
+            foreach ($novas as $nome => $arquivo) {
+                $migrar = require $arquivo;
+                $migrar();
                 Banco::inserir('cms_migracoes', ['nome' => $nome, 'aplicada_em' => agora()]);
-                $novas[] = $nome;
             }
 
-            return $novas;
+            return array_keys($novas);
         } finally {
             flock($trava, LOCK_UN);
             fclose($trava);
@@ -50,7 +47,8 @@ final class Migracoes
             $lista['nucleo/' . basename($arquivo, '.php')] = $arquivo;
         }
         foreach (glob(Config::raiz('cms/modulos/*/migracoes/*.php')) ?: [] as $arquivo) {
-            $lista[basename(dirname($arquivo, 2)) . '/' . basename($arquivo, '.php')] = $arquivo;
+            $modulo = basename(dirname($arquivo, 2));
+            $lista["$modulo/" . basename($arquivo, '.php')] = $arquivo;
         }
 
         return $lista;

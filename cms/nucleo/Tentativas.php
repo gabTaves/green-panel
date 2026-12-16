@@ -20,8 +20,12 @@ final class Tentativas
             $chave = self::chave($chave);
             Banco::inserir('cms_tentativas', ['chave' => $chave, 'erros' => 0, 'ate' => agora($segundos)], true);
             // Depois de bloqueado não conta mais, senão insistir esticaria o bloqueio para sempre
-            Banco::executar('UPDATE cms_tentativas SET erros = erros + 1, ate = ? WHERE chave = ? AND erros <= ?', [agora($segundos), $chave, $maximo]);
-            if ((Banco::um('cms_tentativas', ['chave' => $chave])['erros'] ?? 0) > $maximo) {
+            Banco::executar(
+                'UPDATE cms_tentativas SET erros = erros + 1, ate = ? WHERE chave = ? AND erros <= ?',
+                [agora($segundos), $chave, $maximo]
+            );
+            $tentativa = Banco::um('cms_tentativas', ['chave' => $chave]);
+            if (($tentativa['erros'] ?? 0) > $maximo) {
                 $livre = false;
             }
         }

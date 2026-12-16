@@ -4,50 +4,6 @@ declare(strict_types=1);
 
 namespace Cms;
 
-/** Escapa um texto para mostrar no HTML. */
-function e(string|int|float|null $texto): string
-{
-    return htmlspecialchars((string) $texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-/** Só os números do telefone, com o código do país, para links do WhatsApp e tel:. Sem +, vale o país do config. */
-function telefone(string $telefone): string
-{
-    $numeros = (string) preg_replace('/\D/', '', $telefone);
-
-    return str_starts_with(ltrim($telefone), '+') ? $numeros : Config::painel('pais', '55') . ltrim($numeros, '0');
-}
-
-/** Data e hora no formato guardado no banco. */
-function agora(int $segundos = 0): string
-{
-    return date('Y-m-d H:i:s', time() + $segundos);
-}
-
-/** Um texto enviado por formulário, sem espaços nas pontas. */
-function post(string $nome, int $limite = 190): string
-{
-    $valor = $_POST[$nome] ?? '';
-
-    return is_string($valor) ? mb_substr(trim(mb_scrub($valor)), 0, $limite) : '';
-}
-
-/** Uma senha enviada por formulário, exatamente como foi digitada. */
-function postSenha(string $nome): string
-{
-    $valor = $_POST[$nome] ?? '';
-
-    return is_string($valor) ? $valor : '';
-}
-
-/** "128M" vira o número de bytes. */
-function bytes(string $valor): int
-{
-    $unidade = ['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr(trim($valor), -1))] ?? 1;
-
-    return (int) $valor * $unidade;
-}
-
 /** Um texto do painel, no idioma escolhido em cms/config.php. Os valores entram no lugar de %s e %d. */
 function t(string $chave, string|int ...$valores): string
 {
@@ -57,4 +13,75 @@ function t(string $chave, string|int ...$valores): string
     $texto = $textos[$idioma][$chave] ?? $chave;
 
     return $valores ? vsprintf($texto, $valores) : $texto;
+}
+
+/** Um texto fixo dos blocos, como "Saiba mais", no idioma da página. A lista está em textos/site.php. */
+function textoDoSite(string $chave): string
+{
+    static $textos = null;
+    $textos ??= require __DIR__ . '/textos/site.php';
+
+    return Idiomas::escolher($textos[$chave]);
+}
+
+/** Um texto enviado por formulário, sem espaços nas pontas. */
+function post(string $nome, int $limite = 190): string
+{
+    return mb_substr(trim(mb_scrub(textoOuVazio($_POST[$nome] ?? ''))), 0, $limite);
+}
+
+/** Uma senha enviada por formulário, exatamente como foi digitada. */
+function postSenha(string $nome): string
+{
+    return textoOuVazio($_POST[$nome] ?? '');
+}
+
+/** Um valor do endereço da página. O que veio no formulário passa na frente. */
+function pedido(string $nome, string $padrao = ''): string
+{
+    return textoOuVazio($_POST[$nome] ?? $_GET[$nome] ?? $padrao);
+}
+
+/** Quem acessa pode mandar uma lista no lugar de um texto. Aqui ela vira vazio. */
+function textoOuVazio(mixed $valor): string
+{
+    return is_string($valor) ? $valor : '';
+}
+
+/** Data e hora no formato guardado no banco. */
+function agora(int $segundos = 0): string
+{
+    return date('Y-m-d H:i:s', time() + $segundos);
+}
+
+/** Só os números do telefone, com o código do país, para links. Sem + no começo, vale o país do config. */
+function telefone(string $telefone): string
+{
+    $numeros = (string) preg_replace('/\D/', '', $telefone);
+    $temPais = str_starts_with(ltrim($telefone), '+');
+
+    return $temPais ? $numeros : Config::painel('pais', '55') . ltrim($numeros, '0');
+}
+
+/** "128M" vira o número de bytes. */
+function bytes(string $valor): int
+{
+    $unidades = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3];
+    $letra = strtolower(substr(trim($valor), -1));
+
+    return (int) $valor * ($unidades[$letra] ?? 1);
+}
+
+/** JSON para guardar no banco, com acentos e barras legíveis. */
+function paraJson(mixed $valor): string
+{
+    $opcoes = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
+
+    return json_encode($valor, $opcoes | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+}
+
+/** @return array<mixed> */
+function deJson(?string $json): array
+{
+    return $json === null || $json === '' ? [] : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 }
