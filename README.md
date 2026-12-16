@@ -58,6 +58,12 @@ Opções de um campo: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `pad
 
 Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
 
+## Ligar e desligar módulos
+
+No painel, o administrador escolhe em **Módulos**. O editor não vê essa tela. Um módulo desligado sai do menu e do site na hora, e o conteúdo fica guardado.
+
+No código, a linha `modulos` do `cms/config.php` diz quais módulos o site tem e a ordem do menu. O que não está nela não aparece nem para o administrador.
+
 ## Mostrar no site
 
 No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo.

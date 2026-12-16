@@ -165,7 +165,7 @@ final class Conteudo
     /** @return array<string, mixed> */
     private static function modulo(): array
     {
-        return Modulos::um(post('m')) ?? throw new \RuntimeException('Módulo desconhecido');
+        return Modulos::um(post('m')) ?? throw new Aviso(t('erro.modulo_desligado'));
     }
 
     /** @param array<string, mixed> $modulo */

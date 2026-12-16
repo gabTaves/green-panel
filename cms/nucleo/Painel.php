@@ -25,6 +25,7 @@ final class Painel
         'conta' => 'editor',
         'usuarios' => 'administrador',
         'usuario' => 'administrador',
+        'modulos' => 'administrador',
         'registro' => 'administrador',
     ];
 
@@ -45,6 +46,7 @@ final class Painel
         'enviar-imagem' => [Acoes\Arquivos::class, 'enviar', 'editor', 'imagens'],
         'apagar-imagem' => [Acoes\Arquivos::class, 'apagar', 'editor', 'imagens'],
         'salvar-usuario' => [Acoes\Administracao::class, 'salvarUsuario', 'administrador', 'usuario'],
+        'salvar-modulos' => [Acoes\Administracao::class, 'salvarModulos', 'administrador', 'modulos'],
         'desfazer' => [Acoes\Administracao::class, 'desfazer', 'administrador', 'registro'],
     ];
 

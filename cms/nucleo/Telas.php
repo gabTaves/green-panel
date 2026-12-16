@@ -42,6 +42,11 @@ final class Telas
                 'usuarios' => Banco::buscar('cms_usuarios', [], 'nome'),
             ],
             'usuario' => self::usuario((int) pedido('id')),
+            'modulos' => [
+                'titulo' => t('titulo.modulos'),
+                'modulos' => Modulos::doSite(),
+                'ligados' => array_keys(Modulos::lista()),
+            ],
             'registro' => [
                 'titulo' => t('titulo.registro'),
                 'registros' => Registro::listar(self::REGISTROS_NA_TELA),
@@ -73,6 +78,7 @@ final class Telas
         if (Sessao::administrador()) {
             $emUsuarios = in_array($tela, ['usuarios', 'usuario'], true);
             $menu[] = $link('?p=usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios);
+            $menu[] = $link('?p=modulos', t('titulo.modulos'), 'modulos', $tela === 'modulos');
             $menu[] = $link('?p=registro', t('titulo.registro'), 'registro', $tela === 'registro');
         }
 

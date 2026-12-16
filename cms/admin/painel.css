@@ -752,6 +752,10 @@ main > form:not(.barra, [data-ordenar]) {
     max-width: 520px;
 }
 
+main > .dica + form {
+    margin-top: 20px;
+}
+
 ul.imagens {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));

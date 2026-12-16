@@ -27,18 +27,41 @@ final class Modulos
         'dica' => '',
     ];
 
-    /** @return array<string, array<string, mixed>> só os ligados neste site, na ordem do menu */
+    /** @return array<string, array<string, mixed>> só os ligados, na ordem do menu */
     public static function lista(): array
     {
-        $lista = [];
-        foreach (Config::painel('modulos') ?? self::instalados() as $slug) {
-            $arquivo = Config::raiz('cms/modulos/' . basename($slug) . '/modulo.php');
-            if (is_file($arquivo)) {
-                $lista[$slug] = (require $arquivo) + ['slug' => $slug] + self::PADRAO;
-            }
-        }
+        return array_diff_key(self::doSite(), array_flip(self::desligados()));
+    }
 
-        return $lista;
+    /** @return array<string, array<string, mixed>> os escolhidos no cms/config.php, mesmo desligados no painel */
+    public static function doSite(): array
+    {
+        return self::abrir(Config::painel('modulos') ?? self::instalados());
+    }
+
+    /**
+     * Guarda a escolha do administrador. O conteúdo de um módulo desligado continua no banco.
+     *
+     * @param list<string> $ligados
+     */
+    public static function ligarSo(array $ligados): void
+    {
+        Banco::transacao(static function () use ($ligados): void {
+            $antes = self::desligados();
+            foreach (self::doSite() as $slug => $modulo) {
+                $estava = !in_array($slug, $antes, true);
+                $fica = in_array($slug, $ligados, true);
+                if ($estava === $fica) {
+                    continue;
+                }
+                if ($fica) {
+                    Banco::apagar('cms_modulos_desligados', ['slug' => $slug]);
+                } else {
+                    Banco::inserir('cms_modulos_desligados', ['slug' => $slug]);
+                }
+                Registro::anotar($fica ? 'ligou' : 'desligou', $modulo['tabela'], 0);
+            }
+        });
     }
 
     /** @return array<string, mixed>|null */
@@ -155,7 +178,7 @@ final class Modulos
     /** Nome de uma tabela para o registro: "mod_banner" vira "Banners". */
     public static function nomeDaTabela(string $tabela): string
     {
-        $nomes = array_column(self::lista(), 'nome', 'tabela') + [
+        $nomes = array_column(self::abrir(self::instalados()), 'nome', 'tabela') + [
             'cms_usuarios' => t('titulo.usuarios'),
             'cms_imagens' => t('titulo.imagens'),
         ];
@@ -163,10 +186,10 @@ final class Modulos
         return $nomes[$tabela] ?? $tabela;
     }
 
-    /** Diz se uma imagem aparece em algum item, no ar ou em rascunho. */
+    /** Diz se uma imagem aparece em algum item, no ar ou em rascunho. Vale também para os módulos desligados. */
     public static function usaImagem(int $imagem): bool
     {
-        foreach (self::lista() as $modulo) {
+        foreach (self::abrir(self::instalados()) as $modulo) {
             $itens = [...Banco::buscar($modulo['tabela']), ...Itens::noPainel($modulo['tabela'])];
             foreach ($itens as $item) {
                 foreach ($modulo['campos'] as $nome => $campo) {
@@ -193,6 +216,34 @@ final class Modulos
             'imagens' => array_column(Fotos::abrir($valor), 'id'),
             default => [],
         };
+    }
+
+    /**
+     * @param list<string> $slugs
+     * @return array<string, array<string, mixed>>
+     */
+    private static function abrir(array $slugs): array
+    {
+        $modulos = [];
+        foreach ($slugs as $slug) {
+            $arquivo = Config::raiz('cms/modulos/' . basename($slug) . '/modulo.php');
+            if (is_file($arquivo)) {
+                $modulos[$slug] = (require $arquivo) + ['slug' => $slug] + self::PADRAO;
+            }
+        }
+
+        return $modulos;
+    }
+
+    /** @return list<string> */
+    private static function desligados(): array
+    {
+        try {
+            return array_column(Banco::buscar('cms_modulos_desligados'), 'slug');
+        } catch (\PDOException) {
+            // Depois de atualizar o painel, a tabela só é criada quando alguém o abre. Até lá, o site segue inteiro
+            return [];
+        }
     }
 
     /** @return list<string> */

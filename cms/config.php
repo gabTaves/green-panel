@@ -15,8 +15,9 @@ return [
     'idiomas' => ['pt-br' => 'Português'],
     // 'idiomas' => ['pt-br' => 'Português', 'en' => 'English', 'es' => 'Español'],
 
-    // Módulos ligados, na ordem do menu. Sem esta linha, valem todos os de cms/modulos/
-    // 'modulos' => ['banner'],
+    // Módulos deste site, na ordem do menu. Sem esta linha, valem todos os de cms/modulos/.
+    // Destes, o administrador liga e desliga no painel, em Módulos
+    // 'modulos' => ['banner', 'contato'],
 
     // Página que a prévia de cada módulo abre, a partir da raiz do site. Sem indicar, é a inicial
     'paginas' => [],

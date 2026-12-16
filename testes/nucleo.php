@@ -11,6 +11,7 @@ use Cms\Idiomas;
 use Cms\Itens;
 use Cms\Mapa;
 use Cms\Migracoes;
+use Cms\Modulos;
 use Cms\Previa;
 use Cms\Recuperacao;
 use Cms\Registro;
@@ -95,6 +96,7 @@ function testarBanco(string $site): void
     echo 'Banco e migrações', PHP_EOL;
     $migracoes = [
         'nucleo/001_criar',
+        'nucleo/002_modulos_desligados',
         'agenda/001_criar',
         'banner/001_criar',
         'banner/002_foto_celular',
@@ -104,6 +106,7 @@ function testarBanco(string $site): void
         'mapa/001_criar',
         'popup/001_criar',
     ];
+    confere('antes das tabelas, vale a lista do código', isset(Modulos::lista()['banner']));
     confere('cria as tabelas do núcleo e dos módulos', Migracoes::aplicar() === $migracoes);
     confere('não repete o que já aplicou', Migracoes::aplicar() === []);
     copy(__DIR__ . '/exemplo/002_link.php', "$site/cms/modulos/exemplo/migracoes/002_link.php");

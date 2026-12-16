@@ -23,11 +23,13 @@ use function Cms\t;
     <?php
     $acao = t('acao.' . $registro['acao']);
     $onde = Modulos::nomeDaTabela($registro['tabela']);
+    $numero = (int) $registro['item_id']; // 0 quando a mudança foi no módulo inteiro
+    $oQueFez = $numero ? t('texto.registro', $acao, $onde, $numero) : t('texto.registro_modulo', $acao, $onde);
     ?>
     <tr>
         <td><?= e(Datas::comHora($registro['criado_em'])) ?></td>
         <td><?= e($registro['usuario'] ?: t('texto.sistema')) ?></td>
-        <td><?= e(t('texto.registro', $acao, $onde, (int) $registro['item_id'])) ?></td>
+        <td><?= e($oQueFez) ?></td>
         <td>
         <?php if (Itens::podeDesfazer($registro)): ?>
             <form method="post" action="?p=registro">

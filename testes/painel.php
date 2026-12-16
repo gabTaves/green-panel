@@ -19,6 +19,7 @@ function testarPainel(string $site): void
         testarMapaNoSite($navegador);
         testarPopup($navegador);
         testarImagemEmUso($navegador, $imagem);
+        testarModulos($navegador, $imagem);
         testarTelas($navegador);
         testarSaida($navegador, $site, $senha);
 
@@ -291,10 +292,45 @@ function testarImagemEmUso(Navegador $navegador, string $imagemDoBanner): void
     }
 }
 
+/** O administrador desliga o banner e liga de novo. */
+function testarModulos(Navegador $navegador, string $imagemDoBanner): void
+{
+    $tela = $navegador->abrir('admin', '?p=modulos')['texto'];
+    preg_match_all('/name="ligados\[(\w+)\]" value="1" checked/', $tela, $achados);
+    $todos = array_fill_keys(array_map(static fn (string $slug): string => "ligados[$slug]", $achados[1]), '1');
+    confere('no começo, todos os módulos ligados', isset($todos['ligados[banner]'], $todos['ligados[mapa]']));
+
+    confere('editor não abre a tela de módulos', $navegador->abrir('edu', '?p=modulos')['destino'] === '?p=inicio');
+    $inicio = $navegador->abrir('edu', '?p=inicio')['texto'];
+    confere('nem vê o link dela', !str_contains($inicio, '?p=modulos'));
+    $navegador->enviar('edu', 'salvar-modulos');
+    confere('nem desliga pelo formulário', str_contains($navegador->site(), 'cms-banner'));
+
+    $semBanner = array_diff_key($todos, ['ligados[banner]' => '']);
+    $navegador->enviar('admin', 'salvar-modulos', $semBanner);
+    $site = $navegador->site();
+    confere('desligado, sai do site', !str_contains($site, 'cms-banner'));
+    confere('e os outros continuam', str_contains($site, 'cms-galeria'));
+    $inicio = $navegador->abrir('edu', '?p=inicio')['texto'];
+    confere('sai do menu', !str_contains($inicio, 'm=banner') && str_contains($inicio, 'm=galeria'));
+    confere('a lista não abre pelo endereço', $navegador->abrir('edu', '?p=modulo&m=banner')['codigo'] === 404);
+    $salvar = $navegador->enviar('edu', 'salvar-item', ['m' => 'banner', 'f[imagem]' => $imagemDoBanner]);
+    confere('quem estava editando recebe um aviso', str_contains($salvar['texto'], 'módulo está desligado'));
+    $navegador->abrir('edu', '?p=imagens');
+    $apagar = $navegador->enviar('edu', 'apagar-imagem', ['id' => $imagemDoBanner]);
+    confere('as imagens dele continuam protegidas', str_contains($apagar['texto'], 'está em uso'));
+    $registro = $navegador->abrir('admin', '?p=registro')['texto'];
+    confere('fica no registro', str_contains($registro, '<td>Desligou: Banners</td>'));
+
+    $navegador->abrir('admin', '?p=modulos');
+    $navegador->enviar('admin', 'salvar-modulos', $todos);
+    confere('ligado de novo, volta com o conteúdo', str_contains($navegador->site(), 'cms-banner'));
+}
+
 function testarTelas(Navegador $navegador): void
 {
     $telas = [
-        'inicio', 'imagens', 'conta', 'usuarios', 'usuario', 'usuario&id=2', 'registro',
+        'inicio', 'imagens', 'conta', 'usuarios', 'usuario', 'usuario&id=2', 'modulos', 'registro',
         'modulo&m=banner', 'item&m=banner',
         'modulo&m=galeria', 'item&m=galeria&id=1',
         'modulo&m=agenda', 'item&m=agenda',
