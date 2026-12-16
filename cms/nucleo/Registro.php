@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Cms;
 
-/** Quem alterou o quê e quando, com o conteúdo de antes e de depois. */
+/** Quem alterou o quê e quando, com o conteúdo de antes e de depois. Guarda também quem entrou no painel. */
 final class Registro
 {
     private const NUNCA_GUARDAR = ['senha', 'sessao', 'codigo'];
+
+    private const ACESSOS = ['entrou', 'errou_senha', 'errou_email'];
+    private const DIAS_DOS_ACESSOS = 180; // guardam o IP, que é dado pessoal
+    private const DIAS_DAS_MUDANCAS = 365;
 
     /**
      * @param array<string, mixed>|null $antes
@@ -31,6 +35,70 @@ final class Registro
             'depois' => self::json($depois),
             'criado_em' => agora(),
         ]);
+    }
+
+    /** Chame depois de Sessao::entrar(), que define quem é. */
+    public static function anotarEntrada(): void
+    {
+        self::anotar('entrou', 'cms_usuarios', (int) Sessao::usuario()['id'], null, ['ip' => self::ip()]);
+    }
+
+    /**
+     * O e-mail digitado não é guardado: às vezes a pessoa digita a senha nesse campo.
+     *
+     * @param array<string, mixed>|null $usuario o dono da conta, se ela existe
+     */
+    public static function anotarErroDeLogin(?array $usuario): void
+    {
+        $acao = $usuario ? 'errou_senha' : 'errou_email';
+        $dados = ['ip' => self::ip(), 'conta' => $usuario['nome'] ?? ''];
+        self::anotar($acao, 'cms_usuarios', (int) ($usuario['id'] ?? 0), null, $dados);
+    }
+
+    /**
+     * O que aconteceu, em uma frase.
+     *
+     * @param array<string, mixed> $registro
+     */
+    public static function frase(array $registro): string
+    {
+        $acao = t('acao.' . $registro['acao']);
+        if (self::deAcesso($registro)) {
+            $dados = deJson($registro['depois']) + ['conta' => ''];
+
+            return strtr($acao, ['{conta}' => $dados['conta'], '{ip}' => $dados['ip']]);
+        }
+        $onde = Modulos::nomeDaTabela($registro['tabela']);
+        $numero = (int) $registro['item_id']; // 0 quando a mudança foi no módulo inteiro
+
+        return $numero ? t('texto.registro', $acao, $onde, $numero) : t('texto.registro_modulo', $acao, $onde);
+    }
+
+    /** @param array<string, mixed> $registro */
+    public static function quem(array $registro): string
+    {
+        return $registro['usuario'] ?: t(self::deAcesso($registro) ? 'texto.desconhecido' : 'texto.sistema');
+    }
+
+    /** Apaga o que é antigo. Roda uma vez por dia, depois da cópia do banco. */
+    public static function limpar(): void
+    {
+        $dia = 86400;
+        Banco::apagar('cms_registro', ['criado_em <' => agora(-self::DIAS_DAS_MUDANCAS * $dia)]);
+        foreach (self::ACESSOS as $acao) {
+            Banco::apagar('cms_registro', ['acao' => $acao, 'criado_em <' => agora(-self::DIAS_DOS_ACESSOS * $dia)]);
+        }
+    }
+
+    /** @param array<string, mixed> $registro */
+    private static function deAcesso(array $registro): bool
+    {
+        return in_array($registro['acao'], self::ACESSOS, true);
+    }
+
+    private static function ip(): string
+    {
+        return (string) ($_SERVER['REMOTE_ADDR'] ?? '');
     }
 
     /** @param array<string, mixed>|null $dados */

@@ -12,6 +12,11 @@ final class Usuarios
     private const SENHA_MAXIMA = 72; // o bcrypt ignora o que passa disso
     private const LETRAS_DIFERENTES = 4; // recusa senhas como "aaaaaaaaaa"
 
+    // Limites de login em 15 minutos, além dos 5 erros por conta em cada IP
+    private const LOGINS_POR_IP = 20;
+    private const ERROS_ATE_DEMORAR = 20;
+    private const DEMORA = 2; // segundos
+
     public static function criar(string $nome, string $email, string $senha, string $papel): int
     {
         $nome = trim($nome);
@@ -62,17 +67,17 @@ final class Usuarios
     public static function entrar(string $email, string $senha): array
     {
         $email = mb_strtolower(trim($email));
-        $chaves = ['login-ip:' . Tentativas::ip(), "login:$email"];
-        if (!Tentativas::permitir($chaves)) {
+        if (!self::podeTentar($email)) {
             throw new Aviso(t('erro.tentativas'));
         }
         $usuario = Banco::um('cms_usuarios', ['email' => $email]);
         // Sem usuário, gera um hash: a demora é parecida e não revela quem existe
         $certa = $usuario ? password_verify($senha, $usuario['senha']) : self::hash($senha) === '';
         if (!$usuario || !$certa || !$usuario['ativo']) {
+            Registro::anotarErroDeLogin($usuario);
             throw new Aviso(t('erro.login'));
         }
-        Tentativas::limpar($chaves);
+        Tentativas::limpar(self::chavesDaConta($email));
         $mudanca = ['entrou_em' => agora()];
         if (password_needs_rehash($usuario['senha'], PASSWORD_DEFAULT)) {
             $mudanca['senha'] = self::hash($senha);
@@ -93,7 +98,7 @@ final class Usuarios
                 [self::hash($nova), $id]
             );
             Banco::apagar('cms_recuperacoes', ['usuario_id' => $id]);
-            Tentativas::limpar(['login:' . $usuario['email']]);
+            Tentativas::limpar(self::chavesDaConta($usuario['email']));
             Registro::anotar('trocou_senha', 'cms_usuarios', $id);
         });
     }
@@ -109,6 +114,33 @@ final class Usuarios
         }
 
         return $certa;
+    }
+
+    /**
+     * Bloquear a conta inteira deixaria qualquer pessoa travar o administrador, só com o e-mail dele.
+     * Por isso o bloqueio vale para um IP. Se os erros vêm de muitos, a conta só fica mais lenta.
+     */
+    private static function podeTentar(string $email): bool
+    {
+        // Entrar não zera esta conta. Se zerasse, um editor poderia entrar com a dele e seguir testando a de outro
+        if (!Tentativas::permitir(['login-ip:' . Tentativas::ip()], self::LOGINS_POR_IP)) {
+            return false;
+        }
+        [$nesteIp, $emTodos] = self::chavesDaConta($email);
+        if (!Tentativas::permitir([$nesteIp])) {
+            return false;
+        }
+        if (!Tentativas::permitir([$emTodos], self::ERROS_ATE_DEMORAR)) {
+            sleep(self::DEMORA);
+        }
+
+        return true;
+    }
+
+    /** @return array{string, string} a conta neste IP e em todos */
+    private static function chavesDaConta(string $email): array
+    {
+        return ['login:' . Tentativas::ip() . ":$email", "login:$email"];
     }
 
     private static function hash(string $senha): string

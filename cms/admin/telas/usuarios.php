@@ -12,11 +12,11 @@ use function Cms\t;
 <div class="rolar">
 <table>
     <tr>
-        <th><?= e(t('campo.nome')) ?></th>
-        <th><?= e(t('campo.email')) ?></th>
-        <th><?= e(t('campo.papel')) ?></th>
-        <th><?= e(t('campo.ultimo_acesso')) ?></th>
-        <th></th>
+        <th scope="col"><?= e(t('campo.nome')) ?></th>
+        <th scope="col"><?= e(t('campo.email')) ?></th>
+        <th scope="col"><?= e(t('campo.papel')) ?></th>
+        <th scope="col"><?= e(t('campo.ultimo_acesso')) ?></th>
+        <th scope="col"><?= e(t('campo.opcoes')) ?></th>
     </tr>
 <?php foreach ($usuarios as $usuario): ?>
     <?php

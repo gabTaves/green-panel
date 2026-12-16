@@ -59,8 +59,11 @@ final class Painel
             Config::iniciar($raiz);
             Pastas::preparar();
             Banco::conectar();
-            Copias::diaria(); // antes das migrações, que mudam as tabelas
+            $copiou = Copias::diaria(); // antes das migrações, que mudam as tabelas
             Migracoes::aplicar();
+            if ($copiou) {
+                Registro::limpar();
+            }
             Sessao::iniciar();
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 self::executar();

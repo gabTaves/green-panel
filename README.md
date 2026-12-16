@@ -88,6 +88,7 @@ O [guia de código](docs/guia-de-codigo.md) mostra como os arquivos são escrito
 - Coluna `traduzivel` guarda um valor por idioma. Use `Idiomas::juntar()` para gravar e `Idiomas::texto()` para mostrar.
 - Uma migração publicada não muda mais: crie a próxima.
 - No site, preencha `CMS_URL` no `mail/.env`, senão a recuperação de senha não envia o link.
+- O Registro guarda as mudanças por 1 ano e os acessos por 180 dias. Para mudar, veja o começo de `cms/nucleo/Registro.php`.
 - As pastas privadas são protegidas por `.htaccess`. Numa hospedagem sem suporte a ele (Nginx puro), bloqueie `dados/`, `mail/` e `vendor/` na configuração do servidor.
 
 ## Testes
@@ -95,6 +96,8 @@ O [guia de código](docs/guia-de-codigo.md) mostra como os arquivos são escrito
 `npm run lint` verifica a escrita do PHP, do JavaScript e do CSS, com as mesmas regras do esqueleto de site, e `npm run format` corrige o que der.
 
 `composer test` roda tudo no SQLite e repete no MySQL, se houver um no computador. Usa uma pasta e um banco temporários, apagados no fim.
+
+O JavaScript do painel é testado no esqueleto de site, com `npm run testar:painel`, que usa um navegador de verdade.
 
 Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos de `testes/` sumirem, confira a quarentena.
 

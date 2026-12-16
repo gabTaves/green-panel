@@ -2,6 +2,13 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.10.0 - 2026-12-16
+
+- O Registro mostra quem entrou e quem não conseguiu, com o IP. O e-mail digitado errado não é guardado.
+- Ninguém trava a conta de outra pessoa só com o e-mail dela: 5 erros bloqueiam a conta naquele IP, e 20 tentativas, o IP. Com muitos erros vindos de lugares diferentes, a conta só fica mais lenta.
+- O Registro guarda as mudanças por 1 ano e os acessos por 180 dias. Uma mudança apagada do Registro não pode mais ser desfeita.
+- A tela Registro abre mais rápido, e as tabelas têm título em todas as colunas.
+
 ## 0.9.3 - 2026-12-16
 
 - Testado no PHP 8.0, 8.3 e 8.5, sem avisos. No 8.5, duas opções do MySQL e o `curl_close` estavam obsoletos.

@@ -10,6 +10,9 @@ final class Modulos
     /** @var list<string>|null os módulos desligados, depois da primeira consulta deste pedido */
     private static ?array $desligados = null;
 
+    /** @var array<string, string>|null tabela => nome: o registro pergunta uma vez por linha */
+    private static ?array $nomes = null;
+
     /** O que um modulo.php pode dizer, além de nome, singular, tabela, titulo e campos, que são obrigatórios. */
     private const PADRAO = [
         // desenho do menu, de cms/admin/telas/_icones.php
@@ -182,13 +185,13 @@ final class Modulos
     /** Nome de uma tabela para o registro: "mod_banner" vira "Banners". */
     public static function nomeDaTabela(string $tabela): string
     {
-        $nomes = array_column(self::abrir(self::instalados()), 'nome', 'tabela') + [
+        self::$nomes ??= array_column(self::abrir(self::instalados()), 'nome', 'tabela') + [
             'cms_usuarios' => t('titulo.usuarios'),
             'cms_imagens' => t('titulo.imagens'),
             'cms_copias' => t('titulo.copias'),
         ];
 
-        return $nomes[$tabela] ?? $tabela;
+        return self::$nomes[$tabela] ?? $tabela;
     }
 
     /** Diz se uma imagem aparece em algum item, no ar ou em rascunho. Vale também para os módulos desligados. */

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Quem mudou o quê, do mais novo para o mais antigo.
+ * Quem mudou o quê e quem entrou, do mais novo para o mais antigo.
  *
  * @var list<array<string, mixed>> $linhas de cms_registro
  * @var int $pagina
@@ -10,7 +10,7 @@
 
 use Cms\Datas;
 use Cms\Itens;
-use Cms\Modulos;
+use Cms\Registro;
 
 use function Cms\camposEscondidos;
 use function Cms\e;
@@ -21,22 +21,16 @@ use function Cms\t;
 <div class="rolar">
 <table>
     <tr>
-        <th><?= e(t('campo.quando')) ?></th>
-        <th><?= e(t('campo.quem')) ?></th>
-        <th><?= e(t('campo.acao')) ?></th>
-        <th></th>
+        <th scope="col"><?= e(t('campo.quando')) ?></th>
+        <th scope="col"><?= e(t('campo.quem')) ?></th>
+        <th scope="col"><?= e(t('campo.acao')) ?></th>
+        <th scope="col"><?= e(t('campo.opcoes')) ?></th>
     </tr>
 <?php foreach ($linhas as $registro): ?>
-    <?php
-    $acao = t('acao.' . $registro['acao']);
-    $onde = Modulos::nomeDaTabela($registro['tabela']);
-    $numero = (int) $registro['item_id']; // 0 quando a mudança foi no módulo inteiro
-    $oQueFez = $numero ? t('texto.registro', $acao, $onde, $numero) : t('texto.registro_modulo', $acao, $onde);
-    ?>
     <tr>
         <td><?= e(Datas::comHora($registro['criado_em'])) ?></td>
-        <td><?= e($registro['usuario'] ?: t('texto.sistema')) ?></td>
-        <td><?= e($oQueFez) ?></td>
+        <td><?= e(Registro::quem($registro)) ?></td>
+        <td><?= e(Registro::frase($registro)) ?></td>
         <td>
         <?php if (Itens::podeDesfazer($registro)): ?>
             <form method="post" action="?p=registro">

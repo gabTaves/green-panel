@@ -8,6 +8,7 @@ use Cms\Aviso;
 use Cms\Banco;
 use Cms\Config;
 use Cms\Recuperacao;
+use Cms\Registro;
 use Cms\Resposta;
 use Cms\Sessao;
 use Cms\Tentativas;
@@ -23,6 +24,7 @@ final class Acesso
     public static function entrar(): void
     {
         Sessao::entrar(Usuarios::entrar(post('email'), postSenha('senha')));
+        Registro::anotarEntrada();
         Resposta::ir('inicio');
     }
 
@@ -53,6 +55,7 @@ final class Acesso
         });
         unlink($arquivo);
         Sessao::entrar(Banco::um('cms_usuarios', []));
+        Registro::anotarEntrada();
         Resposta::ir('inicio');
     }
 

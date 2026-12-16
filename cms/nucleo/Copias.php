@@ -19,18 +19,22 @@ final class Copias
     private const PASTA = 'dados/copias';
     private const GUARDAR = 7;
 
-    /** Sem espaço ou permissão, anota o problema e deixa o painel funcionar. */
-    public static function diaria(): void
+    /** Devolve true quando fez a cópia. Sem espaço ou permissão, anota o problema e deixa o painel funcionar. */
+    public static function diaria(): bool
     {
         $hoje = date('Y-m-d') . '.' . self::extensao();
         if (is_file(self::caminho($hoje)) || !Banco::tabelas()) {
-            return;
+            return false;
         }
         try {
             self::copiarBanco(self::caminho($hoje));
             self::apagarAntigas();
+
+            return true;
         } catch (\Throwable $erro) {
             error_log('cms, cópia do dia: ' . $erro->getMessage());
+
+            return false;
         }
     }
 

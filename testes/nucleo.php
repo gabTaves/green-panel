@@ -14,7 +14,7 @@ use Cms\Migracoes;
 use Cms\Modulos;
 use Cms\Previa;
 use Cms\Recuperacao;
-use Cms\Tentativas;
+use Cms\Registro;
 use Cms\Usuarios;
 
 function testarNucleo(string $site): void
@@ -260,15 +260,53 @@ function testarUsuarios(): string
     }
     $_SERVER['REMOTE_ADDR'] = '203.0.113.99';
     $comSenhaCerta = static fn () => $entra('admin@exemplo.com');
-    recusa('5 erros bloqueiam o usuário, até de outro IP e com a senha certa', $comSenhaCerta);
+    confere('erros em outros lugares não travam a conta', $comSenhaCerta() === $admin);
     for ($i = 1; $i <= 5; $i++) {
+        errarSenha('admin@exemplo.com');
+    }
+    recusa('5 erros no mesmo IP travam a conta nele, até com a senha certa', $comSenhaCerta);
+    $_SERVER['REMOTE_ADDR'] = '203.0.113.98';
+    confere('mas não em outro', $comSenhaCerta() === $admin);
+
+    $_SERVER['REMOTE_ADDR'] = '203.0.113.97';
+    for ($i = 1; $i <= 19; $i++) {
         errarSenha("ninguem$i@exemplo.com");
     }
-    confere('5 erros bloqueiam o IP', !Tentativas::permitir(['login-ip:203.0.113.99']));
+    confere('entrar não zera a conta do IP', $comSenhaCerta() === $admin);
+    recusa('20 tentativas travam o IP em todas as contas', $comSenhaCerta);
+
+    Banco::executar('DELETE FROM cms_tentativas');
+    for ($i = 1; $i <= 20; $i++) {
+        $_SERVER['REMOTE_ADDR'] = "198.51.100.$i";
+        errarSenha('admin@exemplo.com');
+    }
+    $inicio = microtime(true);
+    confere('com 20 erros de vários lugares, a conta ainda entra', $comSenhaCerta() === $admin);
+    confere('mas demora', microtime(true) - $inicio >= 2);
+    $_SERVER['REMOTE_ADDR'] = '203.0.113.97';
     Banco::executar('UPDATE cms_tentativas SET ate = ?', ['2020-01-01 00:00:00']);
     confere('passado o tempo, libera', $entra('admin@exemplo.com') === $admin);
+    testarRegistroDeAcessos();
 
     return $senha;
+}
+
+function testarRegistroDeAcessos(): void
+{
+    $doErro = Registro::frase(Banco::um('cms_registro', ['acao' => 'errou_senha']));
+    confere('anota o erro de login com a conta e o IP', str_contains($doErro, 'Admin, do IP 203.0.113.11'));
+    $semConta = Banco::um('cms_registro', ['acao' => 'errou_email']);
+    confere('sem guardar o e-mail digitado', !str_contains($semConta['depois'], 'ninguem'));
+
+    $total = Banco::contar('cms_registro');
+    $velho = ['tabela' => 'cms_usuarios', 'item_id' => 1, 'usuario' => ''];
+    Banco::inserir('cms_registro', ['acao' => 'entrou', 'criado_em' => Cms\agora(-181 * 86400)] + $velho);
+    Banco::inserir('cms_registro', ['acao' => 'alterou', 'criado_em' => Cms\agora(-366 * 86400)] + $velho);
+    $recente = Banco::inserir('cms_registro', ['acao' => 'alterou', 'criado_em' => Cms\agora(-181 * 86400)] + $velho);
+    Registro::limpar();
+    $ficou = Banco::um('cms_registro', ['id' => $recente]) !== null;
+    confere('a limpeza tira só o que venceu', $ficou && Banco::contar('cms_registro') === $total + 1);
+    Banco::apagar('cms_registro', ['id' => $recente]);
 }
 
 function errarSenha(string $email): void

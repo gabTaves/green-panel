@@ -348,6 +348,8 @@ function testarModulos(Navegador $navegador, string $imagemDoBanner): void
     confere('as imagens dele continuam protegidas', str_contains($apagar['texto'], 'está em uso'));
     $registro = $navegador->abrir('admin', '?p=registro')['texto'];
     confere('fica no registro', str_contains($registro, '<td>Desligou: Banners</td>'));
+    confere('que mostra quem entrou', str_contains($registro, '<td>Entrou no painel, do IP 127.0.0.1</td>'));
+    confere('e quem errou a senha', str_contains($registro, 'Não conseguiu entrar na conta de Edu, do IP 127.0.0.1'));
 
     $navegador->abrir('admin', '?p=modulos');
     $navegador->enviar('admin', 'salvar-modulos', $todos);
