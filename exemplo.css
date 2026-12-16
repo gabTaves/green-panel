@@ -21,3 +21,9 @@ h1, h2 { line-height: 1.15; }
 .cms-contato { padding-top: 24px; }
 .cms-contato p, .cms-contato address { margin: 0 0 10px; font-style: normal; }
 .cms-redes { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0; list-style: none; }
+.cms-agenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 28px; padding: 0; list-style: none; }
+.cms-agenda img { display: block; width: 100%; height: auto; }
+.cms-agenda p, .cms-agenda h3 { margin: 8px 0; }
+.cms-popup { position: fixed; inset: 0; z-index: 9; width: min(500px, 90vw); height: fit-content; max-height: 90vh; margin: auto; padding: 20px; overflow: auto; color: inherit; background: #fff; border: 0; box-shadow: 0 0 0 100vmax #0009; }
+.cms-popup img { display: block; width: 100%; height: auto; }
+.cms-popup button { float: right; width: 44px; height: 44px; font-size: 24px; background: none; border: 0; cursor: pointer; }

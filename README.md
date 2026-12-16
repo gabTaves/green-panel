@@ -33,7 +33,7 @@ Para atualizar, copie de novo a pasta `cms/`, menos o `config.php`. As tabelas s
 
 Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
 
-- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui. Tipos de campo: `texto`, `texto_longo`, `url`, `email`, `telefone`, `rede` (perfil de rede social, com a opção `base`), `imagem`, `imagens` (várias fotos, com legenda e ordem), `data` e `sim_nao`. Opções: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`. Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato.
+- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui. Tipos de campo: `texto`, `texto_longo`, `url`, `email`, `telefone`, `rede` (perfil de rede social, com a opção `base`), `imagem`, `imagens` (várias fotos, com legenda e ordem), `data`, `hora`, `escolha` (lista de `opcoes`) e `sim_nao`. Opções: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`. Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções do módulo, como a ordem por data da Agenda e a janela do Pop-up, estão no começo de `cms/nucleo/Modulos.php`.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`.
 - `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página.
 

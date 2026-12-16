@@ -105,10 +105,35 @@ function testarPainel(string $site): void
         $pedir('edu', '', ['id' => '1', 'versao' => $versaoDe('?p=item&m=galeria&id=1'), 'f[fotos][0][tirar]' => '1', 'arquivo_fotos[0]' => new CURLFile("$site/logo.png")] + $duas + $album);
         confere('sem JavaScript, tira uma e envia outra', substr_count($pagina(), 'Ampliar a foto') === 2 && !str_contains($pagina(), 'Segunda'));
         confere('a capa aparece na lista', (bool) preg_match('/class="foto"><img src="[^"]+"/', $pedir('edu', '?p=modulo&m=galeria')['texto']));
+        // Agenda: em ordem de data, e o que passou sai sozinho
+        $evento = ['acao' => 'publicar-item', 'm' => 'agenda', 'token' => $banner['token'], 'f[ativo]' => '1'];
+        $dia = static fn (int $dias): string => date('Y-m-d', strtotime("$dias days"));
+        confere('evento sem data é recusado', str_contains($pedir('edu', '', ['f[titulo][pt-br]' => 'X'] + $evento)['texto'], 'Preencha o campo'));
+        confere('fim antes do começo é recusado', str_contains($pedir('edu', '', ['f[titulo][pt-br]' => 'X', 'f[data]' => $dia(5), 'f[data_fim]' => $dia(4)] + $evento)['texto'], 'A data final'));
+        foreach (['Depois' => [20, null], 'Ontem' => [-1, null], 'Antes' => [3, null], 'Acontecendo' => [-2, 1]] as $nome => [$de, $ate]) {
+            $pedir('edu', '', ['f[titulo][pt-br]' => "Evento $nome", 'f[data]' => $dia($de), 'f[data_fim]' => $ate === null ? '' : $dia($ate), 'f[hora]' => '20:30'] + $evento);
+        }
+        preg_match_all('/Evento (\w+)/', $pagina(), $nomes);
+        confere('no site, por data e sem o que passou', $nomes[1] === ['Acontecendo', 'Antes', 'Depois'] && str_contains($pagina(), '20h30'));
+        preg_match_all('/Evento (\w+)/', $lista = $pedir('edu', '?p=modulo&m=agenda')['texto'], $nomes);
+        confere('no painel, o que passou fica no fim', $nomes[1] === ['Acontecendo', 'Antes', 'Depois', 'Ontem'] && str_contains($lista, 'Já passou') && !str_contains($lista, 'name="subir"'));
+
+        // Mapa e pop-up
+        $pedir('edu', '', ['acao' => 'publicar-item', 'm' => 'mapa', 'token' => $banner['token'], 'f[busca]' => 'Praça & Centro']);
+        confere('mapa', str_contains($pagina(), 'query=Pra%C3%A7a%20%26%20Centro"'));
+        $popup = ['acao' => 'publicar-item', 'm' => 'popup', 'token' => $banner['token'], 'f[ativo]' => '1', 'f[dias]' => '999'];
+        confere('pop-up vazio é recusado', str_contains($pedir('edu', '', $popup)['texto'], 'Preencha pelo menos um'));
+        $pedir('edu', '', ['f[titulo][pt-br]' => 'Recado um'] + $popup);
+        $pedir('edu', '', ['f[titulo][pt-br]' => 'Recado dois'] + $popup);
+        confere('pop-up: só o primeiro', str_contains($pagina(), 'Recado um') && !str_contains($pagina(), 'Recado dois'));
+        confere('opção inválida vira a padrão', (bool) preg_match('/value="7" selected/', $pedir('edu', '?p=item&m=popup&id=1')['texto']));
+        preg_match('/previa=([\w-]+)"/', $pedir('edu', '?p=item&m=banner&id=1')['texto'], $previa);
+        confere('na prévia de outro módulo, o pop-up não cobre a página', !str_contains($html = $pagina('?previa=' . ($previa[1] ?? '')), 'Recado') && str_contains($html, 'data-cms="popup"'));
+
         $r = $pedir('edu', '?p=imagens');
         confere('foto de álbum não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => preg_match('/name="f\[fotos\]\[1\]\[id\]" value="(\d+)"/', $pedir('edu', '?p=item&m=galeria&id=1')['texto'], $m) ? $m[1] : ''])['texto'], 'está em uso'));
         confere('imagem em uso não é apagada', str_contains($pedir('edu', '', ['acao' => 'apagar-imagem', 'token' => $r['token'], 'id' => $banner['f[imagem]']])['texto'], 'está em uso'));
-        foreach (['modulo&m=banner', 'item&m=banner', 'modulo&m=galeria', 'item&m=galeria&id=1', 'item&m=contato&id=1', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {
+        foreach (['modulo&m=banner', 'item&m=banner', 'modulo&m=galeria', 'item&m=galeria&id=1', 'item&m=contato&id=1', 'modulo&m=agenda', 'item&m=agenda', 'item&m=mapa&id=1', 'modulo&m=popup', 'item&m=popup', 'inicio', 'usuarios', 'usuario', 'usuario&id=2', 'registro', 'conta', 'imagens'] as $tela) {
             $r = $pedir('admin', "?p=$tela");
             confere("abre a tela $tela", $r['codigo'] === 200 && str_contains($r['texto'], '</html>'));
         }

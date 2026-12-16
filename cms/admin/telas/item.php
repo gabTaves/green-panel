@@ -15,7 +15,7 @@ $idiomas = Idiomas::lista();
 $traduz = count($idiomas) > 1 && array_filter($modulo['campos'], static fn (array $campo): bool => !empty($campo['traduzir']));
 $volta = $modulo['unico'] ? '?p=inicio' : '?p=modulo&m=' . rawurlencode($modulo['slug']);
 $endereco = '?p=item&m=' . rawurlencode($modulo['slug']) . ($item['id'] ? '&id=' . (int) $item['id'] : '');
-[$tipo, $situacao] = Modulos::situacao($item);
+[$tipo, $situacao] = Modulos::situacao($item, $modulo);
 
 // Um campo de texto, para um idioma ou para todos
 $entrada = static function (string $nome, array $campo, string $valor, string $idioma = '') use ($idiomas): string {
@@ -24,19 +24,19 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
         . ($idioma ? ' lang="' . e($idioma) . '"' : '')
         . (!empty($campo['ajuda']) ? ' aria-describedby="ajuda-' . e($nome) . '"' : '')
         . (!empty($campo['obrigatorio']) && (!$idioma || $idioma === Idiomas::padrao()) ? ' required' : '')
-        . ($campo['tipo'] === 'data' ? '' : ' maxlength="' . (int) ($campo['max'] ?? ($campo['tipo'] === 'texto_longo' ? 5000 : 190)) . '"');
+        . (in_array($campo['tipo'], ['data', 'hora'], true) ? '' : ' maxlength="' . (int) ($campo['max'] ?? ($campo['tipo'] === 'texto_longo' ? 5000 : 190)) . '"');
     $rotulo = e($campo['rotulo']) . ($idioma && count($idiomas) > 1 ? ' <small>' . e($idiomas[$idioma]) . '</small>' : '');
 
     return '<label for="' . e($id) . "\">$rotulo</label>" . ($campo['tipo'] === 'texto_longo'
         ? "<textarea $atributos rows=\"3\">" . e($valor) . '</textarea>'
-        : '<input ' . $atributos . ' type="' . (['data' => 'date', 'email' => 'email', 'telefone' => 'tel'][$campo['tipo']] ?? 'text') . '"' . (in_array($campo['tipo'], ['url', 'rede'], true) ? ' autocapitalize="none" spellcheck="false"' : '') . ' value="' . e($valor) . '">');
+        : '<input ' . $atributos . ' type="' . (['data' => 'date', 'hora' => 'time', 'email' => 'email', 'telefone' => 'tel'][$campo['tipo']] ?? 'text') . '"' . (in_array($campo['tipo'], ['url', 'rede'], true) ? ' autocapitalize="none" spellcheck="false"' : '') . ' value="' . e($valor) . '">');
 };
 ?>
 <p class="trilha"><a href="<?= e($volta) ?>">← <?= e($modulo['unico'] ? t('titulo.inicio') : $modulo['nome']) ?></a> <span class="selo <?= e($tipo) ?>"><?= e($situacao) ?></span></p>
 <?php if ($conflito) { ?>
 <p><a href="<?= e($endereco) ?>"><?= e(t('link.versao_atual')) ?></a></p>
 <?php } ?>
-<div class="editor" data-editor data-modulo="<?= e($modulo['slug']) ?>" data-previa="<?= e($previa) ?>">
+<div class="editor" data-editor data-modulo="<?= e($modulo['slug']) ?>"<?= $modulo['janela'] ? ' data-janela' : '' ?> data-previa="<?= e($previa) ?>">
 <form method="post" action="<?= e($endereco) ?>" enctype="multipart/form-data" class="campos">
     <input type="hidden" name="token" value="<?= e(Sessao::token()) ?>">
     <input type="hidden" name="m" value="<?= e($modulo['slug']) ?>">
@@ -85,6 +85,13 @@ $entrada = static function (string $nome, array $campo, string $valor, string $i
         <p class="ajuda"><?= e(trim(($campo['ajuda'] ?? '') . ' ' . t('campo.imagem', Imagens::MAXIMO_MB))) ?></p>
     <?php } elseif ($campo['tipo'] === 'sim_nao') { ?>
         <label class="marcar"><input type="checkbox" name="f[<?= e($nome) ?>]" value="1"<?= $valor ? ' checked' : '' ?>><?= e($campo['rotulo']) ?></label>
+    <?php } elseif ($campo['tipo'] === 'escolha') { ?>
+        <label for="f-<?= e($nome) ?>"><?= e($campo['rotulo']) ?></label>
+        <select id="f-<?= e($nome) ?>" name="f[<?= e($nome) ?>]"<?= !empty($campo['ajuda']) ? ' aria-describedby="ajuda-' . e($nome) . '"' : '' ?>>
+        <?php foreach ($campo['opcoes'] as $opcao => $texto) { ?>
+            <option value="<?= e($opcao) ?>"<?= (string) $valor === (string) $opcao ? ' selected' : '' ?>><?= e($texto) ?></option>
+        <?php } ?>
+        </select>
     <?php } elseif (!empty($campo['traduzir'])) { ?>
         <?php foreach (array_intersect_key(Idiomas::abrir($valor), $idiomas) as $codigo => $texto) { ?>
         <div data-em="<?= e($codigo) ?>"><?= $entrada($nome, $campo, $texto, $codigo) ?></div>

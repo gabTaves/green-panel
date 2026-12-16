@@ -80,9 +80,11 @@ return [
     'email.assunto' => 'Nova senha do painel',
     'email.texto' => "Olá, %s.\n\nPara criar uma nova senha, abra este endereço em até 1 hora:\n\n%s\n\nSe você não pediu, ignore esta mensagem: sua senha continua a mesma.",
 
+    'erro.algum' => 'Preencha pelo menos um destes campos: %s.',
     'erro.arquivo_hospedagem' => 'O arquivo é maior do que a hospedagem aceita (%s).',
     'erro.codigo' => 'O código não confere.',
     'erro.conflito' => 'Outra pessoa alterou este item enquanto você editava. Confira a versão atual antes de salvar de novo.',
+    'erro.datas' => 'A data final precisa ser depois da data de começo.',
     'erro.email' => 'Informe um e-mail válido.',
     'erro.email_repetido' => 'Já existe um usuário com este e-mail.',
     'erro.envio' => 'O envio falhou. Tente de novo.',
@@ -142,6 +144,7 @@ return [
     'situacao.encerrado' => 'Saiu em %s',
     'situacao.no_ar' => 'No ar',
     'situacao.oculto' => 'Oculto',
+    'situacao.passou' => 'Já passou',
     'situacao.rascunho' => 'Rascunho',
 
     'texto.enviando' => 'Enviando…',

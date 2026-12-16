@@ -12,6 +12,10 @@ namespace Cms;
  *   unico   true quando há um só, como os dados de contato: sem lista, abre direto o formulário (opcional)
  *   foto    campo de imagem, ou de várias, que aparece grande nas listas (opcional)
  *   previa  'item' mostra na prévia só o item em edição (opcional)
+ *   janela  true para o que abre por cima da página: na prévia, só aparece enquanto é editado (opcional)
+ *   datas   [campo do começo, campo do fim]: ordena por data e tira do site o que já passou (opcional)
+ *   algum   campos dos quais pelo menos um precisa estar preenchido (opcional)
+ *   dica    frase acima da lista (opcional)
  *   campos  veja Campos
  */
 final class Modulos
@@ -24,7 +28,7 @@ final class Modulos
         foreach ($ligados as $slug) {
             $arquivo = Config::raiz('cms/modulos/' . basename($slug) . '/modulo.php');
             if (is_file($arquivo)) {
-                $lista[$slug] = (require $arquivo) + ['slug' => $slug, 'icone' => 'texto', 'foto' => '', 'unico' => false, 'previa' => ''];
+                $lista[$slug] = (require $arquivo) + ['slug' => $slug, 'icone' => 'texto', 'foto' => '', 'unico' => false, 'previa' => '', 'janela' => false, 'datas' => [], 'algum' => [], 'dica' => ''];
             }
         }
 
@@ -41,9 +45,10 @@ final class Modulos
      * Como o item está agora: código para o visual e texto para a pessoa.
      *
      * @param array<string, mixed> $item como vem de Itens::noPainel()
+     * @param array<string, mixed> $modulo
      * @return array{string, string}
      */
-    public static function situacao(array $item): array
+    public static function situacao(array $item, array $modulo): array
     {
         $hoje = date('Y-m-d');
         $dia = static fn (string $data): string => date(t('formato.data'), (int) strtotime($data));
@@ -53,10 +58,40 @@ final class Modulos
             !$item['publicado'] => ['pendente', t('situacao.rascunho')],
             $item['pendente'] => ['pendente', t('situacao.alterado')],
             isset($item['ativo']) && !$item['ativo'] => ['fora', t('situacao.oculto')],
+            self::passou($modulo, $item) => ['fora', t('situacao.passou')],
             !empty($item['de']) && $item['de'] > $hoje => ['agendado', t('situacao.agendado', $dia($item['de']))],
             !empty($item['ate']) && $item['ate'] < $hoje => ['fora', t('situacao.encerrado', $dia($item['ate']))],
             default => ['no-ar', t('situacao.no_ar')],
         };
+    }
+
+    /**
+     * Os itens como aparecem no painel. Com datas, primeiro o que vem aí e no fim o que já passou.
+     *
+     * @param array<string, mixed> $modulo
+     * @return list<array<string, mixed>>
+     */
+    public static function itens(array $modulo): array
+    {
+        $itens = Itens::noPainel($modulo['tabela'], $modulo['datas'][0] ?? 'ordem');
+        $passados = array_filter($itens, static fn (array $item): bool => self::passou($modulo, $item));
+
+        return [...array_diff_key($itens, $passados), ...array_reverse($passados)];
+    }
+
+    /**
+     * @param array<string, mixed> $modulo
+     * @param array<string, mixed> $item
+     */
+    public static function passou(array $modulo, array $item): bool
+    {
+        if (!$modulo['datas']) {
+            return false;
+        }
+        [$inicio, $fim] = $modulo['datas'];
+        $ultimo = ($item[$fim] ?? '') ?: ($item[$inicio] ?? '');
+
+        return $ultimo !== '' && $ultimo < date('Y-m-d');
     }
 
     /**

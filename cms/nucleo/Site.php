@@ -63,14 +63,17 @@ final class Site
      */
     private static function itens(array $modulo): array
     {
-        $itens = Itens::noSite($modulo['tabela'], 'ordem');
         $editando = Previa::ativa() && post('m') === $modulo['slug'] ? (int) post('id') : null;
+        if ($modulo['janela'] && Previa::ativa() && $editando === null) {
+            return []; // cobriria o que a pessoa está editando
+        }
+        $itens = Itens::noSite($modulo['tabela'], $modulo['datas'][0] ?? 'ordem');
         if ($editando !== null) {
             $itens = self::comEdicao($modulo, $itens, $editando);
         }
         $hoje = date('Y-m-d');
         $visiveis = array_filter($itens, static fn (array $item): bool => ($editando !== null && (int) $item['id'] === $editando)
-            || (($item['ativo'] ?? 1) && (empty($item['de']) || $item['de'] <= $hoje) && (empty($item['ate']) || $item['ate'] >= $hoje)));
+            || (($item['ativo'] ?? 1) && !Modulos::passou($modulo, $item) && (empty($item['de']) || $item['de'] <= $hoje) && (empty($item['ate']) || $item['ate'] >= $hoje)));
 
         return array_map(static function (array $item) use ($modulo): array {
             foreach ($modulo['campos'] as $nome => $campo) {

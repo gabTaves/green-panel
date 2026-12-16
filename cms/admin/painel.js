@@ -75,8 +75,10 @@ function iniciarEditor(raiz) {
             }, true);
         }
         // Rola só a prévia: scrollIntoView rolaria também o painel
-        const { top } = pagina.querySelector(bloco).getBoundingClientRect();
-        iframe.contentWindow.scrollBy(0, top - 80);
+        const alvo = pagina.querySelector(bloco);
+        if (!('janela' in raiz.dataset)) {
+            iframe.contentWindow.scrollBy(0, alvo.getBoundingClientRect().top - 80);
+        }
         atualizar();
     }
 

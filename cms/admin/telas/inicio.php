@@ -1,6 +1,5 @@
 <?php
 
-use Cms\Itens;
 use Cms\Modulos;
 
 use function Cms\e;
@@ -12,7 +11,7 @@ $icones = require __DIR__ . '/_icones.php';
 <p class="dica"><?= e(t('texto.inicio')) ?></p>
 <ul class="cartoes">
 <?php foreach ($modulos as $slug => $modulo) {
-    $itens = Itens::noPainel($modulo['tabela'], 'ordem');
+    $itens = Modulos::itens($modulo);
     $noAr = count(array_filter($itens, static fn (array $item): bool => (bool) $item['publicado']));
     $pendentes = count(array_filter($itens, static fn (array $item): bool => $item['pendente']));
     $foto = $modulo['foto'] && $itens ? Modulos::fotoDoItem($modulo, $itens[0]) : null; ?>

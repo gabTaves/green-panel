@@ -6,6 +6,7 @@ use Cms\Aviso;
 use Cms\Banco;
 use Cms\Config;
 use Cms\Conflito;
+use Cms\Datas;
 use Cms\Idiomas;
 use Cms\Itens;
 use Cms\Migracoes;
@@ -21,7 +22,11 @@ function testarNucleo(string $site): void
     Banco::conectar();
 
     echo 'Banco e migrações', PHP_EOL;
-    confere('cria as tabelas do núcleo e do módulo', Migracoes::aplicar() === ['nucleo/001_criar', 'banner/001_criar', 'banner/002_foto_celular', 'contato/001_criar', 'exemplo/001_criar', 'galeria/001_criar']);
+    confere('datas por extenso', Datas::periodo('2027-03-01') === '1º de março de 2027' && Datas::periodo('2027-03-12', '2027-03-15') === '12 a 15 de março de 2027'
+        && Datas::periodo('2027-03-30', '2027-04-02') === '30 de março a 2 de abril de 2027' && Datas::periodo('2027-12-30', '2028-01-02', 'es') === '30 de diciembre de 2027 al 2 de enero de 2028'
+        && Datas::periodo('2027-03-12', '2027-03-15', 'en') === 'March 12–15, 2027' && Datas::periodo('2027-03-12', '', 'fr') === '12/03/2027');
+    confere('horas', Datas::hora('20:00') === '20h' && Datas::hora('09:30') === '9h30' && Datas::hora('20:30', 'en') === '20:30' && Datas::hora(null) === '');
+    confere('cria as tabelas do núcleo e do módulo', Migracoes::aplicar() === ['nucleo/001_criar', 'agenda/001_criar', 'banner/001_criar', 'banner/002_foto_celular', 'contato/001_criar', 'exemplo/001_criar', 'galeria/001_criar', 'mapa/001_criar', 'popup/001_criar']);
     confere('não repete o que já aplicou', Migracoes::aplicar() === []);
     copy(__DIR__ . '/exemplo/002_link.php', "$site/cms/modulos/exemplo/migracoes/002_link.php");
     confere('aplica só a migração nova', Migracoes::aplicar() === ['exemplo/002_link']);

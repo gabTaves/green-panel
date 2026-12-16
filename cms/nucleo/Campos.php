@@ -7,7 +7,8 @@ namespace Cms;
 /**
  * Lê e confere os campos descritos no modulo.php. O formulário envia f[campo] ou, nos traduzíveis, f[campo][idioma].
  *
- * Tipos: texto, texto_longo, url, email, telefone, rede (com base, o começo do endereço), imagem, imagens, data, sim_nao.
+ * Tipos: texto, texto_longo, url, email, telefone, rede (com base, o começo do endereço), imagem, imagens, data, hora,
+ * escolha (com opcoes: valor => texto), sim_nao.
  * Opções: rotulo, ajuda, obrigatorio, max (letras ou fotos), traduzir, padrao.
  * Na imagem, tela => 'celular' muda a prévia para esse tamanho quando a foto é enviada.
  */
@@ -31,8 +32,7 @@ final class Campos
             if ($campo['tipo'] === 'imagens') {
                 $dados[$nome] = self::acrescentar($dados[$nome], is_array($arquivo['error'] ?? null) ? $arquivo : [], $campo);
             }
-            $vazio = !empty($campo['traduzir']) ? Idiomas::texto($dados[$nome], Idiomas::padrao()) === '' : in_array($dados[$nome], ['', null], true);
-            if (!empty($campo['obrigatorio']) && $vazio) {
+            if (!empty($campo['obrigatorio']) && !self::preenchido($dados[$nome], $campo)) {
                 throw new Aviso(t('erro.obrigatorio', $campo['rotulo']));
             }
             $valor = (string) $dados[$nome];
@@ -47,11 +47,25 @@ final class Campos
                 throw new Aviso($campo['tipo'] === 'email' ? t('erro.email') : t('erro.' . $campo['tipo'], $campo['rotulo']));
             }
         }
+        if ($modulo['algum'] && !array_filter($modulo['algum'], static fn (string $nome): bool => self::preenchido($dados[$nome], $modulo['campos'][$nome]))) {
+            $rotulos = array_map(static fn (string $nome): string => $modulo['campos'][$nome]['rotulo'], $modulo['algum']);
+            throw new Aviso(t('erro.algum', implode(', ', $rotulos)));
+        }
+        [$inicio, $fim] = $modulo['datas'] ?: ['', ''];
+        if ($fim && !empty($dados[$fim]) && $dados[$fim] < $dados[$inicio]) {
+            throw new Aviso(t('erro.datas'));
+        }
         if (!empty($dados['de']) && !empty($dados['ate']) && $dados['de'] > $dados['ate']) {
             throw new Aviso(t('erro.periodo'));
         }
 
         return $dados;
+    }
+
+    /** @param array<string, mixed> $campo */
+    private static function preenchido(mixed $valor, array $campo): bool
+    {
+        return !empty($campo['traduzir']) ? Idiomas::texto($valor, Idiomas::padrao()) !== '' : !in_array($valor, ['', null], true);
     }
 
     /**
@@ -165,6 +179,8 @@ final class Campos
             'sim_nao' => $texto === '1' ? 1 : 0,
             'imagem' => ctype_digit($texto) && Banco::um('cms_imagens', ['id' => (int) $texto]) ? (int) $texto : null,
             'data' => ($data = \DateTime::createFromFormat('!Y-m-d', $texto)) && $data->format('Y-m-d') === $texto ? $texto : null,
+            'hora' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $texto) ? $texto : null,
+            'escolha' => (string) (isset($campo['opcoes'][$texto]) ? $texto : $campo['padrao'] ?? array_key_first($campo['opcoes'])),
             'rede' => self::rede($texto, (string) $campo['base']),
             default => $texto,
         };

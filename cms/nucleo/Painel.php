@@ -146,7 +146,7 @@ final class Painel
             'esqueci' => ['titulo' => t('titulo.esqueci')],
             'redefinir' => ['titulo' => t('titulo.redefinir'), 'codigo' => $codigo = self::texto($_POST['codigo'] ?? $_GET['codigo'] ?? ''), 'valido' => Recuperacao::valida($codigo)],
             'inicio' => ['titulo' => t('titulo.ola', Sessao::usuario()['nome']), 'modulos' => Modulos::lista()],
-            'modulo' => ['titulo' => $modulo['nome'], 'modulo' => $modulo, 'itens' => Itens::noPainel($modulo['tabela'], 'ordem')],
+            'modulo' => ['titulo' => $modulo['nome'], 'modulo' => $modulo, 'itens' => Modulos::itens($modulo)],
             'item' => self::dadosDoItem($modulo, $id) + ['conflito' => $conflito],
             'imagens' => ['titulo' => t('titulo.imagens'), 'imagens' => Banco::buscar('cms_imagens', [], 'id desc', 60)],
             'conta' => ['titulo' => t('titulo.conta')],
