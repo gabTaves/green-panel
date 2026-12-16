@@ -27,8 +27,7 @@ final class Recuperacao
             Banco::inserir('cms_recuperacoes', ['usuario_id' => $usuario['id'], 'codigo' => hash('sha256', $codigo), 'expira_em' => agora(self::VALIDADE)]);
         });
         try {
-            Correio::enviar($email, 'Nova senha do painel', "Olá, {$usuario['nome']}.\n\nPara criar uma nova senha, abra este endereço em até 1 hora:\n\n"
-                . "$endereco?p=redefinir&codigo=$codigo\n\nSe você não pediu, ignore esta mensagem: sua senha continua a mesma.");
+            Correio::enviar($email, t('email.assunto'), t('email.texto', $usuario['nome'], "$endereco?p=redefinir&codigo=$codigo"));
         } catch (\Throwable $erro) {
             error_log('cms, recuperação de senha: ' . $erro->getMessage());
         }
@@ -42,7 +41,7 @@ final class Recuperacao
     public static function redefinir(string $codigo, string $nova): void
     {
         Banco::transacao(static function () use ($codigo, $nova): void {
-            $pedido = self::buscar($codigo) ?? throw new Aviso('Este link não vale mais. Peça outro.');
+            $pedido = self::buscar($codigo) ?? throw new Aviso(t('erro.link'));
             Usuarios::trocarSenha((int) $pedido['usuario_id'], $nova);
         });
     }

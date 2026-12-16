@@ -6,7 +6,7 @@ namespace Cms;
 
 final class Usuarios
 {
-    public const PAPEIS = ['administrador' => 'Administrador', 'editor' => 'Editor'];
+    public const PAPEIS = ['administrador', 'editor'];
     public const SENHA_MINIMA = 10;
 
     public static function criar(string $nome, string $email, string $senha, string $papel): int
@@ -18,7 +18,7 @@ final class Usuarios
 
         return Banco::transacao(static function () use ($nome, $email, $senha, $papel): int {
             if (Banco::um('cms_usuarios', ['email' => $email])) {
-                throw new Aviso('Já existe um usuário com este e-mail.');
+                throw new Aviso(t('erro.email_repetido'));
             }
             $dados = ['nome' => $nome, 'email' => $email, 'senha' => self::hash($senha), 'papel' => $papel, 'ativo' => 1, 'sessao' => 1, 'criado_em' => agora()];
             $id = Banco::inserir('cms_usuarios', $dados);
@@ -33,11 +33,11 @@ final class Usuarios
         $nome = trim($nome);
         self::validar($nome, $papel);
         Banco::transacao(static function () use ($id, $nome, $papel, $ativo): void {
-            $antes = Banco::um('cms_usuarios', ['id' => $id]) ?? throw new Aviso('Usuário não encontrado.');
+            $antes = Banco::um('cms_usuarios', ['id' => $id]) ?? throw new Aviso(t('erro.usuario_sumiu'));
             $depois = ['nome' => $nome, 'papel' => $papel, 'ativo' => (int) $ativo];
             Banco::atualizar('cms_usuarios', $depois, ['id' => $id]);
             if (!Banco::contar('cms_usuarios', ['papel' => 'administrador', 'ativo' => 1])) {
-                throw new Aviso('O painel precisa de pelo menos um administrador ativo.');
+                throw new Aviso(t('erro.sem_administrador'));
             }
             Registro::anotar('alterou', 'cms_usuarios', $id, $antes, $depois + $antes);
         });
@@ -53,13 +53,13 @@ final class Usuarios
         $email = mb_strtolower(trim($email));
         $chaves = ['login-ip:' . Tentativas::ip(), "login:$email"];
         if (!Tentativas::permitir($chaves)) {
-            throw new Aviso('Muitas tentativas. Espere 15 minutos e tente de novo.');
+            throw new Aviso(t('erro.tentativas'));
         }
         $usuario = Banco::um('cms_usuarios', ['email' => $email]);
         // Sem usuário, gera um hash: a demora é parecida e não revela quem existe
         $certa = $usuario ? password_verify($senha, $usuario['senha']) : self::hash($senha) === '';
         if (!$usuario || !$certa || !$usuario['ativo']) {
-            throw new Aviso('E-mail ou senha incorretos.');
+            throw new Aviso(t('erro.login'));
         }
         Tentativas::limpar($chaves);
         $mudanca = ['entrou_em' => agora()];
@@ -74,20 +74,20 @@ final class Usuarios
     /** Troca a senha e derruba todos os acessos abertos desse usuário. */
     public static function trocarSenha(int $id, string $nova): void
     {
-        $usuario = Banco::um('cms_usuarios', ['id' => $id]) ?? throw new Aviso('Usuário não encontrado.');
+        $usuario = Banco::um('cms_usuarios', ['id' => $id]) ?? throw new Aviso(t('erro.usuario_sumiu'));
         self::validarSenha($nova, $usuario['email']);
         Banco::transacao(static function () use ($id, $nova, $usuario): void {
             Banco::executar('UPDATE cms_usuarios SET senha = ?, sessao = sessao + 1 WHERE id = ?', [self::hash($nova), $id]);
             Banco::apagar('cms_recuperacoes', ['usuario_id' => $id]);
             Tentativas::limpar(['login:' . $usuario['email']]);
-            Registro::anotar('trocou a senha', 'cms_usuarios', $id);
+            Registro::anotar('trocou_senha', 'cms_usuarios', $id);
         });
     }
 
     public static function confereSenha(int $id, string $senha): bool
     {
         if (!Tentativas::permitir(["senha:$id"])) {
-            throw new Aviso('Muitas tentativas. Espere 15 minutos e tente de novo.');
+            throw new Aviso(t('erro.tentativas'));
         }
         $certa = password_verify($senha, Banco::um('cms_usuarios', ['id' => $id])['senha'] ?? '');
         if ($certa) {
@@ -106,7 +106,7 @@ final class Usuarios
     {
         $email = mb_strtolower(trim($email));
         if (strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new Aviso('Informe um e-mail válido.');
+            throw new Aviso(t('erro.email'));
         }
 
         return $email;
@@ -115,23 +115,23 @@ final class Usuarios
     private static function validar(string $nome, string $papel): void
     {
         if ($nome === '' || mb_strlen($nome) > 100) {
-            throw new Aviso('Informe o nome, com até 100 letras.');
+            throw new Aviso(t('erro.nome'));
         }
-        if (!isset(self::PAPEIS[$papel])) {
-            throw new Aviso('Escolha um papel válido.');
+        if (!in_array($papel, self::PAPEIS, true)) {
+            throw new Aviso(t('erro.papel'));
         }
     }
 
     private static function validarSenha(string $senha, string $email): void
     {
         if (mb_strlen($senha) < self::SENHA_MINIMA) {
-            throw new Aviso('A senha precisa ter pelo menos ' . self::SENHA_MINIMA . ' caracteres.');
+            throw new Aviso(t('erro.senha_curta', self::SENHA_MINIMA));
         }
         if (strlen($senha) > 72) { // limite do bcrypt
-            throw new Aviso('A senha é longa demais: use até 72 caracteres.');
+            throw new Aviso(t('erro.senha_longa', 72));
         }
         if (mb_strtolower($senha) === $email || count(array_unique(mb_str_split($senha))) < 4) {
-            throw new Aviso('Esta senha é fácil de adivinhar. Escolha outra.');
+            throw new Aviso(t('erro.senha_facil'));
         }
     }
 }

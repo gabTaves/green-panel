@@ -1,1 +1,7 @@
-<p>Os módulos (banners, textos, galeria) aparecem aqui na próxima etapa.</p>
+<?php
+
+use function Cms\e;
+use function Cms\t;
+
+?>
+<p><?= e(t('texto.inicio')) ?></p>

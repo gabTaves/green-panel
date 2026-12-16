@@ -4,8 +4,10 @@
 return [
     // Nome e logo do painel. É o único lugar para trocar.
     'nome' => 'Green Panel',
-    'assinatura' => 'by Nova Studio',
-    'logo' => '', // arquivo dentro de cms/admin/, por exemplo 'logo.svg'. Vazio, aparece o nome
+    'logo' => 'assets/marca/simbolo.svg', // a partir de cms/admin/. Vazio, aparece só o nome
+    'logo_escuro' => 'assets/marca/simbolo-escuro.svg',
+    'favicon' => 'assets/marca/favicon.svg',
+    'idioma_painel' => 'pt-br', // um arquivo de cms/nucleo/textos/
 
     'site' => 'Nome do site',
 

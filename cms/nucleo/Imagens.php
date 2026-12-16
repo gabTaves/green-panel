@@ -27,13 +27,13 @@ final class Imagens
     {
         $erro = $arquivo['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($erro === UPLOAD_ERR_NO_FILE) {
-            throw new Aviso('Escolha uma imagem.');
+            throw new Aviso(t('erro.sem_imagem'));
         }
         if ($erro === UPLOAD_ERR_INI_SIZE || $erro === UPLOAD_ERR_FORM_SIZE) {
-            throw new Aviso('A imagem é maior do que a hospedagem aceita (' . ini_get('upload_max_filesize') . ').');
+            throw new Aviso(t('erro.imagem_hospedagem', (string) ini_get('upload_max_filesize')));
         }
         if ($erro !== UPLOAD_ERR_OK || !is_string($arquivo['tmp_name']) || !is_uploaded_file($arquivo['tmp_name'])) {
-            throw new Aviso('O envio falhou. Tente de novo.');
+            throw new Aviso(t('erro.envio'));
         }
 
         return self::guardar($arquivo['tmp_name'], (string) $arquivo['name']);
@@ -43,22 +43,22 @@ final class Imagens
     public static function guardar(string $origem, string $nome): int
     {
         if (filesize($origem) > self::MAXIMO_MB * 1048576) {
-            throw new Aviso('A imagem precisa ter até ' . self::MAXIMO_MB . ' MB.');
+            throw new Aviso(t('erro.imagem_peso', self::MAXIMO_MB));
         }
         $info = @getimagesize($origem); // olha o conteúdo, não a extensão
         $tipo = $info ? (self::TIPOS[$info[2]] ?? null) : null;
         if (!$tipo) {
-            throw new Aviso('Envie uma imagem JPG, PNG ou WebP.');
+            throw new Aviso(t('erro.imagem_tipo'));
         }
         $pontos = $info[0] * $info[1];
         if ($pontos > self::PONTOS_MAXIMOS || !self::cabeNaMemoria($pontos)) {
-            throw new Aviso("A imagem tem dimensões grandes demais ({$info[0]} x {$info[1]}). Reduza e envie de novo.");
+            throw new Aviso(t('erro.imagem_dimensoes', $info[0], $info[1]));
         }
 
         $imagem = self::encolher(self::abrir($origem, $tipo), self::LARGURA_MAXIMA);
         $pasta = 'uploads/' . date('Y/m');
         if (!is_dir(Config::raiz($pasta)) && !@mkdir(Config::raiz($pasta), 0755, true) && !is_dir(Config::raiz($pasta))) {
-            throw new Aviso('Sem permissão de escrita na pasta uploads/.');
+            throw new Aviso(t('erro.uploads'));
         }
         $base = $pasta . '/' . bin2hex(random_bytes(12));
         $criados = ["$base.$tipo"];
@@ -97,7 +97,7 @@ final class Imagens
 
     public static function apagar(int $id): void
     {
-        $imagem = Banco::um('cms_imagens', ['id' => $id]) ?? throw new Aviso('Esta imagem não existe mais.');
+        $imagem = Banco::um('cms_imagens', ['id' => $id]) ?? throw new Aviso(t('erro.imagem_sumiu'));
         Banco::transacao(static function () use ($imagem): void {
             Banco::apagar('cms_imagens', ['id' => $imagem['id']]);
             Registro::anotar('apagou', 'cms_imagens', (int) $imagem['id'], $imagem);
@@ -129,7 +129,7 @@ final class Imagens
             default => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($origem) : false,
         };
         if (!$imagem) {
-            throw new Aviso('Não foi possível ler esta imagem. Ela pode estar danificada ou ser animada.');
+            throw new Aviso(t('erro.imagem_ler'));
         }
         if (!imageistruecolor($imagem)) {
             imagepalettetotruecolor($imagem);
@@ -176,7 +176,7 @@ final class Imagens
             default => imagewebp($imagem, $destino, 80),
         };
         if (!$certo || !filesize($destino)) {
-            throw new Aviso('Não foi possível gravar a imagem. Verifique o espaço e a permissão da pasta uploads/.');
+            throw new Aviso(t('erro.imagem_gravar'));
         }
     }
 

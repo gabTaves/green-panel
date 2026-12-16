@@ -36,7 +36,7 @@ final class Sessao
             && time() - $_SESSION['uso'] < self::PARADA && time() - $_SESSION['inicio'] < self::MAXIMA;
         if (!$valida) {
             self::sair();
-            self::avisar('Seu acesso expirou. Entre de novo.', false);
+            self::avisar(t('erro.sessao'), false);
 
             return;
         }

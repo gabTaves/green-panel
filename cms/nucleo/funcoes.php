@@ -39,3 +39,14 @@ function bytes(string $valor): int
 
     return (int) $valor * $unidade;
 }
+
+/** Um texto do painel, no idioma escolhido em cms/config.php. Os valores entram no lugar de %s e %d. */
+function t(string $chave, string|int ...$valores): string
+{
+    static $textos = [];
+    $idioma = (string) Config::painel('idioma_painel', 'pt-br');
+    $textos[$idioma] ??= require __DIR__ . '/textos/' . basename($idioma) . '.php';
+    $texto = $textos[$idioma][$chave] ?? $chave;
+
+    return $valores ? vsprintf($texto, $valores) : $texto;
+}

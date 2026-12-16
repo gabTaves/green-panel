@@ -1,1 +1,7 @@
-<p>Tente de novo em alguns minutos. Se continuar, avise quem cuida do site: o detalhe está no registro de erros da hospedagem.</p>
+<?php
+
+use function Cms\e;
+use function Cms\t;
+
+?>
+<p><?= e(t('texto.erro')) ?></p>

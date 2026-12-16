@@ -1,22 +1,37 @@
 /* Visual provisório: só o necessário para usar. O layout definitivo substitui este arquivo e as telas. */
+@font-face { font-family: "Space Grotesk"; font-weight: 400; font-display: swap; src: url("assets/fontes/space-grotesk-400.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url("assets/fontes/space-grotesk-700.woff2") format("woff2"); }
+:root { color-scheme: light dark; --texto: #14181d; --fundo: #f3f6f5; --caixa: #fff; --linha: #d5dddb; --campo: #83908d; --cor: #0f766e; --sobre-cor: #fff; --simples: #e1e8e6; --certo: #d9f2e3; --errado: #fbe0dd; }
+@media (prefers-color-scheme: dark) {
+    :root { --texto: #fff; --fundo: #0e1413; --caixa: #18211f; --linha: #31403d; --campo: #7d908c; --cor: #5eead4; --sobre-cor: #08201d; --simples: #2a3835; --certo: #14432c; --errado: #5a1f1a; }
+}
 * { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d2329; background: #f4f5f7; }
-header, main, footer { max-width: 960px; margin: auto; padding: 16px; }
-header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+body { margin: 0; padding: 0 12px 32px; font: 16px/1.5 system-ui, sans-serif; color: var(--texto); background: var(--fundo); }
+a { color: var(--cor); }
+:focus-visible { outline: 3px solid var(--cor); outline-offset: 2px; }
+header, main { max-width: 960px; margin: auto; }
+header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 16px 0; }
 header form { margin-left: auto; }
-main { padding: 24px; background: #fff; border-radius: 8px; }
+nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+nav a { padding: 10px 0; }
+nav [aria-current] { font-weight: 700; }
+.marca { display: inline-flex; gap: 12px; align-items: center; font: 400 24px/1 "Space Grotesk", system-ui, sans-serif; white-space: nowrap; }
+.marca b { font-weight: 700; }
+.marca img { display: block; }
+main { padding: 24px; background: var(--caixa); border-radius: 8px; }
 .estreita { max-width: 420px; margin-top: 8vh; }
-h1 { margin-top: 0; font-size: 26px; }
+h1 { margin: 0 0 16px; font-size: 26px; }
+.estreita h1 { margin-top: 28px; }
 label { display: block; margin-bottom: 14px; font-weight: 600; }
-input, select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; font: inherit; border: 1px solid #9aa4af; border-radius: 6px; }
+input, select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; font: inherit; font-weight: 400; color: inherit; background: var(--caixa); border: 1px solid var(--campo); border-radius: 6px; }
 input[type="checkbox"] { display: inline-block; width: 20px; min-height: 20px; margin: 0 8px 0 0; vertical-align: middle; }
-button { min-height: 44px; padding: 8px 18px; font: inherit; font-weight: 600; color: #fff; background: #1f5f8b; border: 0; border-radius: 6px; cursor: pointer; }
-button.simples { color: inherit; background: #e3e7eb; }
-.aviso { padding: 12px 16px; border-radius: 6px; background: #dff3e4; }
-.aviso.erro { background: #fbe0dd; }
+button { min-height: 44px; padding: 8px 18px; font: inherit; font-weight: 600; color: var(--sobre-cor); background: var(--cor); border: 0; border-radius: 6px; cursor: pointer; }
+button.simples { color: inherit; background: var(--simples); }
+.aviso { padding: 12px 16px; border-radius: 6px; background: var(--certo); }
+.aviso.erro { background: var(--errado); }
 .rolar { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #dde2e7; }
+th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--linha); }
 .imagens { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; padding: 0; list-style: none; }
-.imagens img { display: block; width: 100%; height: 130px; object-fit: contain; background: #e9ecef; }
+.imagens img { display: block; width: 100%; height: 130px; object-fit: contain; background: var(--simples); }
 .imagens p { margin: 6px 0; overflow-wrap: anywhere; }

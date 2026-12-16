@@ -99,7 +99,7 @@ final class Itens
             $item = self::exigir($tabela, $id);
             self::mudar($tabela, $id, $versao, ['remover' => 1]);
             if ($item['publicado']) {
-                Registro::anotar('marcou para apagar', $tabela, $id, self::conteudo($item));
+                Registro::anotar('marcou', $tabela, $id, self::conteudo($item));
             } else {
                 self::eliminar($tabela, $item);
             }
@@ -142,10 +142,10 @@ final class Itens
         Banco::transacao(static function () use ($tabela, $id, $versao): void {
             $item = self::exigir($tabela, $id);
             if (!$item['publicado']) {
-                throw new Aviso('Este item ainda não foi publicado: não há versão no ar para voltar.');
+                throw new Aviso(t('erro.nunca_publicado'));
             }
             self::mudar($tabela, $id, $versao, ['rascunho' => null, 'remover' => 0]);
-            Registro::anotar('descartou o rascunho', $tabela, $id, self::conteudo($item));
+            Registro::anotar('descartou', $tabela, $id, self::conteudo($item));
         });
     }
 
@@ -155,7 +155,7 @@ final class Itens
         Banco::transacao(static function () use ($registroId): void {
             $registro = Banco::um('cms_registro', ['id' => $registroId]);
             if (!$registro || !self::podeDesfazer($registro)) {
-                throw new Aviso('Não há versão anterior para voltar.');
+                throw new Aviso(t('erro.sem_anterior'));
             }
             $tabela = $registro['tabela'];
             $id = (int) $registro['item_id'];
@@ -189,7 +189,7 @@ final class Itens
     {
         $mudancas += ['versao' => $versao + 1, 'alterado_em' => agora()];
         if (Banco::atualizar($tabela, $mudancas, ['id' => $id, 'versao' => $versao]) === 0) {
-            throw new Conflito('Outra pessoa alterou este item enquanto você editava. Confira a versão atual antes de salvar de novo.');
+            throw new Conflito(t('erro.conflito'));
         }
     }
 
@@ -205,7 +205,7 @@ final class Itens
     {
         self::exigirModulo($tabela);
 
-        return self::um($tabela, $id) ?? throw new Aviso('Este item não existe mais.');
+        return self::um($tabela, $id) ?? throw new Aviso(t('erro.item_sumiu'));
     }
 
     /**

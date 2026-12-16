@@ -18,7 +18,7 @@ final class Registro
         $usuario = Sessao::usuario();
         Banco::inserir('cms_registro', [
             'usuario_id' => $usuario ? (int) $usuario['id'] : null,
-            'usuario' => $usuario['nome'] ?? 'sistema',
+            'usuario' => $usuario['nome'] ?? '',
             'acao' => $acao,
             'tabela' => $tabela,
             'item_id' => $itemId,

@@ -4,17 +4,18 @@ use Cms\Imagens;
 use Cms\Sessao;
 
 use function Cms\e;
+use function Cms\t;
 
 ?>
 <form method="post" action="?p=imagens" enctype="multipart/form-data">
     <input type="hidden" name="token" value="<?= e(Sessao::token()) ?>">
-    <label>Imagem JPG, PNG ou WebP, com até <?= Imagens::MAXIMO_MB ?> MB
+    <label><?= e(t('campo.imagem', Imagens::MAXIMO_MB)) ?>
         <input type="file" name="imagem" accept="image/jpeg,image/png,image/webp" required>
     </label>
-    <button name="acao" value="enviar-imagem">Enviar</button>
+    <button name="acao" value="enviar-imagem"><?= e(t('botao.enviar')) ?></button>
 </form>
 <?php if (!$imagens) { ?>
-<p>Nenhuma imagem enviada ainda.</p>
+<p><?= e(t('texto.sem_imagens')) ?></p>
 <?php } ?>
 <ul class="imagens">
 <?php foreach ($imagens as $imagem) {
@@ -25,7 +26,7 @@ use function Cms\e;
         <form method="post" action="?p=imagens">
             <input type="hidden" name="token" value="<?= e(Sessao::token()) ?>">
             <input type="hidden" name="id" value="<?= (int) $imagem['id'] ?>">
-            <button class="simples" name="acao" value="apagar-imagem" aria-label="Apagar <?= e($imagem['nome']) ?>">Apagar</button>
+            <button class="simples" name="acao" value="apagar-imagem" aria-label="<?= e(t('botao.apagar_nome', $imagem['nome'])) ?>"><?= e(t('botao.apagar')) ?></button>
         </form>
     </li>
 <?php } ?>

@@ -15,6 +15,7 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 | `cms/nucleo/` | banco, login, idiomas, imagens, rascunho e registro. Igual em todos os sites |
 | `cms/modulos/` | um módulo por pasta, com as tabelas em `migracoes/` |
 | `cms/admin/telas/` | o HTML do painel. O visual atual é provisório |
+| `cms/nucleo/textos/` | textos da interface, um arquivo por idioma |
 | `cms/config.php` | nome e logo do painel, site e idiomas |
 | `dados/` | banco SQLite e códigos. **Nunca envie por FTP**: apagaria o conteúdo do cliente |
 | `uploads/` | imagens enviadas. Também não envie por FTP |
@@ -30,3 +31,7 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 ## Testes
 
 Ficam em `testes/`. Falta o arquivo que roda todos, `testes/rodar.php`: o antivírus bloqueou.
+
+## Licença
+
+MIT: veja `LICENSE`. A fonte Space Grotesk, em `cms/admin/assets/fontes/`, usa a licença OFL, que está na mesma pasta.

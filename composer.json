@@ -1,8 +1,8 @@
 {
-    "name": "site/cms",
+    "name": "green-panel/green-panel",
     "description": "CMS modular em PHP, com SQLite ou MySQL",
     "type": "project",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": ">=8.0",
         "ext-gd": "*",

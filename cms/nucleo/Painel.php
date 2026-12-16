@@ -47,7 +47,7 @@ final class Painel
         } catch (\Throwable $erro) {
             error_log('cms: ' . $erro);
             http_response_code(500);
-            self::mostrar('erro', ['titulo' => 'O painel está com um problema']);
+            self::mostrar('erro', ['titulo' => t('titulo.erro')]);
         }
     }
 
@@ -56,14 +56,14 @@ final class Painel
         // Acima do limite da hospedagem, o PHP descarta o formulário inteiro, inclusive o token
         $limite = bytes((string) ini_get('post_max_size'));
         if ($limite > 0 && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $limite) {
-            Sessao::avisar('O arquivo é maior do que a hospedagem aceita (' . ini_get('post_max_size') . ').', false);
+            Sessao::avisar(t('erro.arquivo_hospedagem', (string) ini_get('post_max_size')), false);
             self::ir(self::texto($_GET['p'] ?? 'inicio'));
 
             return;
         }
         [$metodo, $papel, $tela] = self::ACOES[post('acao')] ?? [null, 'publico', 'inicio'];
         if (!$metodo || !Sessao::confereToken()) {
-            Sessao::avisar('O formulário expirou. Tente de novo.', false);
+            Sessao::avisar(t('erro.formulario'), false);
             self::ir($tela);
 
             return;
@@ -105,17 +105,17 @@ final class Painel
         $aviso = $erro !== '' ? [$erro, false] : Sessao::pegarAviso();
         $id = (int) self::texto($_POST['id'] ?? $_GET['id'] ?? '0');
         $dados = match ($tela) {
-            'primeiro-acesso' => ['titulo' => 'Primeiro acesso', 'arquivo' => basename(self::codigoInicial())],
-            'login' => ['titulo' => 'Entrar'],
-            'esqueci' => ['titulo' => 'Recuperar a senha'],
-            'redefinir' => ['titulo' => 'Nova senha', 'codigo' => $codigo = self::texto($_POST['codigo'] ?? $_GET['codigo'] ?? ''), 'valido' => Recuperacao::valida($codigo)],
-            'inicio' => ['titulo' => 'Início'],
-            'imagens' => ['titulo' => 'Imagens', 'imagens' => Banco::buscar('cms_imagens', [], 'id desc', 60)],
-            'conta' => ['titulo' => 'Minha conta'],
-            'usuarios' => ['titulo' => 'Usuários', 'usuarios' => Banco::buscar('cms_usuarios', [], 'nome')],
-            'usuario' => ['titulo' => $id ? 'Editar usuário' : 'Novo usuário', 'item' => $id ? Banco::um('cms_usuarios', ['id' => $id]) : null],
-            'registro' => ['titulo' => 'Registro', 'registros' => Registro::listar(100)],
-            default => ['titulo' => 'Página não encontrada'],
+            'primeiro-acesso' => ['titulo' => t('titulo.primeiro_acesso'), 'arquivoCodigo' => basename(self::codigoInicial())],
+            'login' => ['titulo' => t('titulo.login')],
+            'esqueci' => ['titulo' => t('titulo.esqueci')],
+            'redefinir' => ['titulo' => t('titulo.redefinir'), 'codigo' => $codigo = self::texto($_POST['codigo'] ?? $_GET['codigo'] ?? ''), 'valido' => Recuperacao::valida($codigo)],
+            'inicio' => ['titulo' => t('titulo.inicio')],
+            'imagens' => ['titulo' => t('titulo.imagens'), 'imagens' => Banco::buscar('cms_imagens', [], 'id desc', 60)],
+            'conta' => ['titulo' => t('titulo.conta')],
+            'usuarios' => ['titulo' => t('titulo.usuarios'), 'usuarios' => Banco::buscar('cms_usuarios', [], 'nome')],
+            'usuario' => ['titulo' => $id ? t('titulo.usuario_editar') : t('titulo.usuario_novo'), 'item' => $id ? Banco::um('cms_usuarios', ['id' => $id]) : null],
+            'registro' => ['titulo' => t('titulo.registro'), 'registros' => Registro::listar(100)],
+            default => ['titulo' => t('titulo.nao_encontrada')],
         };
         self::mostrar($papel === null ? 'nao-encontrada' : $tela, $dados + ['aviso' => $aviso, 'tela' => $tela]);
     }
@@ -129,7 +129,7 @@ final class Painel
     private static function sair(): void
     {
         Sessao::sair();
-        Sessao::avisar('Você saiu do painel.');
+        Sessao::avisar(t('aviso.saiu'));
         self::ir('login');
     }
 
@@ -137,16 +137,16 @@ final class Painel
     private static function primeiroAcesso(): void
     {
         if (!Tentativas::permitir(['primeiro-acesso:' . Tentativas::ip()])) {
-            throw new Aviso('Muitas tentativas. Espere 15 minutos e tente de novo.');
+            throw new Aviso(t('erro.tentativas'));
         }
         $arquivo = self::codigoInicial();
         if (!hash_equals(trim((string) file_get_contents($arquivo)), post('codigo'))) {
-            throw new Aviso('O código não confere.');
+            throw new Aviso(t('erro.codigo'));
         }
         self::conferirRepeticao();
         Banco::transacao(static function (): void {
             if (Banco::contar('cms_usuarios')) {
-                throw new Aviso('O primeiro acesso já foi feito.');
+                throw new Aviso(t('erro.primeiro_feito'));
             }
             Usuarios::criar(post('nome'), post('email'), postSenha('senha'), 'administrador');
         });
@@ -159,7 +159,7 @@ final class Painel
     {
         $endereco = self::endereco();
         $email = post('email');
-        Sessao::avisar('Se o e-mail estiver cadastrado, você vai receber um link em alguns minutos.');
+        Sessao::avisar(t('aviso.link_enviado'));
         self::ir('login');
         // Responde antes de enviar, quando a hospedagem permite: a demora não revela quem tem cadastro
         session_write_close();
@@ -173,7 +173,7 @@ final class Painel
     {
         self::conferirRepeticao();
         Recuperacao::redefinir(post('codigo'), postSenha('senha'));
-        Sessao::avisar('Senha trocada. Entre com a nova.');
+        Sessao::avisar(t('aviso.senha_nova'));
         self::ir('login');
     }
 
@@ -182,25 +182,25 @@ final class Painel
         $id = (int) Sessao::usuario()['id'];
         self::conferirRepeticao();
         if (!Usuarios::confereSenha($id, postSenha('atual'))) {
-            throw new Aviso('A senha atual não confere.');
+            throw new Aviso(t('erro.senha_atual'));
         }
         Usuarios::trocarSenha($id, postSenha('senha'));
         Sessao::entrar(Banco::um('cms_usuarios', ['id' => $id])); // os outros acessos caem, este continua
-        Sessao::avisar('Senha trocada.');
+        Sessao::avisar(t('aviso.senha_trocada'));
         self::ir('conta');
     }
 
     private static function enviarImagem(): void
     {
         Imagens::receber($_FILES['imagem'] ?? []);
-        Sessao::avisar('Imagem enviada.');
+        Sessao::avisar(t('aviso.imagem_enviada'));
         self::ir('imagens');
     }
 
     private static function apagarImagem(): void
     {
         Imagens::apagar((int) post('id'));
-        Sessao::avisar('Imagem apagada.');
+        Sessao::avisar(t('aviso.imagem_apagada'));
         self::ir('imagens');
     }
 
@@ -213,21 +213,21 @@ final class Painel
             self::conferirRepeticao();
             Usuarios::criar(post('nome'), post('email'), postSenha('senha'), post('papel'));
         }
-        Sessao::avisar('Usuário salvo.');
+        Sessao::avisar(t('aviso.usuario_salvo'));
         self::ir('usuarios');
     }
 
     private static function desfazer(): void
     {
         Itens::desfazer((int) post('id'));
-        Sessao::avisar('Versão anterior restaurada.');
+        Sessao::avisar(t('aviso.restaurado'));
         self::ir('registro');
     }
 
     private static function conferirRepeticao(): void
     {
         if (postSenha('senha') !== postSenha('repetir')) {
-            throw new Aviso('As duas senhas estão diferentes.');
+            throw new Aviso(t('erro.senhas_diferentes'));
         }
     }
 
@@ -263,7 +263,7 @@ final class Painel
             return (Sessao::https() ? 'https' : 'http') . "://$host$caminho";
         }
         error_log('cms: preencha CMS_URL no mail/.env para a recuperação de senha funcionar.');
-        throw new Aviso('A recuperação por e-mail ainda não está configurada. Fale com quem cuida do site.');
+        throw new Aviso(t('erro.sem_cms_url'));
     }
 
     private static function texto(mixed $valor): string
