@@ -9,6 +9,9 @@ use Dotenv\Dotenv;
 /** Pastas do site, senhas do mail/.env e escolhas do cms/config.php. */
 final class Config
 {
+    /** A versão do painel. Ao mudar, escreva o que mudou no CHANGELOG.md. */
+    public const VERSAO = '0.9.0';
+
     private static string $raiz = '';
     /** @var array<string, string|null> */
     private static array $valores = [];

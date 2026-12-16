@@ -1,18 +1,20 @@
 @font-face {
-    font-family: "Space Grotesk";
+    font-family: 'Space Grotesk';
     font-weight: 400;
     font-display: swap;
-    src: url("assets/fontes/space-grotesk-400.woff2") format("woff2");
+    src: url('assets/fontes/space-grotesk-400.woff2') format('woff2');
 }
+
 @font-face {
-    font-family: "Space Grotesk";
+    font-family: 'Space Grotesk';
     font-weight: 700;
     font-display: swap;
-    src: url("assets/fontes/space-grotesk-700.woff2") format("woff2");
+    src: url('assets/fontes/space-grotesk-700.woff2') format('woff2');
 }
 
 :root {
     color-scheme: light dark;
+
     --texto: #14181d;
     --suave: #52605d;
     --fundo: #eef3f1;
@@ -63,7 +65,7 @@ body {
     margin: 0;
     font:
         16px/1.5 system-ui,
-        "Segoe UI",
+        'Segoe UI',
         sans-serif;
     color: var(--texto);
     background: var(--fundo);
@@ -81,7 +83,7 @@ a {
 h1,
 h2 {
     margin: 0 0 16px;
-    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
     line-height: 1.15;
 }
 
@@ -112,7 +114,7 @@ small {
     gap: 12px;
     align-items: center;
     font:
-        400 23px/1 "Space Grotesk",
+        400 23px/1 'Space Grotesk',
         system-ui,
         sans-serif;
     white-space: nowrap;
@@ -182,7 +184,7 @@ small {
     width: 22px;
     height: 22px;
     fill: none;
-    stroke: currentColor;
+    stroke: currentcolor;
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -256,7 +258,7 @@ textarea {
     resize: vertical;
 }
 
-input[type="checkbox"] {
+input[type='checkbox'] {
     display: inline-block;
     width: 22px;
     min-height: 22px;
@@ -439,7 +441,7 @@ button.texto {
     border-radius: 16px;
 }
 
-.lista li[draggable="true"] {
+.lista li[draggable='true'] {
     cursor: grab;
 }
 
@@ -563,7 +565,7 @@ button.texto {
     margin: 0;
 }
 
-.envio input[type="file"] {
+.envio input[type='file'] {
     position: absolute;
     inset: 0;
     min-height: 0;
@@ -667,8 +669,8 @@ button.texto {
     border-radius: 9px;
 }
 
-.idiomas [aria-pressed="true"],
-.telas [aria-pressed="true"] {
+.idiomas [aria-pressed='true'],
+.telas [aria-pressed='true'] {
     background: var(--caixa);
 }
 
@@ -757,7 +759,8 @@ main > .dica + .rolar {
     margin-top: 20px;
 }
 
-.secao {
+.secao,
+.versao {
     margin-top: 40px;
 }
 

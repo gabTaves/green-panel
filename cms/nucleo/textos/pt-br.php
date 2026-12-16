@@ -209,6 +209,7 @@ return [
     'texto.sem_titulo' => '(sem título)',
     'texto.sistema' => 'Sistema',
     'texto.tamanho' => 'Tamanho da tela',
+    'texto.versao' => 'Versão %s do painel.',
 
     'titulo.conta' => 'Minha conta',
     'titulo.copias' => 'Cópias',

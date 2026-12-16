@@ -1,0 +1,19 @@
+# Mudanças
+
+O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
+
+## 0.9.0 - 2026-12-16
+
+Primeira versão com número.
+
+- Cópias de segurança: uma do banco por dia e, para baixar, o banco com as fotos.
+- Todas as imagens e todo o registro aparecem, divididos em páginas.
+- Aviso para o administrador quando a hospedagem deixa abrir os arquivos privados, e segunda trava nos `.htaccess`.
+- Telefone com o código do país e sem `+` gera o link certo.
+- Verificação do código com `npm run lint`.
+
+Para quem tem módulos próprios:
+
+- `Cms\imagem()` agora é `Cms\foto($imagem, $alt, $tamanho, $celular, $atributos)`. No lugar de `adiar: false`, use `['loading' => 'eager']`.
+- `Cms\telefone()` agora é `Cms\numeroCompleto()`.
+- A tabela de um módulo precisa começar com `mod_`.

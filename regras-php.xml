@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<ruleset name="Green Panel">
+    <description>Regras de escrita do PHP: npm run lint:php confere, npm run format corrige</description>
+
+    <!-- Os arquivos que misturam HTML e PHP ficam de fora: a ferramenta bagunça a indentação do HTML -->
+    <file>cms</file>
+    <file>testes</file>
+    <exclude-pattern>*/cms/admin/telas/*</exclude-pattern>
+    <exclude-pattern>*/cms/modulos/*/site.php</exclude-pattern>
+    <exclude-pattern>*/testes/tmp/*</exclude-pattern>
+    <arg name="extensions" value="php"/>
+
+    <arg name="basepath" value="."/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12">
+        <!-- Um arquivo pode ter as funções e o que as usa, como testes/rodar.php -->
+        <exclude name="PSR1.Files.SideEffects"/>
+        <!-- O comentário do começo explica o arquivo e pode ficar junto do que vem depois -->
+        <exclude name="PSR12.Files.FileHeader.SpacingAfterDocblockBlock"/>
+        <exclude name="PSR12.Files.FileHeader.IncorrectOrder"/>
+    </rule>
+    <!-- As funções dos testes não são de nenhum pacote -->
+    <rule ref="PSR1.Classes.ClassDeclaration.MissingNamespace">
+        <exclude-pattern>*/testes/*</exclude-pattern>
+    </rule>
+    <rule ref="Generic.Arrays.DisallowLongArraySyntax"/>
+</ruleset>

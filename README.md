@@ -4,7 +4,7 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 
 ## Abrir no computador
 
-1. `composer install`
+1. `composer install`. Para verificar o código, também `npm install`
 2. Copie `mail/.env.example` para `mail/.env`. Sem ele, o painel usa SQLite.
 3. Abra `cms/admin/` no navegador. No primeiro acesso ele pede o código que está em `dados/primeiro-acesso.txt`.
 
@@ -39,7 +39,7 @@ Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de mod
 
 - `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`. O nome dela começa com `mod_`.
-- `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página.
+- `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página. Um site feito com o esqueleto não usa este arquivo: lá, o bloco fica em `inc/blocos/`, e `npm run modulo` cria os dois.
 
 Tipos de campo:
 
@@ -92,9 +92,15 @@ O [guia de código](docs/guia-de-codigo.md) mostra como os arquivos são escrito
 
 ## Testes
 
+`npm run lint` verifica a escrita do PHP, do JavaScript e do CSS, com as mesmas regras do esqueleto de site, e `npm run format` corrige o que der.
+
 `composer test` roda tudo no SQLite e repete no MySQL, se houver um no computador. Usa uma pasta e um banco temporários, apagados no fim.
 
 Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos de `testes/` sumirem, confira a quarentena.
+
+## Versões
+
+O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md).
 
 ## Licença
 

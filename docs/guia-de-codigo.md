@@ -73,4 +73,4 @@ $versao++; // quem abriu antes não salva por cima      ajuda
 
 ## Conferir
 
-`composer test` roda os testes e aponta linhas longas e chaves misturadas com HTML.
+`npm run lint` confere a escrita. `composer test` roda os testes e aponta linhas longas e chaves misturadas com HTML.

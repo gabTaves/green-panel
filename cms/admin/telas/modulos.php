@@ -7,6 +7,8 @@
  * @var list<string> $ligados
  */
 
+use Cms\Config;
+
 use function Cms\atributos;
 use function Cms\camposEscondidos;
 use function Cms\e;
@@ -29,3 +31,4 @@ use function Cms\t;
 <?php endforeach; ?>
     <button name="acao" value="salvar-modulos"><?= e(t('botao.salvar')) ?></button>
 </form>
+<p class="dica versao"><?= e(t('texto.versao', Config::VERSAO)) ?></p>
