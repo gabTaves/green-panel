@@ -1,0 +1,20 @@
+{
+    "name": "site/cms",
+    "description": "CMS modular em PHP, com SQLite ou MySQL",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.0",
+        "ext-gd": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "phpmailer/phpmailer": "^7.5",
+        "vlucas/phpdotenv": "^5.6"
+    },
+    "autoload": {
+        "psr-4": { "Cms\\": "cms/nucleo/" },
+        "files": ["cms/nucleo/funcoes.php"]
+    },
+    "scripts": { "test": "@php testes/rodar.php" },
+    "config": { "platform": { "php": "8.0.25" } }
+}

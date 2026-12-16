@@ -1,0 +1,9 @@
+# Aqui só abrem imagens, e nada é executado
+Require all denied
+<FilesMatch "^[a-z0-9-]+\.(jpg|png|webp)$">
+    Require all granted
+    SetHandler default-handler
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

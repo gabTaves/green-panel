@@ -1,0 +1,3 @@
+# A entrada do painel. As telas, na pasta ao lado, continuam bloqueadas.
+Require all granted
+DirectoryIndex index.php

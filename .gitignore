@@ -1,0 +1,8 @@
+vendor/
+mail/.env
+ftpsync.settings
+testes/tmp/
+dados/*
+!dados/.htaccess
+uploads/*
+!uploads/.htaccess

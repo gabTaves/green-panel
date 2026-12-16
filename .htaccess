@@ -1,0 +1,3 @@
+# Só para abrir este projeto no XAMPP. No site, quem protege é o .htaccess do esqueleto.
+RedirectMatch 404 "/(vendor|mail|testes)(/|$)"
+RedirectMatch 404 "/(\.|composer\.|README)"
