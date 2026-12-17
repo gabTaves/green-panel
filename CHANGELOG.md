@@ -2,6 +2,12 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.14.0 - 2026-12-17
+
+- Com `grupo` no `modulo.php`, os módulos ganham uma categoria própria no menu, antes do Conteúdo, como "Páginas". Eles saem dos cartões do Início.
+- **Integrações:** o administrador preenche o código do Google (Analytics, Tag Manager ou Ads), o Pixel da Meta e a verificação do Search Console. Ficam no `mail/.env`, e o site lê com `cmsIntegracoes()`.
+- Os testes no navegador desligam o OPcache: no PHP 8.5, ele guardava o `modulo.php` mudado pelo teste.
+
 ## 0.13.0 - 2026-12-17
 
 - **Prévia:** ao clicar num campo, ela abre a página em que ele aparece, rola até lá e faz um contorno em volta. O site marca os elementos com `Previa::marca()`. Sem as marcas, destaca o bloco inteiro.

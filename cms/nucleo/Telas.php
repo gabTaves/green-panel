@@ -28,7 +28,7 @@ final class Telas
             'inicio' => [
                 'titulo' => t('titulo.ola', Sessao::usuario()['nome']),
                 'pendencias' => self::pendencias(),
-                'cartoes' => array_map([self::class, 'cartao'], Modulos::lista()),
+                'cartoes' => array_map([self::class, 'cartao'], self::semGrupo(Modulos::lista())),
             ],
             'modulo' => self::modulo(Modulos::um(pedido('m'))),
             'item' => self::item(Modulos::um(pedido('m')), (int) pedido('id')) + [
@@ -48,6 +48,7 @@ final class Telas
             ],
             'copias' => ['titulo' => t('titulo.copias'), 'copias' => Copias::lista()],
             'email' => self::email(),
+            'integracoes' => self::integracoes(),
             'no-ar' => [
                 'titulo' => t('titulo.no_ar'),
                 'temPagina' => Manutencao::temPagina(),
@@ -66,7 +67,7 @@ final class Telas
     {
         $grupos = [
             ['nome' => '', 'links' => [self::link('inicio', t('titulo.inicio'), 'inicio', $tela === 'inicio')]],
-            ['nome' => t('menu.conteudo'), 'links' => self::linksDoConteudo($tela)],
+            ...self::gruposDoConteudo($tela),
         ];
         if (Sessao::administrador()) {
             $grupos[] = ['nome' => t('menu.site'), 'links' => self::linksDoSite($tela)];
@@ -391,19 +392,51 @@ final class Telas
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    private static function linksDoConteudo(string $tela): array
+    /**
+     * Os módulos no menu: primeiro os que têm categoria própria, como "Páginas", e depois o Conteúdo.
+     *
+     * @return list<array{nome: string, links: list<array<string, mixed>>}>
+     */
+    private static function gruposDoConteudo(string $tela): array
     {
         $links = [];
         $moduloAberto = self::ehDeModulo($tela) ? pedido('m') : '';
         foreach (Modulos::lista() as $slug => $modulo) {
             $atual = $slug === $moduloAberto;
-            $links[] = ['endereco' => self::endereco($slug)]
+            $links[$modulo['grupo']][] = ['endereco' => self::endereco($slug)]
                 + self::link('modulo', $modulo['nome'], $modulo['icone'], $atual);
         }
-        $links[] = self::link('imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
+        $conteudo = $links[''] ?? [];
+        $conteudo[] = self::link('imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
+        unset($links['']);
 
-        return $links;
+        $grupos = [];
+        foreach ($links as $nome => $doGrupo) {
+            $grupos[] = ['nome' => (string) $nome, 'links' => $doGrupo];
+        }
+        $grupos[] = ['nome' => t('menu.conteudo'), 'links' => $conteudo];
+
+        return $grupos;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $modulos
+     * @return array<string, array<string, mixed>>
+     */
+    private static function semGrupo(array $modulos): array
+    {
+        return array_filter($modulos, static fn (array $modulo): bool => $modulo['grupo'] === '');
+    }
+
+    /** @return array<string, mixed> */
+    private static function integracoes(): array
+    {
+        $valores = [];
+        foreach (Integracoes::CAMPOS as $nome) {
+            $valores[$nome] = isset($_POST[$nome]) ? post($nome) : Config::ler($nome);
+        }
+
+        return ['titulo' => t('titulo.integracoes'), 'valores' => $valores];
     }
 
     /** @return list<array<string, mixed>> */
@@ -411,6 +444,7 @@ final class Telas
     {
         $links = [
             self::link('email', t('titulo.email'), 'email', $tela === 'email'),
+            self::link('integracoes', t('titulo.integracoes'), 'integracoes', $tela === 'integracoes'),
             self::link('modulos', t('titulo.modulos'), 'modulos', $tela === 'modulos'),
         ];
         if (Manutencao::temPagina() || Manutencao::ligada()) {

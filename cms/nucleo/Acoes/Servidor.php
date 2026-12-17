@@ -8,6 +8,7 @@ use Cms\Aviso;
 use Cms\Config;
 use Cms\Correio;
 use Cms\Env;
+use Cms\Integracoes;
 use Cms\Manutencao;
 use Cms\Registro;
 use Cms\Resposta;
@@ -53,6 +54,19 @@ final class Servidor
         Registro::anotar('alterou', 'cms_email', 0); // sem os valores: o registro não guarda senha
         Sessao::avisar(t('aviso.email_salvo'));
         Resposta::ir('email');
+    }
+
+    /** Os códigos do Google e do Pixel da Meta, que o site carrega. Ficam no mail/.env, como o e-mail. */
+    public static function salvarIntegracoes(): void
+    {
+        $valores = [];
+        foreach (Integracoes::CAMPOS as $nome) {
+            $valores[$nome] = Integracoes::conferir($nome, post($nome));
+        }
+        Env::gravar($valores);
+        Registro::anotar('alterou', 'cms_integracoes', 0);
+        Sessao::avisar(t('aviso.integracoes_salvas'));
+        Resposta::ir('integracoes');
     }
 
     /** Usa o que está salvo e envia para quem pediu. */

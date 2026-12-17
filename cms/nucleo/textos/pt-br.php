@@ -19,6 +19,12 @@ return [
     'acao.restaurou' => 'Restaurou',
     'acao.trocou_senha' => 'Trocou a senha',
 
+    'ajuda.CMS_GOOGLE' => 'Do Google Analytics (começa com G-), do Tag Manager (GTM-) ou do Google Ads (AW-). '
+        . 'Vazio, desliga.',
+    'ajuda.CMS_GOOGLE_VERIFICACAO' => 'Para o Search Console confirmar que o site é seu. '
+        . 'Pode colar a etiqueta <meta> inteira que ele mostra.',
+    'ajuda.CMS_PIXEL' => 'Só os números, do Gerenciador de Eventos da Meta. Vazio, desliga.',
+
     'aviso.apagado' => 'Apagado.',
     'aviso.descartado' => 'Rascunho descartado. Voltou ao que está no ar.',
     'aviso.em_manutencao' => 'Site em manutenção. Os visitantes veem a página de manutenção.',
@@ -26,6 +32,7 @@ return [
     'aviso.email_teste' => 'Teste enviado para %s. Confira também a caixa de spam.',
     'aviso.imagem_apagada' => 'Imagem apagada.',
     'aviso.imagem_enviada' => 'Imagem enviada.',
+    'aviso.integracoes_salvas' => 'Salvo. Já vale no site, menos no seu computador de testes.',
     'aviso.link_enviado' => 'Se o e-mail estiver cadastrado, você vai receber um link em alguns minutos.',
     'aviso.marcado_apagar' => 'Marcado para apagar. Ele sai do site quando você publicar.',
     'aviso.modulos_salvos' => 'Módulos salvos. A mudança já vale no site.',
@@ -82,6 +89,9 @@ return [
     'botao.ver_previa' => 'Ver prévia',
     'botao.voltar_campos' => 'Voltar ao formulário',
 
+    'campo.CMS_GOOGLE' => 'Código do Google',
+    'campo.CMS_GOOGLE_VERIFICACAO' => 'Verificação do Google Search Console',
+    'campo.CMS_PIXEL' => 'Pixel da Meta (Facebook e Instagram)',
     'campo.CMS_URL' => 'Endereço do site',
     'campo.MAIL_FROM' => 'E-mail que aparece como remetente',
     'campo.MAIL_FROM_NAME' => 'Nome do remetente',
@@ -151,6 +161,7 @@ return [
     'erro.imagem_peso' => 'A imagem precisa ter até %d MB.',
     'erro.imagem_sumiu' => 'Esta imagem não existe mais.',
     'erro.imagem_tipo' => 'Envie uma imagem JPG, PNG ou WebP.',
+    'erro.integracao' => 'Confira o campo "%s": o código não está no formato que o serviço usa.',
     'erro.item_sumiu' => 'Este item não existe mais.',
     'erro.link' => 'Este link não vale mais. Peça outro.',
     'erro.login' => 'E-mail ou senha incorretos.',
@@ -228,6 +239,8 @@ return [
     'texto.falta_email' => 'Falta configurar o envio',
     'texto.falta_preencher' => 'Falta preencher e publicar',
     'texto.inicio' => 'Escolha o que você quer mudar no site.',
+    'texto.integracoes' => 'Códigos de serviços que medem as visitas e os anúncios. Valem só no site no ar, '
+        . 'não no computador de testes. Lembre de citar esses serviços na política de privacidade.',
     'texto.link_vencido' => 'Este link não vale mais. Cada link funciona uma única vez, por até 1 hora.',
     'texto.lista_vazia' => 'Nada por aqui ainda. Crie o primeiro no botão acima.',
     'texto.mais_pendentes' => 'Mais %d para publicar',
@@ -277,6 +290,7 @@ return [
     'titulo.erro' => 'O painel está com um problema',
     'titulo.esqueci' => 'Recuperar a senha',
     'titulo.imagens' => 'Imagens',
+    'titulo.integracoes' => 'Integrações',
     'titulo.inicio' => 'Início',
     'titulo.login' => 'Entrar',
     'titulo.modulos' => 'Módulos',

@@ -67,6 +67,8 @@ Um formulário longo pode ser dividido em seções que abrem e fecham, com `seco
 
 Com `atalho`, a lista ganha um botão que liga e desliga um campo `sim_nao` sem abrir o item, como encerrar uma vaga.
 
+Com `'grupo' => 'Páginas'`, o módulo vai para uma categoria própria no menu, junto dos outros do mesmo grupo, e sai dos cartões do Início. Serve, por exemplo, para uma página do site por módulo, cada uma com os seus textos e o seu Google.
+
 Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
 
 ## Ligar e desligar módulos
@@ -95,6 +97,10 @@ RewriteRule ^(?!cms/|manutencao/|\.well-known/)(.*)$ manutencao/$1 [L]
 ```
 
 Para o site já subir em manutenção, envie um arquivo vazio em `dados/manutencao/ligada.txt`.
+
+## Integrações
+
+Em **Integrações**, o administrador preenche o código do Google (Analytics `G-`, Tag Manager `GTM-` ou Ads `AW-`), o Pixel da Meta e a verificação do Search Console. Ficam no `mail/.env`, como o e-mail. O site lê com `cmsIntegracoes()`, que só devolve os códigos em formato certo, e carrega os serviços no `<head>`. Ligue esses endereços no `Content-Security-Policy` do `.htaccess`.
 
 ## E-mail
 

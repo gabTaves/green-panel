@@ -44,3 +44,15 @@ function cmsDados(string $modulo): array
 {
     return Cms\Site::dados($modulo);
 }
+
+/** @return array{google: string, pixel: string, verificacao: string} os códigos preenchidos em Integrações */
+function cmsIntegracoes(): array
+{
+    try {
+        return Cms\Integracoes::doSite();
+    } catch (Throwable $erro) {
+        error_log('cms: ' . $erro->getMessage());
+
+        return ['google' => '', 'pixel' => '', 'verificacao' => ''];
+    }
+}

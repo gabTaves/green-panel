@@ -29,6 +29,7 @@ final class Painel
         'copias' => 'administrador',
         'registro' => 'administrador',
         'email' => 'administrador',
+        'integracoes' => 'administrador',
         'no-ar' => 'administrador',
     ];
 
@@ -54,6 +55,7 @@ final class Painel
         'baixar-copia' => [Acoes\Administracao::class, 'baixarCopia', 'administrador', 'copias'],
         'salvar-email' => [Acoes\Servidor::class, 'salvarEmail', 'administrador', 'email'],
         'testar-email' => [Acoes\Servidor::class, 'testarEmail', 'administrador', 'email'],
+        'salvar-integracoes' => [Acoes\Servidor::class, 'salvarIntegracoes', 'administrador', 'integracoes'],
         'por-no-ar' => [Acoes\Servidor::class, 'porNoAr', 'administrador', 'no-ar'],
         'por-em-manutencao' => [Acoes\Servidor::class, 'porEmManutencao', 'administrador', 'no-ar'],
         'desfazer' => [Acoes\Administracao::class, 'desfazer', 'administrador', 'registro'],

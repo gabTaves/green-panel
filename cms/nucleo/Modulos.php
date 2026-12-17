@@ -17,6 +17,9 @@ final class Modulos
     private const PADRAO = [
         // o botão de criar, quando "Novo" e o singular não combinam: 'Nova vaga'
         'novo' => '',
+        // categoria própria no menu, como 'Páginas'. Os módulos dela ficam juntos, antes do Conteúdo,
+        // e saem dos cartões do início
+        'grupo' => '',
         // desenho do menu, de cms/admin/telas/_icones.php
         'icone' => 'texto',
         // campo de imagem, ou de várias, que aparece grande nas listas
@@ -208,6 +211,7 @@ final class Modulos
             'cms_imagens' => t('titulo.imagens'),
             'cms_copias' => t('titulo.copias'),
             'cms_email' => t('titulo.email'),
+            'cms_integracoes' => t('titulo.integracoes'),
             'cms_manutencao' => t('texto.manutencao'),
             default => $tabela,
         };

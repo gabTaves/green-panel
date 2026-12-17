@@ -24,10 +24,12 @@ function testarPainel(string $site): void
         testarImagemEmUso($navegador, $imagem);
         testarModulos($navegador, $imagem);
         testarOpcoesDoModulo($navegador, $site, $imagem);
+        testarGrupo($navegador, $site);
         testarPendencias($navegador, $imagem);
         testarCopias($navegador, $site);
         testarManutencao($navegador, $site);
         testarEmail($navegador, $site);
+        testarIntegracoes($navegador, $site);
         testarTelas($navegador);
         testarSaida($navegador, $site, $senha);
 
@@ -408,6 +410,48 @@ function testarOpcoesDoModulo(Navegador $navegador, string $site, string $imagem
     $navegador->enviar('edu', 'descartar-item', ['m' => 'galeria', 'id' => '1', 'versao' => $versao]);
     $semAtalho = $navegador->enviar('edu', 'alternar', ['m' => 'galeria', 'ligar' => '1']);
     confere('um módulo sem atalho recusa', $semAtalho['codigo'] === 422);
+}
+
+/** Um módulo com grupo ganha uma categoria no menu e sai dos cartões do início. */
+function testarGrupo(Navegador $navegador, string $site): void
+{
+    $arquivo = "$site/cms/modulos/mapa/modulo.php";
+    $original = file_get_contents($arquivo);
+    file_put_contents($arquivo, str_replace("'campos' => [", "'grupo' => 'Páginas', 'campos' => [", $original));
+    try {
+        $inicio = $navegador->abrir('edu', '?p=inicio')['texto'];
+        $menu = substr($inicio, (int) strpos($inicio, '<nav'));
+        $paginas = strpos($menu, '>Páginas</p>');
+        confere('o grupo vira uma categoria do menu', $paginas !== false);
+        confere('antes do Conteúdo', $paginas < strpos($menu, '>Conteúdo</p>'));
+        $cartoes = substr($inicio, (int) strpos($inicio, 'class="cartoes'));
+        confere('e sai dos cartões do início', !str_contains($cartoes, '?p=modulo&amp;m=mapa'));
+    } finally {
+        file_put_contents($arquivo, $original);
+    }
+}
+
+/** Os códigos do Google e do Pixel: o formato é conferido, e o site lê o que foi salvo. */
+function testarIntegracoes(Navegador $navegador, string $site): void
+{
+    $editor = $navegador->abrir('edu', '?p=integracoes');
+    confere('o editor não abre as integrações', $editor['destino'] === '?p=inicio');
+    $navegador->abrir('admin', '?p=integracoes');
+    $errado = $navegador->enviar('admin', 'salvar-integracoes', ['CMS_PIXEL' => '12ab']);
+    confere('recusa um pixel fora do formato', $errado['codigo'] === 422);
+    $navegador->enviar('admin', 'salvar-integracoes', [
+        'CMS_GOOGLE' => ' gtm-ab12cd ',
+        'CMS_PIXEL' => '1234567890',
+        'CMS_GOOGLE_VERIFICACAO' => '<meta name="google-site-verification" content="abc_DEF-123456" />',
+    ]);
+    $env = (string) file_get_contents("$site/mail/.env");
+    confere('grava o Google limpo', str_contains($env, 'CMS_GOOGLE="GTM-AB12CD"'));
+    $verificacao = 'CMS_GOOGLE_VERIFICACAO="abc_DEF-123456"';
+    confere('tira o código da etiqueta do Search Console', str_contains($env, $verificacao));
+    confere('não apaga o resto do .env', str_contains($env, 'CMS_DB='));
+    $vazios = ['CMS_GOOGLE' => '', 'CMS_PIXEL' => '', 'CMS_GOOGLE_VERIFICACAO' => ''];
+    $navegador->enviar('admin', 'salvar-integracoes', $vazios);
+    confere('vazio desliga', str_contains((string) file_get_contents("$site/mail/.env"), 'CMS_PIXEL=""'));
 }
 
 function testarPendencias(Navegador $navegador, string $imagem): void
