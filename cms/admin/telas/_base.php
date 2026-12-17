@@ -8,7 +8,7 @@
  * @var string $conteudo HTML da tela
  * @var array{string, bool}|null $aviso mensagem e se deu certo
  * @var array<string, mixed>|null $usuario null antes de entrar
- * @var list<array{nome: string, links: list<array<string, mixed>>}> $menu os grupos de Telas::menu()
+ * @var list<array{nome: string, links: list<array<string, mixed>>}> $menu os grupos de Menu::grupos()
  */
 
 use Cms\Config;

@@ -1,4 +1,4 @@
-// Regras do JavaScript: npm run lint:js confere, npm run format corrige. As mesmas do esqueleto de site.
+// Regras do JavaScript: npm run lint:js confere, npm run format corrige. As mesmas do Alicerce.
 import js from '@eslint/js';
 import globals from 'globals';
 

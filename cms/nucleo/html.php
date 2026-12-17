@@ -79,11 +79,17 @@ function fonteParaCelular(array $foto): string
 {
     return '<source ' . atributos([
         'media' => '(max-width: 767px)',
-        'srcset' => $foto['srcset'] ?: $foto['src'],
+        'srcset' => $foto['srcset'] ?: semEspacos($foto['src']),
         'sizes' => $foto['srcset'] ? '100vw' : null,
         'width' => $foto['largura'] ?: null,
         'height' => $foto['altura'] ?: null,
     ]) . '>';
+}
+
+/** No srcset, o espaço separa o endereço da largura. */
+function semEspacos(string $endereco): string
+{
+    return str_replace(' ', '%20', $endereco);
 }
 
 /**

@@ -2,6 +2,20 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.17.1 - 2026-12-17
+
+- O texto do link da equipe, em Site no ar, explica que ele vale até ser desativado e que cada vez que alguém abre
+  conta mais 30 dias naquele navegador.
+- Integrações avisa que, com um trecho de código, a página aceita só os scripts dele e os que ele carregar. A regra
+  fica no Alicerce, a partir da 3.4.1.
+- Um painel instalado e ainda sem banco não grava mais uma linha no log a cada página, além do erro da conexão.
+- O menu da lateral saiu do `Telas.php` para o `Menu.php`. Quem montava a tela chama `Menu::grupos()`.
+- **README:** visão geral, requisitos completos e os caminhos e comandos do Alicerce; manutenção e
+  Integrações atualizadas para o que a 3.4.1/4.0.0 já faz.
+- **Foto do celular:** o `srcset` de uma foto cujo caminho tem espaço agora usa `%20`, como no Alicerce
+  (`fonteParaCelular()`, em `cms/nucleo/html.php`).
+- **GitHub:** `.github` com a verificação a cada envio e o Dependabot; `AGENTS.md` no `.gitignore`.
+
 ## 0.17.0 - 2026-12-17
 
 - **Páginas:** `Cms\Paginas` junta o que toda página do painel repete. `Paginas::camposDeSeo()` dá os campos de SEO,

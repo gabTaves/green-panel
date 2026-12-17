@@ -35,7 +35,7 @@ final class Resposta
     {
         $usuario = Sessao::usuario();
         $dados += ['tela' => $tela, 'usuario' => $usuario, 'aviso' => null];
-        $moldura = ['conteudo' => parte($tela, $dados), 'menu' => $usuario ? Telas::menu($tela) : []];
+        $moldura = ['conteudo' => parte($tela, $dados), 'menu' => $usuario ? Menu::grupos($tela) : []];
 
         echo parte('_base', $dados + $moldura);
     }

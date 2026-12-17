@@ -1,6 +1,35 @@
 # Green Panel
 
-CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar nada na hospedagem.
+CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
+nada na hospedagem. Versão atual: 0.17.1; testada com o Alicerce 4.0.0.
+
+É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
+Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito
+com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
+
+## O que ele faz
+
+- **Conteúdo:** módulos para banner, galeria, agenda, contato (com redes sociais, WhatsApp e Vimeo),
+  mapa e pop-up. O administrador liga e desliga os que o site usa, e o conteúdo fica guardado.
+- **Páginas:** cada página pode ter textos e SEO (título, descrição, compartilhamento, canonical,
+  noindex e nofollow), com prévia do Google, e esconder partes como o mapa.
+- **Rascunho e publicação:** salva rascunho, mostra na prévia, publica e desfaz; o site só vê o que foi
+  publicado.
+- **Prévia ao vivo:** clicar num campo leva à página e destaca o bloco que ele muda.
+- **Dois papéis:** administrador e editor.
+- **Cópias de segurança:** cópia diária do banco (guarda as 7 últimas) e um `.zip` com o banco e as fotos.
+- **Integrações:** Google (Analytics, Tag Manager e Ads), Pixel da Meta, verificação do Search Console
+  e trechos de código.
+- **E-mail e manutenção:** SMTP em E-mail; Site no ar liga a manutenção com a página de `manutencao/`.
+- **Registro:** guarda as mudanças por 1 ano e os acessos por 180 dias.
+
+## Requisitos
+
+- PHP 8.0 ou mais novo (testado em 8.0, 8.3 e 8.5)
+- Extensões `gd`, `mbstring` e `pdo`; a classe `ZipArchive` para as cópias
+- SQLite (o padrão) ou MySQL
+- Apache 2.4 com `.htaccess` (ou o equivalente no Nginx; veja "Regras")
+- Composer; Node 26 para `npm run lint` e os testes de desenvolvimento
 
 ## Abrir no computador
 
@@ -26,12 +55,18 @@ CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto c
 
 ## Pôr num site que já existe
 
+**Num site feito com o Alicerce, não copie o painel à mão.** No Alicerce, rode
+`npm run painel -- --site <pasta>`; ele copia o `cms/`, atualiza o que precisa e mantém o conteúdo, os
+módulos próprios e o `cms/config.php`. O `npm run novo` também pergunta se leva o painel. O passo a
+passo abaixo é para sites que não usam o Alicerce.
+
 1. Copie a pasta `cms/` para a raiz do site.
 2. O site precisa do PHPMailer e do phpdotenv: `composer require phpmailer/phpmailer vlucas/phpdotenv`.
 3. Junte ao `mail/.env` as linhas `CMS_` do `mail/.env.example`.
 4. Preencha `cms/config.php` e abra `cms/admin/`. As pastas `dados/` e `uploads/` são criadas nessa hora, já protegidas.
 
-Para atualizar, copie de novo a pasta `cms/`, menos o `config.php`. As tabelas se atualizam ao abrir o painel.
+Para atualizar num site que não usa o Alicerce, copie de novo a pasta `cms/`, menos o `config.php`; num
+site do Alicerce, use `npm run painel`. As tabelas se atualizam ao abrir o painel.
 
 ## Criar um módulo
 
@@ -39,7 +74,7 @@ Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de mod
 
 - `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`. O nome dela começa com `mod_`.
-- `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página. Um site feito com o esqueleto não usa este arquivo: lá, o bloco fica em `inc/blocos/`, e `npm run modulo` cria os dois.
+- `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página. Um site feito com o Alicerce não usa este arquivo: lá, o bloco fica em `inc/blocos/`, e `npm run modulo` cria os dois.
 
 Tipos de campo:
 
@@ -105,28 +140,38 @@ No código, a linha `modulos` do `cms/config.php` diz quais módulos o site tem 
 
 ## Site no ar ou em manutenção
 
-Crie a pasta `manutencao/` na raiz do site, com um `index.php` ou `index.html`, e o menu ganha **Site no ar**. Com a manutenção ligada, os visitantes vão para essa página, e quem entrou no painel vê o site. Use endereços relativos nela (`css/...`, e não `/css/...`).
+Num site feito com o Alicerce, a regra já está no `.htaccess` (seção "Manutenção"), e o menu ganha
+**Site no ar** quando existe a pasta `manutencao/` na raiz. A pasta pode ter uma página só ou o site
+antigo inteiro:
 
-Só com isso, o endereço vira `/manutencao/`. Para ele não mudar, acrescente ao `.htaccess` do site, antes das outras regras de endereço:
+- Com a manutenção ligada, os visitantes veem a pasta `manutencao/` sem o endereço mudar. Quem entrou
+  no painel (cookie `cms_ver`) continua vendo o site novo.
+- Um endereço que existe na pasta abre o arquivo de lá: `/` abre `manutencao/index.php`; `/game` abre
+  `manutencao/game.php`.
+- Um endereço que ela não tem abre `manutencao/404.php` ou, sem esse arquivo, a página inicial da
+  manutenção.
+- **Uma página só:** faça `manutencao/index.php` começar com
+  `<?php http_response_code(503); header('Retry-After: 86400'); ?>`, para o Google saber que a parada
+  é passageira. **O site antigo inteiro:** copie-o para `manutencao/`. Use endereços relativos na
+  página da manutenção (`css/...`, e não `/css/...`).
+- Para o site já subir em manutenção, envie um arquivo vazio em `dados/manutencao/ligada.txt`.
 
-```apache
-# %1 é a pasta do site no endereço: "/" num domínio
-RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
-RewriteRule ^(.*)$ - [E=PASTA_DO_SITE:%1]
-# quem entrou no painel tem um cookie com o código que está em dados/manutencao/
-RewriteCond %{HTTP_COOKIE} (?:^|;\s*)cms_ver=([a-f0-9]{32})(?:;|$)
-RewriteCond %{DOCUMENT_ROOT}%{ENV:PASTA_DO_SITE}dados/manutencao/%1.txt -f
-RewriteRule ^ - [E=PODE_VER:sim]
-RewriteCond %{ENV:PODE_VER} !=sim
-RewriteCond %{DOCUMENT_ROOT}%{ENV:PASTA_DO_SITE}dados/manutencao/ligada.txt -f
-RewriteRule ^(?!cms/|manutencao/|\.well-known/)(.*)$ manutencao/$1 [L]
-```
-
-Para o site já subir em manutenção, envie um arquivo vazio em `dados/manutencao/ligada.txt`.
+Para um site que não usa o Alicerce, copie a seção "Manutenção" do `.htaccess` do Alicerce para o
+`.htaccess` dele, antes das outras regras de endereço: é a regra completa, com o cookie da equipe, os
+arquivos da manutenção, o 404 dela e a página inicial como último recurso.
 
 ## Integrações
 
-Em **Integrações**, o administrador preenche o código do Google (Analytics `G-`, Tag Manager `GTM-` ou Ads `AW-`), o Pixel da Meta, a verificação do Search Console e trechos de código para o começo do `<head>` e o fim do `<body>`. Ficam na tabela `cms_ajustes`. O site lê com `cmsIntegracoes()`, que só devolve os códigos em formato certo. Ligue os serviços no `Content-Security-Policy` do `.htaccess`; os `<script>` dos trechos precisam de um nonce, que o site põe ao mostrar.
+Em **Integrações**, o administrador preenche o código do Google (Analytics `G-`, Tag Manager `GTM-` ou
+Ads `AW-`), o Pixel da Meta, a verificação do Search Console e trechos de código para o começo do
+`<head>` e o fim do `<body>`. Ficam na tabela `cms_ajustes`. O site lê com `cmsIntegracoes()`, que só
+devolve os códigos em formato certo.
+
+Num site feito com o Alicerce, o `header.php` já usa esses dados: o Google e o Pixel só entram no site
+no ar, nunca na prévia. Os trechos de código ganham um nonce e, com um trecho preenchido, a página
+aceita só os scripts com o nonce e os que eles carregarem (`'strict-dynamic'`); os scripts do
+`header.php` e do `footer.php` já levam o nonce. Veja "Scripts e segurança" no README do Alicerce. Em
+outro site, o arquivo que mostra as integrações precisa fazer o mesmo.
 
 ## E-mail
 
@@ -137,6 +182,10 @@ Em **E-mail**, o administrador preenche o SMTP, quem recebe os contatos e o ende
 O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últimas 7 em `dados/copias/`. Em **Cópias**, o administrador baixa uma delas ou um `.zip` com o banco e as fotos. O `.zip` traz um `LEIA-ME.txt` com os passos para voltar. Guarde essa cópia fora da hospedagem: as automáticas ficam no mesmo servidor do site.
 
 ## Mostrar no site
+
+Esta parte é para sites que não usam o Alicerce. Num site do Alicerce, o `inc/painel.php` já carrega o
+painel e os blocos são chamados por `bloco('banner')` (veja "Blocos prontos" no README dele); o resto
+abaixo, sobre dados fora do bloco, mapa e prévia, vale para os dois.
 
 No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo.
 
@@ -169,17 +218,17 @@ O [guia de código](docs/guia-de-codigo.md) mostra como os arquivos são escrito
 
 ## Testes
 
-`npm run lint` verifica a escrita do PHP, do JavaScript e do CSS, com as mesmas regras do esqueleto de site, e `npm run format` corrige o que der.
+`npm run lint` verifica a escrita do PHP, do JavaScript e do CSS, com as mesmas regras do Alicerce, e `npm run format` corrige o que der.
 
 `composer test` roda tudo no SQLite e repete no MySQL, se houver um no computador. Usa uma pasta e um banco temporários, apagados no fim.
 
-O JavaScript do painel é testado no esqueleto de site, com `npm run testar:painel`, que usa um navegador de verdade.
+O JavaScript do painel é testado no Alicerce, com `npm run testar:painel`, que usa um navegador de verdade. Precisa do Green Panel ao lado do Alicerce.
 
 Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos de `testes/` sumirem, confira a quarentena.
 
 ## Versões
 
-O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.17.0`.
+O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.17.1`.
 
 ## Contribuir
 
@@ -187,4 +236,4 @@ O [CONTRIBUTING.md](CONTRIBUTING.md) diz como preparar o computador, as regras e
 
 ## Licença
 
-MIT: veja `LICENSE`. A fonte Space Grotesk, em `cms/admin/assets/fontes/`, usa a licença OFL, que está na mesma pasta.
+MIT: veja o [LICENSE](LICENSE). A fonte Space Grotesk, em `cms/admin/assets/fontes/`, usa a licença OFL, que está na mesma pasta.

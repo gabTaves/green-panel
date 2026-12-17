@@ -72,11 +72,15 @@ function cmsSeo(string $modulo, array $proprio = []): array
 /** @return array<string, string> google, pixel, verificacao, trecho_head e trecho_fim, de Integrações */
 function cmsIntegracoes(): array
 {
+    $vazio = array_fill_keys(['google', 'pixel', 'verificacao', 'trecho_head', 'trecho_fim'], '');
+    if (!Cms\Banco::conectado()) { // o erro da conexão já foi para o log, no começo deste arquivo
+        return $vazio;
+    }
     try {
         return Cms\Integracoes::doSite();
     } catch (Throwable $erro) {
         error_log('cms: ' . $erro->getMessage());
 
-        return array_fill_keys(['google', 'pixel', 'verificacao', 'trecho_head', 'trecho_fim'], '');
+        return $vazio;
     }
 }

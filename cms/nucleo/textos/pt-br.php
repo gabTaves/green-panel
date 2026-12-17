@@ -252,8 +252,9 @@ return [
     'texto.inicio' => 'Escolha o que você quer mudar no site.',
     'texto.integracoes' => 'Serviços que medem as visitas e os anúncios. Valem só no site no ar, não no computador '
         . 'de testes nem na prévia. Lembre de citar esses serviços na política de privacidade.',
-    'texto.link_equipe_explica' => 'Quem abrir este link vê o site, sem entrar no painel, por 30 dias. Mande só '
-        . 'para a equipe: qualquer pessoa com ele vê o site. Ao desativar, ele para de funcionar para todos.',
+    'texto.link_equipe_explica' => 'Quem abrir este link vê o site sem entrar no painel. Cada vez que a pessoa abre, '
+        . 'vale por mais 30 dias naquele navegador. O link continua funcionando até você desativar ou pôr o site no '
+        . 'ar. Mande só para a equipe: qualquer pessoa com ele vê o site.',
     'texto.link_vencido' => 'Este link não vale mais. Cada link funciona uma única vez, por até 1 hora.',
     'texto.lista_vazia' => 'Nada por aqui ainda. Crie o primeiro no botão acima.',
     'texto.mais_pendentes' => 'Mais %d para publicar',
@@ -297,7 +298,8 @@ return [
     'texto.testar_email' => 'Usa o que está salvo e envia uma mensagem para o seu e-mail.',
     'texto.todos' => 'Todos',
     'texto.trechos' => 'Para outros serviços, cole aqui o código que eles mandam. Ele entra em todas as páginas, '
-        . 'como está: um erro aqui pode quebrar o site.',
+        . 'como está: um erro aqui pode quebrar o site. Os <script> dele ganham uma permissão própria, e a página '
+        . 'passa a aceitar só esses scripts e os que eles carregarem.',
     'texto.versao' => 'Versão %s do painel.',
 
     'titulo.conta' => 'Minha conta',

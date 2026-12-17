@@ -7,3 +7,5 @@ dados/*
 !dados/.htaccess
 uploads/*
 !uploads/.htaccess
+# notas locais de quem trabalha no projeto
+AGENTS.md
