@@ -59,6 +59,8 @@ final class Painel
         'salvar-integracoes' => [Acoes\Servidor::class, 'salvarIntegracoes', 'administrador', 'integracoes'],
         'por-no-ar' => [Acoes\Servidor::class, 'porNoAr', 'administrador', 'no-ar'],
         'por-em-manutencao' => [Acoes\Servidor::class, 'porEmManutencao', 'administrador', 'no-ar'],
+        'criar-link-equipe' => [Acoes\Servidor::class, 'criarLinkDaEquipe', 'administrador', 'no-ar'],
+        'apagar-link-equipe' => [Acoes\Servidor::class, 'apagarLinkDaEquipe', 'administrador', 'no-ar'],
         'desfazer' => [Acoes\Administracao::class, 'desfazer', 'administrador', 'registro'],
     ];
 
@@ -75,6 +77,9 @@ final class Painel
                 Registro::limpar();
             }
             Sessao::iniciar();
+            if (self::entrouPeloLinkDaEquipe()) {
+                return;
+            }
             if (Sessao::usuario()) {
                 Manutencao::liberarNavegador();
             }
@@ -88,6 +93,17 @@ final class Painel
             http_response_code(500);
             Resposta::tela('erro', ['titulo' => t('titulo.erro')]);
         }
+    }
+
+    /** O link da equipe (Site no ar) leva ao site já liberado, sem passar pelo login. */
+    private static function entrouPeloLinkDaEquipe(): bool
+    {
+        if (!isset($_GET['equipe']) || !Manutencao::entrarPeloLink(textoOuVazio($_GET['equipe']))) {
+            return false;
+        }
+        header('Location: ' . Site::base(), true, 302);
+
+        return true;
     }
 
     private static function executar(): void

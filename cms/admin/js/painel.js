@@ -18,5 +18,10 @@ if (avisoDePrivados) {
     conferirPrivados(avisoDePrivados);
 }
 
+// O link da equipe (Site no ar): um clique seleciona o endereço inteiro, pronto para copiar
+for (const campo of document.querySelectorAll('[data-copiar]')) {
+    campo.addEventListener('focus', () => campo.select());
+}
+
 // Numa tela baixa, o menu rola: mostra a página aberta, mesmo quando ela está no fim
 document.querySelector('.lateral [aria-current]')?.scrollIntoView({ block: 'nearest' });

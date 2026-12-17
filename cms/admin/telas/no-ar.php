@@ -5,6 +5,7 @@
  *
  * @var bool $temPagina se existe a página que os visitantes veem na manutenção
  * @var bool $emManutencao
+ * @var string $linkDaEquipe endereço completo, ou vazio quando não há link
  */
 
 use function Cms\atributos;
@@ -29,4 +30,28 @@ $acao = $emManutencao ? 'por-no-ar' : 'por-em-manutencao';
 </form>
 <?php else: ?>
 <p class="dica"><?= e(t('erro.sem_pagina_manutencao')) ?></p>
+<?php endif; ?>
+
+<?php if ($emManutencao): ?>
+<section class="link-da-equipe">
+    <h2><?= e(t('titulo.link_equipe')) ?></h2>
+    <p class="dica"><?= e(t('texto.link_equipe_explica')) ?></p>
+    <form method="post" action="?p=no-ar">
+        <?= camposEscondidos() ?>
+    <?php if ($linkDaEquipe !== ''): ?>
+        <p class="copiar">
+            <input <?= atributos([
+                'type' => 'text',
+                'value' => $linkDaEquipe,
+                'readonly' => true,
+                'aria-label' => t('titulo.link_equipe'),
+                'data-copiar' => true,
+            ]) ?>>
+        </p>
+        <button class="simples" name="acao" value="apagar-link-equipe"><?= e(t('botao.apagar_link_equipe')) ?></button>
+    <?php else: ?>
+        <button name="acao" value="criar-link-equipe"><?= e(t('botao.criar_link_equipe')) ?></button>
+    <?php endif; ?>
+    </form>
+</section>
 <?php endif; ?>

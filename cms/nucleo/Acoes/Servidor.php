@@ -37,6 +37,19 @@ final class Servidor
         Resposta::ir('no-ar');
     }
 
+    public static function criarLinkDaEquipe(): void
+    {
+        Manutencao::criarLinkDaEquipe();
+        Resposta::ir('no-ar');
+    }
+
+    public static function apagarLinkDaEquipe(): void
+    {
+        Manutencao::apagarLinkDaEquipe();
+        Sessao::avisar(t('aviso.link_equipe_apagado'));
+        Resposta::ir('no-ar');
+    }
+
     public static function salvarEmail(): void
     {
         $valores = [

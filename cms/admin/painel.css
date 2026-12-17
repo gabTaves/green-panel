@@ -1222,3 +1222,8 @@ textarea.codigo {
     font-family: ui-monospace, Consolas, monospace;
     font-size: 0.875rem;
 }
+
+/* Site no ar: o link da equipe fica separado dos botões de cima */
+.link-da-equipe {
+    margin-top: 2.5rem;
+}

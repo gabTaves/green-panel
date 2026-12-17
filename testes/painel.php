@@ -601,6 +601,30 @@ function testarManutencao(Navegador $navegador, string $site): void
     confere('e o painel lembra da manutenção', str_contains($lembrete, 'Site em manutenção'));
 
     $navegador->abrir('admin', '?p=no-ar');
+    $navegador->enviar('admin', 'criar-link-equipe');
+    $tela = $navegador->abrir('admin', '?p=no-ar')['texto'];
+    $codigo = preg_match('/\?equipe=([a-f0-9]{32})/', $tela, $achado) ? $achado[1] : '';
+    confere('o administrador cria o link da equipe', $codigo !== '');
+    $navegador->abrir('intruso', '?equipe=' . str_repeat('a', 32));
+    confere('um código inventado não abre o site', !str_contains($navegador->siteComo('intruso'), 'Promoção'));
+    $doAdministrador = array_filter(
+        glob("$site/dados/manutencao/*.txt") ?: [],
+        static fn (string $arquivo): bool => !in_array(basename($arquivo, '.txt'), ['ligada', $codigo], true),
+    );
+    $navegador->abrir('intruso', '?equipe=' . basename((string) reset($doAdministrador), '.txt'));
+    confere('nem o código do cookie de quem entrou', !str_contains($navegador->siteComo('intruso'), 'Promoção'));
+    $entrada = $navegador->abrir('equipe', "?equipe=$codigo");
+    confere('o link leva ao site', $entrada['codigo'] === 302 && $entrada['destino'] !== '');
+    confere('quem abriu o link vê o site sem entrar', str_contains($navegador->siteComo('equipe'), 'Promoção'));
+    confere('o link não dá acesso ao painel', $navegador->abrir('equipe', '?p=inicio')['destino'] !== '');
+    confere('o administrador continua vendo', str_contains($navegador->siteComo('admin'), 'Promoção'));
+    $navegador->abrir('admin', '?p=no-ar');
+    $navegador->enviar('admin', 'apagar-link-equipe');
+    $depois = $navegador->siteComo('equipe');
+    confere('desativado, quem tinha aberto volta à manutenção', !str_contains($depois, 'Promoção'));
+    confere('e o administrador continua vendo', str_contains($navegador->siteComo('admin'), 'Promoção'));
+
+    $navegador->abrir('admin', '?p=no-ar');
     $navegador->enviar('admin', 'por-no-ar');
     confere('de volta no ar para todo mundo', str_contains($navegador->site(), 'Promoção'));
     confere('e o código de quem via é apagado', !glob("$site/dados/manutencao/*"));

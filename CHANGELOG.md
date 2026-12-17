@@ -2,6 +2,11 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.16.0 - 2026-12-17
+
+- Em Site no ar, com o site em manutenção, o administrador cria um link para a equipe conferir. Quem abre o link vê
+  o site por 30 dias, sem entrar no painel. Ao desativar, o link para de funcionar para todos.
+
 ## 0.15.1 - 2026-12-17
 
 - O aviso de arquivos privados abertos aparecia sem motivo com o site em manutenção: o bloqueio redireciona para a

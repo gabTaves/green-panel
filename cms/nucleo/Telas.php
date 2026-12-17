@@ -54,6 +54,7 @@ final class Telas
                 'titulo' => t('titulo.no_ar'),
                 'temPagina' => Manutencao::temPagina(),
                 'emManutencao' => Manutencao::ligada(),
+                'linkDaEquipe' => self::linkDaEquipe(),
             ],
             'registro' => self::registro(pedido('quem')),
         };
@@ -84,6 +85,22 @@ final class Telas
         $parametros = ['p' => $item === null ? 'modulo' : 'item', 'm' => $slug];
 
         return '?' . http_build_query($parametros + array_filter(['id' => $item]));
+    }
+
+    /** O endereço completo do link da equipe, para copiar e mandar. Vazio quando não há link. */
+    private static function linkDaEquipe(): string
+    {
+        $codigo = Manutencao::linkDaEquipe();
+        if ($codigo === '') {
+            return '';
+        }
+        $site = rtrim(Config::ler('CMS_URL'), '/');
+        $painel = $site !== ''
+            ? "$site/cms/admin/"
+            : (Sessao::https() ? 'https' : 'http') . '://' . textoOuVazio($_SERVER['HTTP_HOST'] ?? '')
+                . strtok(textoOuVazio($_SERVER['REQUEST_URI'] ?? ''), '?');
+
+        return "$painel?equipe=$codigo";
     }
 
     /** @return array<string, string|int> módulo e item do pedido, para voltar à mesma tela */
