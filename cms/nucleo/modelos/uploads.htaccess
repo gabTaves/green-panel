@@ -1,0 +1,14 @@
+# Aqui só abrem imagens, e nada é executado
+Require all denied
+<FilesMatch "^[a-z0-9-]+\.(jpg|png|webp)$">
+    Require all granted
+    SetHandler default-handler
+</FilesMatch>
+# O mesmo, para servidores que não conhecem os comandos de cima
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule !^\d{4}/\d\d/[a-z0-9-]+\.(jpg|png|webp)$ - [F]
+</IfModule>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

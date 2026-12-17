@@ -1,0 +1,239 @@
+# Green Panel
+
+CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
+nada na hospedagem. Versão atual: 0.17.1; testada com o Alicerce 4.0.0.
+
+É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
+Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito
+com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
+
+## O que ele faz
+
+- **Conteúdo:** módulos para banner, galeria, agenda, contato (com redes sociais, WhatsApp e Vimeo),
+  mapa e pop-up. O administrador liga e desliga os que o site usa, e o conteúdo fica guardado.
+- **Páginas:** cada página pode ter textos e SEO (título, descrição, compartilhamento, canonical,
+  noindex e nofollow), com prévia do Google, e esconder partes como o mapa.
+- **Rascunho e publicação:** salva rascunho, mostra na prévia, publica e desfaz; o site só vê o que foi
+  publicado.
+- **Prévia ao vivo:** clicar num campo leva à página e destaca o bloco que ele muda.
+- **Dois papéis:** administrador e editor.
+- **Cópias de segurança:** cópia diária do banco (guarda as 7 últimas) e um `.zip` com o banco e as fotos.
+- **Integrações:** Google (Analytics, Tag Manager e Ads), Pixel da Meta, verificação do Search Console
+  e trechos de código.
+- **E-mail e manutenção:** SMTP em E-mail; Site no ar liga a manutenção com a página de `manutencao/`.
+- **Registro:** guarda as mudanças por 1 ano e os acessos por 180 dias.
+
+## Requisitos
+
+- PHP 8.0 ou mais novo (testado em 8.0, 8.3 e 8.5)
+- Extensões `gd`, `mbstring` e `pdo`; a classe `ZipArchive` para as cópias
+- SQLite (o padrão) ou MySQL
+- Apache 2.4 com `.htaccess` (ou o equivalente no Nginx; veja "Regras")
+- Composer; Node 26 para `npm run lint` e os testes de desenvolvimento
+
+## Abrir no computador
+
+1. `composer install`. Para verificar o código, também `npm install`, com o Node 26 (`nvm use 26.15.0`)
+2. Copie `mail/.env.example` para `mail/.env`. Sem ele, o painel usa SQLite.
+3. Abra `cms/admin/` no navegador. No primeiro acesso ele pede o código que está em `dados/primeiro-acesso.txt`.
+
+## Pastas
+
+| Pasta | O que tem |
+| --- | --- |
+| `cms/nucleo/` | banco, login, idiomas, imagens, rascunho e registro. Igual em todos os sites |
+| `cms/nucleo/Acoes/` | o que cada botão do painel faz: entrar, salvar, enviar imagem, apagar |
+| `cms/nucleo/html.php` | funções para montar HTML, como `e()`, `atributos()` e `foto()` |
+| `cms/modulos/` | um módulo por pasta, com as tabelas em `migracoes/` |
+| `cms/admin/telas/` | o HTML do painel. Os que começam com `_` são pedaços usados por outras telas |
+| `cms/admin/telas/campos/` | o HTML de cada tipo de campo |
+| `cms/admin/js/` | o JavaScript do painel, um arquivo por assunto |
+| `cms/nucleo/textos/` | textos da interface, um arquivo por idioma, e os textos fixos dos blocos, em `site.php` |
+| `cms/config.php` | nome e logo do painel, site e idiomas |
+| `dados/` | banco SQLite e códigos. **Nunca envie por FTP**: apagaria o conteúdo do cliente |
+| `uploads/` | imagens enviadas. Também não envie por FTP |
+
+## Pôr num site que já existe
+
+**Num site feito com o Alicerce, não copie o painel à mão.** No Alicerce, rode
+`npm run painel -- --site <pasta>`; ele copia o `cms/`, atualiza o que precisa e mantém o conteúdo, os
+módulos próprios e o `cms/config.php`. O `npm run novo` também pergunta se leva o painel. O passo a
+passo abaixo é para sites que não usam o Alicerce.
+
+1. Copie a pasta `cms/` para a raiz do site.
+2. O site precisa do PHPMailer e do phpdotenv: `composer require phpmailer/phpmailer vlucas/phpdotenv`.
+3. Junte ao `mail/.env` as linhas `CMS_` do `mail/.env.example`.
+4. Preencha `cms/config.php` e abra `cms/admin/`. As pastas `dados/` e `uploads/` são criadas nessa hora, já protegidas.
+
+Para atualizar num site que não usa o Alicerce, copie de novo a pasta `cms/`, menos o `config.php`; num
+site do Alicerce, use `npm run painel`. As tabelas se atualizam ao abrir o painel.
+
+## Criar um módulo
+
+Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
+
+- `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
+- `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`. O nome dela começa com `mod_`.
+- `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página. Um site feito com o Alicerce não usa este arquivo: lá, o bloco fica em `inc/blocos/`, e `npm run modulo` cria os dois.
+
+Tipos de campo:
+
+| Tipo | O que guarda |
+| --- | --- |
+| `texto`, `texto_longo` | texto de uma ou de várias linhas |
+| `url`, `email`, `telefone` | conferidos ao salvar |
+| `rede` | perfil de rede social. A opção `base` completa o endereço de quem digita só o nome |
+| `mapa` | lugar no Google Maps: link de compartilhar, código de incorporar, nome ou endereço |
+| `imagem`, `imagens` | uma foto, ou várias com legenda e ordem |
+| `data`, `hora` | com o calendário do navegador |
+| `escolha` | um item da lista `opcoes` |
+| `sim_nao` | caixa de marcar |
+
+Opções de um campo: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir`, `padrao` e `pagina`, a que a prévia abre quando a pessoa clica nele.
+
+Um formulário longo pode ser dividido em seções que abrem e fecham, com `secoes`, no `modulo.php`:
+
+```php
+'secoes' => [
+    'Início' => ['campos' => ['titulo', 'frase']],
+    'Página Contato' => ['pagina' => 'contato', 'campos' => ['contato_titulo']],
+],
+```
+
+Com `atalho`, a lista ganha um botão que liga e desliga um campo `sim_nao` sem abrir o item, como encerrar uma vaga.
+
+Com `'grupo' => 'Páginas'`, os módulos do mesmo grupo ficam num item só do menu, que abre a lista deles, e saem dos cartões do Início. Serve, por exemplo, para uma página do site por módulo, cada uma com os seus textos e o seu SEO.
+
+Com `'dentro' => 'pagina_portfolio'`, um conteúdo sai do menu e é mudado pela página em que aparece. Na página, uma seção com `'conteudo' => 'portfolio'` mostra o atalho para ele, e uma com `'google' => ['titulo' => 'seo_titulo', 'descricao' => 'seo_descricao', 'titulo_padrao' => '...', 'pagina' => 'portfolio']` mostra como a página pode aparecer no Google.
+
+Ao ler um `modulo.php`, o painel confere as opções e os tipos de campo. Um erro de digitação, como `'unica'` no lugar de `'unico'`, aparece como aviso do PHP, com o nome certo. `Modulos::conferir($modulo)` devolve a mesma lista.
+
+Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
+
+### Páginas do site
+
+Uma página com textos no painel é um módulo com `'unico' => true` e `'grupo' => 'Páginas'`. `Cms\Paginas` dá o que todas repetem:
+
+```php
+use Cms\Paginas;
+
+return [
+    // ...
+    'secoes' => [
+        'Textos' => ['campos' => ['titulo', 'mostrar_mapa']],
+        'SEO' => Paginas::secaoDeSeo('contato', 'Contato'), // prévia do Google com "Contato | <site do config>"
+    ],
+    'campos' => [
+        'titulo' => ['rotulo' => 'Título', 'tipo' => 'texto'],
+        'mostrar_mapa' => Paginas::mostrar('Mostrar o mapa'),
+    ] + Paginas::camposDeSeo(),
+];
+```
+
+Os textos que a página traz antes de alguém mudar ficam num arquivo do site, indicado em `iniciais` no `cms/config.php`, com um grupo por módulo: `['pagina_contato' => ['titulo' => 'Fale com a gente']]`. O formulário abre com eles. No site, `cmsPagina('pagina_contato')` devolve o publicado e, no que faltar, os iniciais, e `cmsSeo('pagina_contato')` devolve todos os campos de SEO. Para a migração já deixar a página publicada, use `Itens::criarPublicado('mod_pagina_contato', $iniciais + ['ordem' => 1])`.
+
+## Ligar e desligar módulos
+
+No painel, o administrador escolhe em **Módulos**. O editor não vê essa tela. Um módulo desligado sai do menu e do site na hora, e o conteúdo fica guardado.
+
+No código, a linha `modulos` do `cms/config.php` diz quais módulos o site tem e a ordem do menu. O que não está nela não aparece nem para o administrador.
+
+## Site no ar ou em manutenção
+
+Num site feito com o Alicerce, a regra já está no `.htaccess` (seção "Manutenção"), e o menu ganha
+**Site no ar** quando existe a pasta `manutencao/` na raiz. A pasta pode ter uma página só ou o site
+antigo inteiro:
+
+- Com a manutenção ligada, os visitantes veem a pasta `manutencao/` sem o endereço mudar. Quem entrou
+  no painel (cookie `cms_ver`) continua vendo o site novo.
+- Um endereço que existe na pasta abre o arquivo de lá: `/` abre `manutencao/index.php`; `/game` abre
+  `manutencao/game.php`.
+- Um endereço que ela não tem abre `manutencao/404.php` ou, sem esse arquivo, a página inicial da
+  manutenção.
+- **Uma página só:** faça `manutencao/index.php` começar com
+  `<?php http_response_code(503); header('Retry-After: 86400'); ?>`, para o Google saber que a parada
+  é passageira. **O site antigo inteiro:** copie-o para `manutencao/`. Use endereços relativos na
+  página da manutenção (`css/...`, e não `/css/...`).
+- Para o site já subir em manutenção, envie um arquivo vazio em `dados/manutencao/ligada.txt`.
+
+Para um site que não usa o Alicerce, copie a seção "Manutenção" do `.htaccess` do Alicerce para o
+`.htaccess` dele, antes das outras regras de endereço: é a regra completa, com o cookie da equipe, os
+arquivos da manutenção, o 404 dela e a página inicial como último recurso.
+
+## Integrações
+
+Em **Integrações**, o administrador preenche o código do Google (Analytics `G-`, Tag Manager `GTM-` ou
+Ads `AW-`), o Pixel da Meta, a verificação do Search Console e trechos de código para o começo do
+`<head>` e o fim do `<body>`. Ficam na tabela `cms_ajustes`. O site lê com `cmsIntegracoes()`, que só
+devolve os códigos em formato certo.
+
+Num site feito com o Alicerce, o `header.php` já usa esses dados: o Google e o Pixel só entram no site
+no ar, nunca na prévia. Os trechos de código ganham um nonce e, com um trecho preenchido, a página
+aceita só os scripts com o nonce e os que eles carregarem (`'strict-dynamic'`); os scripts do
+`header.php` e do `footer.php` já levam o nonce. Veja "Scripts e segurança" no README do Alicerce. Em
+outro site, o arquivo que mostra as integrações precisa fazer o mesmo.
+
+## E-mail
+
+Em **E-mail**, o administrador preenche o SMTP, quem recebe os contatos e o endereço do site. O painel grava no `mail/.env`, sem mexer nas outras linhas, e envia um teste. O PHP precisa ter permissão para gravar na pasta `mail/`. O banco de dados não é configurado ali, porque um erro deixaria todos sem acesso.
+
+## Cópias de segurança
+
+O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últimas 7 em `dados/copias/`. Em **Cópias**, o administrador baixa uma delas ou um `.zip` com o banco e as fotos. O `.zip` traz um `LEIA-ME.txt` com os passos para voltar. Guarde essa cópia fora da hospedagem: as automáticas ficam no mesmo servidor do site.
+
+## Mostrar no site
+
+Esta parte é para sites que não usam o Alicerce. Num site do Alicerce, o `inc/painel.php` já carrega o
+painel e os blocos são chamados por `bloco('banner')` (veja "Blocos prontos" no README dele); o resto
+abaixo, sobre dados fora do bloco, mapa e prévia, vale para os dois.
+
+No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo.
+
+Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Os textos de uma página, com os iniciais no que faltar, vêm de `cmsPagina()`. Vem sem escapar: mostre com `Cms\e()`. `Cms\numeroCompleto()` devolve o número pronto para o link do WhatsApp, e `Cms\linkDeTelefone()`, o endereço completo do link para ligar.
+
+O campo `mapa` chega ao bloco com `nome`, `abrir` (link) e `incorporar` (endereço para o `<iframe>`). Um link curto do Google (`maps.app.goo.gl`) é aberto pelo servidor ao salvar, então a hospedagem precisa deixar o PHP acessar a internet. Se ela bloquear, use o código de "Incorporar um mapa". Se o site tiver `Content-Security-Policy`, libere `https://www.google.com` em `frame-src`.
+
+A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. Para um módulo em que cada item tem a sua página, use `{id}`, como em `'portfolio' => 'portfolio/{id}'`: entra o número do item, ou 0 enquanto ele é novo. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
+
+Ao clicar num campo, a prévia rola até o bloco do módulo e faz um contorno em volta. Para destacar só o que o campo muda, marque o elemento. Fora da prévia, a marca não aparece:
+
+```php
+<h2<?= Cms\Previa::marca('agenda', 'titulo', $evento['id']) ?>><?= e($evento['titulo']) ?></h2>
+```
+
+Num módulo de item único, deixe o número de fora. Um elemento pode ter mais de um campo: `'titulo link'`. Um campo de várias fotos leva a marca em cada foto, na ordem.
+
+## Escrever código
+
+O [guia de código](docs/guia-de-codigo.md) mostra como os arquivos são escritos, com exemplos.
+
+## Regras
+
+- Módulos gravam com `Itens` e leem no site com `Itens::noSite()`, que só devolve o que foi publicado. Na prévia, devolve também os rascunhos.
+- Coluna `traduzivel` guarda um valor por idioma. Use `Idiomas::juntar()` para gravar e `Idiomas::texto()` para mostrar.
+- Uma migração publicada não muda mais: crie a próxima.
+- No site, preencha `CMS_URL` no `mail/.env`, senão a recuperação de senha não envia o link.
+- O Registro guarda as mudanças por 1 ano e os acessos por 180 dias. Para mudar, veja o começo de `cms/nucleo/Registro.php`.
+- As pastas privadas são protegidas por `.htaccess`. Numa hospedagem sem suporte a ele (Nginx puro), bloqueie `dados/`, `mail/` e `vendor/` na configuração do servidor.
+
+## Testes
+
+`npm run lint` verifica a escrita do PHP, do JavaScript e do CSS, com as mesmas regras do Alicerce, e `npm run format` corrige o que der.
+
+`composer test` roda tudo no SQLite e repete no MySQL, se houver um no computador. Usa uma pasta e um banco temporários, apagados no fim.
+
+O JavaScript do painel é testado no Alicerce, com `npm run testar:painel`, que usa um navegador de verdade. Precisa do Green Panel ao lado do Alicerce.
+
+Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos de `testes/` sumirem, confira a quarentena.
+
+## Versões
+
+O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.17.1`.
+
+## Contribuir
+
+O [CONTRIBUTING.md](CONTRIBUTING.md) diz como preparar o computador, as regras e os testes. Para uma falha de segurança, veja o [SECURITY.md](SECURITY.md): não abra issue pública.
+
+## Licença
+
+MIT: veja o [LICENSE](LICENSE). A fonte Space Grotesk, em `cms/admin/assets/fontes/`, usa a licença OFL, que está na mesma pasta.

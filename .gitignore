@@ -1,0 +1,13 @@
+vendor/
+node_modules/
+mail/.env
+ftpsync.settings
+testes/tmp/
+dados/*
+!dados/.htaccess
+uploads/*
+!uploads/.htaccess
+# notas locais de quem trabalha no projeto
+AGENTS.md
+# backups locais
+_backup/

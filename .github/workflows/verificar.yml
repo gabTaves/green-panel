@@ -1,0 +1,27 @@
+# A cada envio para o GitHub: verifica a escrita do PHP, do JavaScript e do CSS e roda os testes
+name: Verificar
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, mbstring, pdo_sqlite, zip
+          tools: composer
+      - run: npm ci
+      - run: composer install --no-interaction
+      - run: composer audit
+      - run: npm run lint
+      - run: npm test

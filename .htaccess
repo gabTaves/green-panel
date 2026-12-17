@@ -1,0 +1,3 @@
+# Só para abrir este projeto num servidor local. No site, bloqueie também vendor/ e mail/ no .htaccess da raiz.
+RedirectMatch 404 "/(vendor|mail|testes)(/|$)"
+RedirectMatch 404 "/(\.|composer\.|README)"

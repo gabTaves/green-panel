@@ -1,0 +1,14 @@
+# A entrada do painel. As telas, na pasta ao lado, continuam bloqueadas.
+Require all granted
+DirectoryIndex index.php
+
+# O navegador pergunta se o arquivo mudou antes de usar o que guardou. Vale também para os arquivos
+# que o js/painel.js importa, que não levam a versão no endereço.
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

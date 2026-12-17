@@ -1,0 +1,120 @@
+# Mudanças
+
+O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
+
+## 0.17.1 - 2026-12-17
+
+- O texto do link da equipe, em Site no ar, explica que ele vale até ser desativado e que cada vez que alguém abre
+  conta mais 30 dias naquele navegador.
+- Integrações avisa que, com um trecho de código, a página aceita só os scripts dele e os que ele carregar. A regra
+  fica no Alicerce, a partir da 3.4.1.
+- Um painel instalado e ainda sem banco não grava mais uma linha no log a cada página, além do erro da conexão.
+- O menu da lateral saiu do `Telas.php` para o `Menu.php`. Quem montava a tela chama `Menu::grupos()`.
+- **README:** visão geral, requisitos completos e os caminhos e comandos do Alicerce; manutenção e
+  Integrações atualizadas para o que a 3.4.1/4.0.0 já faz.
+- **Foto do celular:** o `srcset` de uma foto cujo caminho tem espaço agora usa `%20`, como no Alicerce
+  (`fonteParaCelular()`, em `cms/nucleo/html.php`).
+- **GitHub:** `.github` com a verificação a cada envio e o Dependabot; `AGENTS.md` no `.gitignore`.
+- **Histórico:** o repositório no GitHub foi recomeçado em 17/12/2026, com um commit só. Este changelog
+  guarda a história das versões anteriores (0.11 a 0.17); as tags antigas não vêm no histórico novo.
+
+## 0.17.0 - 2026-12-17
+
+- **Páginas:** `Cms\Paginas` junta o que toda página do painel repete. `Paginas::camposDeSeo()` dá os campos de SEO,
+  `Paginas::secaoDeSeo('contato', 'Contato')` dá a seção com a prévia do Google, e `Paginas::mostrar('Mostrar o
+  mapa')`, o campo que esconde uma parte da página. O título padrão do Google usa o `site` do `cms/config.php`.
+- **Valores iniciais:** com `'iniciais' => 'inc/textos-iniciais.php'` no `cms/config.php`, o formulário de cada
+  módulo abre com os valores desse arquivo, um grupo por módulo. No site, `cmsPagina('pagina_contato')` devolve o
+  publicado e, no que faltar, os iniciais. `cmsSeo()` devolve o SEO de uma página, com o de um item por cima.
+- **Conferência dos módulos:** ao ler um `modulo.php`, o painel avisa de opção ou tipo de campo que não existe, com o
+  nome parecido (`'unica'`: "Quis dizer 'unico'?"), e de campo citado que falta. `Modulos::conferir()` devolve a
+  lista.
+- `Itens::criarPublicado()` cria um item já publicado, para migrações e conteúdo inicial. `Banco::colunas()` ficou
+  pública.
+- Contato ganha o campo do Vimeo.
+
+## 0.16.0 - 2026-12-17
+
+- Em Site no ar, com o site em manutenção, o administrador cria um link para a equipe conferir. Quem abre o link vê
+  o site por 30 dias, sem entrar no painel. Ao desativar, o link para de funcionar para todos.
+
+## 0.15.1 - 2026-12-17
+
+- O aviso de arquivos privados abertos aparecia sem motivo com o site em manutenção: o bloqueio redireciona para a
+  página inicial, e a conferência seguia o redirecionamento.
+
+## 0.15.0 - 2026-12-17
+
+- Os módulos de um `grupo` viram um item só no menu, como "Páginas", que abre a lista deles com a situação de cada um.
+- Com `'dentro' => 'pagina_x'`, um conteúdo, como os projetos, sai do menu e é mudado pela página em que aparece. Numa seção da página, `'conteudo' => 'portfolio'` mostra o atalho com a contagem e o botão de criar. A lista do conteúdo volta para a página.
+- Com `'google' => [...]` numa seção, ela mostra como a página pode aparecer no Google, com a contagem de letras, enquanto a pessoa digita.
+- **Integrações:** ficam no banco, na tabela `cms_ajustes` (a migração traz o que estava no `mail/.env`). Ganham dois trechos de código, para o começo do `<head>` e o fim do `<body>`.
+
+## 0.14.0 - 2026-12-17
+
+- Com `grupo` no `modulo.php`, os módulos ganham uma categoria própria no menu, antes do Conteúdo, como "Páginas". Eles saem dos cartões do Início.
+- **Integrações:** o administrador preenche o código do Google (Analytics, Tag Manager ou Ads), o Pixel da Meta e a verificação do Search Console. Ficam no `mail/.env`, e o site lê com `cmsIntegracoes()`.
+- Os testes no navegador desligam o OPcache: no PHP 8.5, ele guardava o `modulo.php` mudado pelo teste.
+
+## 0.13.0 - 2026-12-17
+
+- **Prévia:** ao clicar num campo, ela abre a página em que ele aparece, rola até lá e faz um contorno em volta. O site marca os elementos com `Previa::marca()`. Sem as marcas, destaca o bloco inteiro.
+- A prévia de um item pode abrir a página dele, com `{id}` em `paginas`. Enquanto a pessoa digita, só muda o que está diferente: um vídeo na página não recomeça.
+- **Seções:** com `secoes` no `modulo.php`, um formulário longo vira partes que abrem e fecham.
+- **Início:** uma lista mostra o que falta preencher, publicar e configurar.
+- **Listas:** linhas mais baixas. Com `atalho`, um botão liga e desliga um campo sem abrir o item.
+- **Registro:** mostra o nome do item e tem filtro por pessoa.
+- Numa tela pequena, a prévia abre por cima do formulário, no botão "Ver prévia".
+- A opção `novo` troca o texto do botão de criar: "Nova vaga" no lugar de "Novo vaga".
+- Ícones `trabalho` e `escudo`, e `foto_inteira` para logos não serem cortados no Início.
+
+## 0.12.0 - 2026-12-17
+
+- O menu é separado em Conteúdo, Site e Administração. O editor vê só o Conteúdo.
+- O nome de quem entrou e o botão Sair ficam sempre à vista, mesmo com muitos módulos.
+- No celular, o menu abre num botão, com os itens um embaixo do outro. Antes era uma faixa que rolava para o lado.
+
+## 0.11.0 - 2026-12-17
+
+- **Site no ar:** com uma página na pasta `manutencao/`, o administrador põe o site no ar ou em manutenção com um botão. Na manutenção, os visitantes veem essa página, e quem entrou no painel vê o site.
+- **E-mail:** o administrador configura o SMTP, quem recebe os contatos e o endereço do site, e envia um teste. Fica no `mail/.env`, sem precisar abrir o arquivo. A senha nunca aparece na tela nem no Registro.
+
+## 0.10.0 - 2026-12-16
+
+- O Registro mostra quem entrou e quem não conseguiu, com o IP. O e-mail digitado errado não é guardado.
+- Ninguém trava a conta de outra pessoa só com o e-mail dela: 5 erros bloqueiam a conta naquele IP, e 20 tentativas, o IP. Com muitos erros vindos de lugares diferentes, a conta só fica mais lenta.
+- O Registro guarda as mudanças por 1 ano e os acessos por 180 dias. Uma mudança apagada do Registro não pode mais ser desfeita.
+- A tela Registro abre mais rápido, e as tabelas têm título em todas as colunas.
+
+## 0.9.3 - 2026-12-16
+
+- Testado no PHP 8.0, 8.3 e 8.5, sem avisos. No 8.5, duas opções do MySQL e o `curl_close` estavam obsoletos.
+- Os testes do painel agora enxergam os avisos do PHP mesmo quando o `php.ini` não os registra.
+
+## 0.9.2 - 2026-12-16
+
+- Depois de atualizar o painel, o navegador usa o CSS e o JavaScript novos na hora.
+- Apagar uma imagem pede confirmação.
+- Links para ligar funcionam com 0800, 4004 e números sem DDD.
+- Erros do PHP nunca aparecem na tela do painel, só no registro do servidor.
+
+## 0.9.1 - 2026-12-16
+
+- O site busca todas as fotos de um módulo numa consulta só, e a lista de módulos desligados, uma vez por página.
+- As letras do painel acompanham o tamanho de fonte escolhido no navegador.
+
+## 0.9.0 - 2026-12-16
+
+Primeira versão com número.
+
+- Cópias de segurança: uma do banco por dia e, para baixar, o banco com as fotos.
+- Todas as imagens e todo o registro aparecem, divididos em páginas.
+- Aviso para o administrador quando a hospedagem deixa abrir os arquivos privados, e segunda trava nos `.htaccess`.
+- Telefone com o código do país e sem `+` gera o link certo.
+- Verificação do código com `npm run lint`. Precisa do Node 26, como o esqueleto de site. O painel em si não usa Node.
+
+Para quem tem módulos próprios:
+
+- `Cms\imagem()` agora é `Cms\foto($imagem, $alt, $tamanho, $celular, $atributos)`. No lugar de `adiar: false`, use `['loading' => 'eager']`.
+- `Cms\telefone()` agora é `Cms\numeroCompleto()`.
+- A tabela de um módulo precisa começar com `mod_`.
