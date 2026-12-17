@@ -56,6 +56,12 @@ final class Navegador
         return (string) file_get_contents("http://$this->endereco/index.php$parametros");
     }
 
+    /** A página do site, como vê quem entrou no painel. */
+    public function siteComo(string $pessoa): string
+    {
+        return $this->pedirEndereco($pessoa, '/index.php')['texto'];
+    }
+
     /** Envia uma imagem do jeito que o JavaScript do painel envia. Devolve o número dela. */
     public function enviarImagem(string $pessoa): string
     {
@@ -108,7 +114,16 @@ final class Navegador
      */
     private function pedir(string $pessoa, string $caminho, ?array $campos = null): array
     {
-        $pedido = curl_init("http://$this->endereco/cms/admin/index.php$caminho");
+        return $this->pedirEndereco($pessoa, "/cms/admin/index.php$caminho", $campos);
+    }
+
+    /**
+     * @param array<string, string|CURLFile>|null $campos
+     * @return array{codigo: int, texto: string, destino: string}
+     */
+    private function pedirEndereco(string $pessoa, string $caminho, ?array $campos = null): array
+    {
+        $pedido = curl_init("http://$this->endereco$caminho");
         curl_setopt_array($pedido, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HEADER => true,

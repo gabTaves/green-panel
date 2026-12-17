@@ -245,7 +245,7 @@ final class Site
     }
 
     /** Pasta do site no endereço, com barra no fim: "/" num domínio, "/projeto/" no computador. */
-    private static function base(): string
+    public static function base(): string
     {
         $caminhoReal = static fn (string $caminho): string => str_replace('\\', '/', (string) realpath($caminho));
         $pagina = $caminhoReal((string) $_SERVER['SCRIPT_FILENAME']);

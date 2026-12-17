@@ -24,6 +24,8 @@ function testarPainel(string $site): void
         testarImagemEmUso($navegador, $imagem);
         testarModulos($navegador, $imagem);
         testarCopias($navegador, $site);
+        testarManutencao($navegador, $site);
+        testarEmail($navegador, $site);
         testarTelas($navegador);
         testarSaida($navegador, $site, $senha);
 
@@ -435,10 +437,92 @@ function bannersDaCopia(string $copia, string $site): array
     }
 }
 
+function testarManutencao(Navegador $navegador, string $site): void
+{
+    $semPagina = $navegador->abrir('admin', '?p=inicio')['texto'];
+    confere('sem a pasta manutencao, a opção não aparece no menu', !str_contains($semPagina, '?p=no-ar'));
+    $navegador->abrir('admin', '?p=no-ar');
+    confere('nem liga', $navegador->enviar('admin', 'por-em-manutencao')['codigo'] === 422);
+
+    mkdir("$site/manutencao");
+    file_put_contents("$site/manutencao/index.php", 'PAGINA DE MANUTENCAO');
+    $doEditor = $navegador->enviar('edu', 'por-em-manutencao')['destino'];
+    confere('editor não liga a manutenção', $doEditor === '?p=inicio');
+    confere('e o site continua no ar', !str_contains($navegador->site(), 'PAGINA DE MANUTENCAO'));
+
+    $navegador->abrir('admin', '?p=no-ar');
+    confere('administrador liga', $navegador->enviar('admin', 'por-em-manutencao')['destino'] === '?p=no-ar');
+    confere('visitante vê a página de manutenção', $navegador->site() === 'PAGINA DE MANUTENCAO');
+    confere('quem ligou vê o site', str_contains($navegador->siteComo('admin'), 'Promoção'));
+    $estranho = $navegador->siteComo('estranho');
+    confere('a hospedagem não guarda a página', (bool) preg_match('/^Cache-Control: no-store/mi', $estranho));
+    $navegador->abrir('edu', '?p=inicio');
+    confere('quem já tinha entrado no painel também vê', str_contains($navegador->siteComo('edu'), 'Promoção'));
+    $lembrete = $navegador->abrir('edu', '?p=inicio')['texto'];
+    confere('e o painel lembra da manutenção', str_contains($lembrete, 'Site em manutenção'));
+
+    $navegador->abrir('admin', '?p=no-ar');
+    $navegador->enviar('admin', 'por-no-ar');
+    confere('de volta no ar para todo mundo', str_contains($navegador->site(), 'Promoção'));
+    confere('e o código de quem via é apagado', !glob("$site/dados/manutencao/*"));
+}
+
+function testarEmail(Navegador $navegador, string $site): void
+{
+    $senha = 'com espaço # "aspas" \\barra $cifrao \'simples\'';
+    $email = [
+        'SMTP_HOST' => 'smtp.exemplo.com',
+        'SMTP_SECURE' => 'ssl',
+        'SMTP_PORT' => '465',
+        'SMTP_USER' => 'site@exemplo.com',
+        'SMTP_PASS' => $senha,
+        'MAIL_FROM' => 'site@exemplo.com',
+        'MAIL_FROM_NAME' => 'Ação & Cia',
+        'MAIL_TO' => 'ana@exemplo.com, edu@exemplo.com',
+        'CMS_URL' => 'https://exemplo.com/',
+    ];
+    $salvar = static fn (array $campos): array => $navegador->enviar('admin', 'salvar-email', $campos + $email);
+    $guardado = static fn (): array => Dotenv\Dotenv::createArrayBacked("$site/mail")->load();
+    $antes = $guardado();
+
+    confere('editor não abre o e-mail', $navegador->abrir('edu', '?p=email')['destino'] === '?p=inicio');
+    $navegador->abrir('admin', '?p=email');
+    confere('sem senha, não salva', $salvar(['SMTP_PASS' => ''])['codigo'] === 422);
+    confere('remetente errado é recusado', $salvar(['MAIL_FROM' => 'x'])['codigo'] === 422);
+    confere('quebra de linha é recusada', $salvar(['MAIL_FROM_NAME' => "A\nCMS_DB=mysql"])['codigo'] === 422);
+    confere('endereço com javascript é recusado', $salvar(['CMS_URL' => 'javascript:alert(1)'])['codigo'] === 422);
+    confere('e nada mudou no .env', $guardado() === $antes);
+
+    confere('salva', $salvar([])['destino'] === '?p=email');
+    $depois = $guardado();
+    confere('a senha volta igual, com qualquer sinal', $depois['SMTP_PASS'] === $senha);
+    confere('com os outros campos', $depois['MAIL_FROM_NAME'] === 'Ação & Cia' && $depois['SMTP_PORT'] === '465');
+    confere('o endereço fica sem barra no fim', $depois['CMS_URL'] === 'https://exemplo.com');
+    $outros = array_diff_key($antes, $email);
+    confere('e o que já estava no .env continua', array_intersect_key($depois, $outros) === $outros);
+
+    $tela = $navegador->abrir('admin', '?p=email')['texto'];
+    confere('a senha não aparece na tela', !str_contains($tela, 'cifrao') && str_contains($tela, 'uma senha guardada'));
+    $navegador->enviar('admin', 'salvar-email', ['SMTP_PASS' => '', 'MAIL_FROM_NAME' => 'Outro'] + $email);
+    confere('em branco, continua a senha guardada', $guardado()['SMTP_PASS'] === $senha);
+    $outroServidor = $salvar(['SMTP_PASS' => '', 'SMTP_HOST' => 'smtp.invasor.com']);
+    confere('trocar o servidor pede a senha de novo', $outroServidor['codigo'] === 422);
+
+    $enviados = static fn (): int => count(glob("$site/dados/emails/*.txt") ?: []);
+    $quantos = $enviados();
+    $navegador->abrir('admin', '?p=email');
+    $navegador->enviar('admin', 'testar-email');
+    confere('envia o teste', $enviados() === $quantos + 1);
+    $registro = $navegador->abrir('admin', '?p=registro')['texto'];
+    $anotou = str_contains($registro, 'Alterou: E-mail');
+    confere('o registro anota sem a senha', $anotou && !str_contains($registro, 'cifrao'));
+}
+
 function testarTelas(Navegador $navegador): void
 {
     $telas = [
         'inicio', 'imagens', 'conta', 'usuarios', 'usuario', 'usuario&id=2', 'modulos', 'copias', 'registro',
+        'email', 'no-ar',
         'modulo&m=banner', 'item&m=banner',
         'modulo&m=galeria', 'item&m=galeria&id=1',
         'modulo&m=agenda', 'item&m=agenda',

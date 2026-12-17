@@ -45,6 +45,12 @@ final class Telas
                 'ligados' => array_keys(Modulos::lista()),
             ],
             'copias' => ['titulo' => t('titulo.copias'), 'copias' => Copias::lista()],
+            'email' => self::email(),
+            'no-ar' => [
+                'titulo' => t('titulo.no_ar'),
+                'temPagina' => Manutencao::temPagina(),
+                'emManutencao' => Manutencao::ligada(),
+            ],
             'registro' => ['titulo' => t('titulo.registro')] + self::pagina('cms_registro', self::REGISTROS_NA_TELA),
         };
     }
@@ -72,6 +78,10 @@ final class Telas
         $menu[] = $link('?p=imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
         if (Sessao::administrador()) {
             $emUsuarios = in_array($tela, ['usuarios', 'usuario'], true);
+            if (Manutencao::temPagina() || Manutencao::ligada()) {
+                $menu[] = $link('?p=no-ar', t('titulo.no_ar'), 'no_ar', $tela === 'no-ar');
+            }
+            $menu[] = $link('?p=email', t('titulo.email'), 'email', $tela === 'email');
             $menu[] = $link('?p=usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios);
             $menu[] = $link('?p=modulos', t('titulo.modulos'), 'modulos', $tela === 'modulos');
             $menu[] = $link('?p=copias', t('titulo.copias'), 'copias', $tela === 'copias');
@@ -227,6 +237,31 @@ final class Telas
             'titulo' => t($id ? 'titulo.usuario_editar' : 'titulo.usuario_novo'),
             'salvo' => $salvo,
             'valores' => $valores,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function email(): array
+    {
+        $padroes = [
+            'SMTP_HOST' => '',
+            'SMTP_SECURE' => 'tls',
+            'SMTP_PORT' => '587',
+            'SMTP_USER' => '',
+            'MAIL_FROM' => '',
+            'MAIL_FROM_NAME' => '',
+            'MAIL_TO' => '',
+            'CMS_URL' => '',
+        ];
+        $valores = [];
+        foreach ($padroes as $nome => $padrao) {
+            $valores[$nome] = isset($_POST[$nome]) ? post($nome, 500) : Config::ler($nome, $padrao);
+        }
+
+        return [
+            'titulo' => t('titulo.email'),
+            'valores' => $valores,
+            'temSenha' => Config::ler('SMTP_PASS') !== '',
         ];
     }
 

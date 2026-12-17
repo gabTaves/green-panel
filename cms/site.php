@@ -18,6 +18,7 @@ require_once __DIR__ . '/autoload.php';
 
 try {
     Cms\Config::iniciar(dirname(__DIR__));
+    Cms\Manutencao::atenderVisitante();
     Cms\Banco::conectar();
     if (is_string($_GET['previa'] ?? null) && Cms\Previa::ligar($_GET['previa'])) {
         Cms\Idiomas::definir(is_string($_GET['idioma'] ?? null) ? $_GET['idioma'] : Cms\Idiomas::padrao());

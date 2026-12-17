@@ -28,6 +28,8 @@ final class Painel
         'modulos' => 'administrador',
         'copias' => 'administrador',
         'registro' => 'administrador',
+        'email' => 'administrador',
+        'no-ar' => 'administrador',
     ];
 
     /** ação => [classe, método, quem pode, tela em que o erro aparece] */
@@ -49,6 +51,10 @@ final class Painel
         'salvar-usuario' => [Acoes\Administracao::class, 'salvarUsuario', 'administrador', 'usuario'],
         'salvar-modulos' => [Acoes\Administracao::class, 'salvarModulos', 'administrador', 'modulos'],
         'baixar-copia' => [Acoes\Administracao::class, 'baixarCopia', 'administrador', 'copias'],
+        'salvar-email' => [Acoes\Servidor::class, 'salvarEmail', 'administrador', 'email'],
+        'testar-email' => [Acoes\Servidor::class, 'testarEmail', 'administrador', 'email'],
+        'por-no-ar' => [Acoes\Servidor::class, 'porNoAr', 'administrador', 'no-ar'],
+        'por-em-manutencao' => [Acoes\Servidor::class, 'porEmManutencao', 'administrador', 'no-ar'],
         'desfazer' => [Acoes\Administracao::class, 'desfazer', 'administrador', 'registro'],
     ];
 
@@ -65,6 +71,9 @@ final class Painel
                 Registro::limpar();
             }
             Sessao::iniciar();
+            if (Sessao::usuario()) {
+                Manutencao::liberarNavegador();
+            }
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 self::executar();
             } else {

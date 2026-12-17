@@ -12,6 +12,7 @@
  */
 
 use Cms\Config;
+use Cms\Manutencao;
 
 use function Cms\atributos;
 use function Cms\camposEscondidos;
@@ -62,6 +63,9 @@ $paginaAtual = static fn (bool $atual): ?string => $atual ? 'page' : null;
     <main>
     <?php if (!$usuario): ?>
         <?= parte('_marca') ?>
+    <?php endif; ?>
+    <?php if ($usuario && $tela !== 'no-ar' && Manutencao::ligada()): ?>
+        <p class="aviso espera"><?= e(t('texto.aviso_manutencao')) ?></p>
     <?php endif; ?>
         <h1><?= e($titulo) ?></h1>
     <?php if ($mensagem !== ''): ?>

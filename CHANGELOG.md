@@ -2,6 +2,11 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.11.0 - 2026-12-17
+
+- **Site no ar:** com uma página na pasta `manutencao/`, o administrador põe o site no ar ou em manutenção com um botão. Na manutenção, os visitantes veem essa página, e quem entrou no painel vê o site.
+- **E-mail:** o administrador configura o SMTP, quem recebe os contatos e o endereço do site, e envia um teste. Fica no `mail/.env`, sem precisar abrir o arquivo. A senha nunca aparece na tela nem no Registro.
+
 ## 0.10.0 - 2026-12-16
 
 - O Registro mostra quem entrou e quem não conseguiu, com o IP. O e-mail digitado errado não é guardado.

@@ -64,6 +64,31 @@ No painel, o administrador escolhe em **Módulos**. O editor não vê essa tela.
 
 No código, a linha `modulos` do `cms/config.php` diz quais módulos o site tem e a ordem do menu. O que não está nela não aparece nem para o administrador.
 
+## Site no ar ou em manutenção
+
+Crie a pasta `manutencao/` na raiz do site, com um `index.php` ou `index.html`, e o menu ganha **Site no ar**. Com a manutenção ligada, os visitantes vão para essa página, e quem entrou no painel vê o site. Use endereços relativos nela (`css/...`, e não `/css/...`).
+
+Só com isso, o endereço vira `/manutencao/`. Para ele não mudar, acrescente ao `.htaccess` do site, antes das outras regras de endereço:
+
+```apache
+# %1 é a pasta do site no endereço: "/" num domínio
+RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+RewriteRule ^(.*)$ - [E=PASTA_DO_SITE:%1]
+# quem entrou no painel tem um cookie com o código que está em dados/manutencao/
+RewriteCond %{HTTP_COOKIE} (?:^|;\s*)cms_ver=([a-f0-9]{32})(?:;|$)
+RewriteCond %{DOCUMENT_ROOT}%{ENV:PASTA_DO_SITE}dados/manutencao/%1.txt -f
+RewriteRule ^ - [E=PODE_VER:sim]
+RewriteCond %{ENV:PODE_VER} !=sim
+RewriteCond %{DOCUMENT_ROOT}%{ENV:PASTA_DO_SITE}dados/manutencao/ligada.txt -f
+RewriteRule ^(?!cms/|manutencao/|\.well-known/)(.*)$ manutencao/$1 [L]
+```
+
+Para o site já subir em manutenção, envie um arquivo vazio em `dados/manutencao/ligada.txt`.
+
+## E-mail
+
+Em **E-mail**, o administrador preenche o SMTP, quem recebe os contatos e o endereço do site. O painel grava no `mail/.env`, sem mexer nas outras linhas, e envia um teste. O PHP precisa ter permissão para gravar na pasta `mail/`. O banco de dados não é configurado ali, porque um erro deixaria todos sem acesso.
+
 ## Cópias de segurança
 
 O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últimas 7 em `dados/copias/`. Em **Cópias**, o administrador baixa uma delas ou um `.zip` com o banco e as fotos. O `.zip` traz um `LEIA-ME.txt` com os passos para voltar. Guarde essa cópia fora da hospedagem: as automáticas ficam no mesmo servidor do site.

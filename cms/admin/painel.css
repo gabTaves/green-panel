@@ -318,6 +318,11 @@ button.texto {
     background: var(--errado);
 }
 
+.aviso.espera {
+    color: var(--espera-texto);
+    background: var(--espera);
+}
+
 /* Selo da situação */
 .selo {
     display: inline-block;

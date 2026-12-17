@@ -189,6 +189,8 @@ final class Modulos
             'cms_usuarios' => t('titulo.usuarios'),
             'cms_imagens' => t('titulo.imagens'),
             'cms_copias' => t('titulo.copias'),
+            'cms_email' => t('titulo.email'),
+            'cms_manutencao' => t('texto.manutencao'),
         ];
 
         return self::$nomes[$tabela] ?? $tabela;
