@@ -45,7 +45,7 @@ function cmsDados(string $modulo): array
     return Cms\Site::dados($modulo);
 }
 
-/** @return array{google: string, pixel: string, verificacao: string} os códigos preenchidos em Integrações */
+/** @return array<string, string> google, pixel, verificacao, trecho_head e trecho_fim, de Integrações */
 function cmsIntegracoes(): array
 {
     try {
@@ -53,6 +53,6 @@ function cmsIntegracoes(): array
     } catch (Throwable $erro) {
         error_log('cms: ' . $erro->getMessage());
 
-        return ['google' => '', 'pixel' => '', 'verificacao' => ''];
+        return array_fill_keys(['google', 'pixel', 'verificacao', 'trecho_head', 'trecho_fim'], '');
     }
 }

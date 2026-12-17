@@ -19,11 +19,14 @@ return [
     'acao.restaurou' => 'Restaurou',
     'acao.trocou_senha' => 'Trocou a senha',
 
-    'ajuda.CMS_GOOGLE' => 'Do Google Analytics (começa com G-), do Tag Manager (GTM-) ou do Google Ads (AW-). '
+
+    'ajuda.google' => 'Do Google Analytics (começa com G-), do Tag Manager (GTM-) ou do Google Ads (AW-). '
         . 'Vazio, desliga.',
-    'ajuda.CMS_GOOGLE_VERIFICACAO' => 'Para o Search Console confirmar que o site é seu. '
+    'ajuda.pixel' => 'Só os números, do Gerenciador de Eventos da Meta. Vazio, desliga.',
+    'ajuda.trecho_fim' => 'Entra antes do fim do <body>. Bom para chats e widgets.',
+    'ajuda.trecho_head' => 'Entra logo no começo do <head>, para o código que o serviço pede o mais alto possível.',
+    'ajuda.verificacao' => 'Para o Search Console confirmar que o site é seu. '
         . 'Pode colar a etiqueta <meta> inteira que ele mostra.',
-    'ajuda.CMS_PIXEL' => 'Só os números, do Gerenciador de Eventos da Meta. Vazio, desliga.',
 
     'aviso.apagado' => 'Apagado.',
     'aviso.descartado' => 'Rascunho descartado. Voltou ao que está no ar.',
@@ -86,12 +89,10 @@ return [
     'botao.trocar_foto' => 'Trocar foto',
     'botao.trocar_senha' => 'Trocar a senha',
     'botao.usuario_novo' => 'Novo usuário',
+    'botao.ver_conteudo' => 'Ver e mudar',
     'botao.ver_previa' => 'Ver prévia',
     'botao.voltar_campos' => 'Voltar ao formulário',
 
-    'campo.CMS_GOOGLE' => 'Código do Google',
-    'campo.CMS_GOOGLE_VERIFICACAO' => 'Verificação do Google Search Console',
-    'campo.CMS_PIXEL' => 'Pixel da Meta (Facebook e Instagram)',
     'campo.CMS_URL' => 'Endereço do site',
     'campo.MAIL_FROM' => 'E-mail que aparece como remetente',
     'campo.MAIL_FROM_NAME' => 'Nome do remetente',
@@ -104,11 +105,13 @@ return [
     'campo.acao' => 'O que fez',
     'campo.codigo' => 'Código',
     'campo.email' => 'E-mail',
+    'campo.google' => 'Código do Google',
     'campo.idioma' => 'Idioma dos textos',
     'campo.imagem' => 'Imagem JPG, PNG ou WebP, com até %d MB',
     'campo.legenda' => 'Legenda',
     'campo.nome' => 'Nome',
     'campo.papel' => 'Papel',
+    'campo.pixel' => 'Pixel da Meta (Facebook e Instagram)',
     'campo.pode_entrar' => 'Pode entrar no painel',
     'campo.opcoes' => 'Opções',
     'campo.quando' => 'Quando',
@@ -117,7 +120,10 @@ return [
     'campo.senha_atual' => 'Senha atual',
     'campo.senha_nova' => 'Nova senha',
     'campo.senha_repetir' => 'Repita a senha',
+    'campo.trecho_fim' => 'Código no fim da página',
+    'campo.trecho_head' => 'Código no começo do <head>',
     'campo.ultimo_acesso' => 'Último acesso',
+    'campo.verificacao' => 'Verificação do Google Search Console',
 
     'copia.leia_mysql' => "Cópia do conteúdo do site.\n\n"
         . "Para voltar a ela:\n"
@@ -228,6 +234,7 @@ return [
 
     'texto.apagar_imagem' => 'Não dá para desfazer.',
     'texto.aviso_manutencao' => 'Site em manutenção: só quem entra no painel vê o site.',
+    'texto.com_conteudo' => 'Aqui também: %s',
     'texto.copias' => 'Baixe de vez em quando e guarde fora da hospedagem. Com muitas fotos, pode demorar.',
     'texto.copias_do_banco' => 'O painel copia os textos uma vez por dia, quando alguém entra, e guarda as últimas 7. '
         . 'As fotos não entram nesta cópia.',
@@ -238,9 +245,10 @@ return [
     'texto.esqueci' => 'Enviamos um link para você criar uma nova senha.',
     'texto.falta_email' => 'Falta configurar o envio',
     'texto.falta_preencher' => 'Falta preencher e publicar',
+    'texto.grupo' => 'Cada página tem os seus textos, o que aparece nela e o SEO.',
     'texto.inicio' => 'Escolha o que você quer mudar no site.',
-    'texto.integracoes' => 'Códigos de serviços que medem as visitas e os anúncios. Valem só no site no ar, '
-        . 'não no computador de testes. Lembre de citar esses serviços na política de privacidade.',
+    'texto.integracoes' => 'Serviços que medem as visitas e os anúncios. Valem só no site no ar, não no computador '
+        . 'de testes nem na prévia. Lembre de citar esses serviços na política de privacidade.',
     'texto.link_vencido' => 'Este link não vale mais. Cada link funciona uma única vez, por até 1 hora.',
     'texto.lista_vazia' => 'Nada por aqui ainda. Crie o primeiro no botão acima.',
     'texto.mais_pendentes' => 'Mais %d para publicar',
@@ -251,12 +259,14 @@ return [
     'texto.ordenar' => 'Arraste para mudar a ordem ou use as setas.',
     'texto.pagina' => 'Página %d de %d',
     'texto.paginas' => 'Páginas',
+    'texto.para_publicar' => '%d para publicar',
     'texto.pasta_aberta' => 'Atenção: a hospedagem deixa qualquer pessoa abrir os arquivos privados do site. '
         . 'Avise agora quem cuida do site.',
     'texto.pendentes' => '%d para publicar',
     'texto.previa' => 'Prévia',
     'texto.previa_dica' => 'Só você vê. O site muda ao publicar.',
     'texto.previa_fora' => 'Este campo não aparece na página ou ainda está vazio.',
+    'texto.previa_google' => 'Como pode aparecer no Google',
     'texto.primeiro_acesso' => 'Crie o usuário administrador. O código está no arquivo %s, nos arquivos do site.',
     'texto.publicados' => '%d no site',
     'texto.registro' => '%s: %s nº %d',
@@ -281,6 +291,8 @@ return [
     'texto.tamanho' => 'Tamanho da tela',
     'texto.testar_email' => 'Usa o que está salvo e envia uma mensagem para o seu e-mail.',
     'texto.todos' => 'Todos',
+    'texto.trechos' => 'Para outros serviços, cole aqui o código que eles mandam. Ele entra em todas as páginas, '
+        . 'como está: um erro aqui pode quebrar o site.',
     'texto.versao' => 'Versão %s do painel.',
 
     'titulo.conta' => 'Minha conta',
@@ -303,6 +315,7 @@ return [
     'titulo.redefinir' => 'Nova senha',
     'titulo.registro' => 'Registro',
     'titulo.testar_email' => 'Testar o envio',
+    'titulo.trechos' => 'Outros códigos',
     'titulo.trocar_senha' => 'Trocar a senha',
     'titulo.usuario_editar' => 'Editar usuário',
     'titulo.usuario_novo' => 'Novo usuário',

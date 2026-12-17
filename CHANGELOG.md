@@ -2,6 +2,13 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.15.0 - 2026-12-17
+
+- Os módulos de um `grupo` viram um item só no menu, como "Páginas", que abre a lista deles com a situação de cada um.
+- Com `'dentro' => 'pagina_x'`, um conteúdo, como os projetos, sai do menu e é mudado pela página em que aparece. Numa seção da página, `'conteudo' => 'portfolio'` mostra o atalho com a contagem e o botão de criar. A lista do conteúdo volta para a página.
+- Com `'google' => [...]` numa seção, ela mostra como a página pode aparecer no Google, com a contagem de letras, enquanto a pessoa digita.
+- **Integrações:** ficam no banco, na tabela `cms_ajustes` (a migração traz o que estava no `mail/.env`). Ganham dois trechos de código, para o começo do `<head>` e o fim do `<body>`.
+
 ## 0.14.0 - 2026-12-17
 
 - Com `grupo` no `modulo.php`, os módulos ganham uma categoria própria no menu, antes do Conteúdo, como "Páginas". Eles saem dos cartões do Início.

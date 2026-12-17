@@ -124,6 +124,7 @@ function testarBanco(string $site): void
     $migracoes = [
         'nucleo/001_criar',
         'nucleo/002_modulos_desligados',
+        'nucleo/003_ajustes',
         'agenda/001_criar',
         'banner/001_criar',
         'banner/002_foto_celular',

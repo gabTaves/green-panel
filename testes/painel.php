@@ -29,7 +29,7 @@ function testarPainel(string $site): void
         testarCopias($navegador, $site);
         testarManutencao($navegador, $site);
         testarEmail($navegador, $site);
-        testarIntegracoes($navegador, $site);
+        testarIntegracoes($navegador);
         testarTelas($navegador);
         testarSaida($navegador, $site, $senha);
 
@@ -412,46 +412,67 @@ function testarOpcoesDoModulo(Navegador $navegador, string $site, string $imagem
     confere('um módulo sem atalho recusa', $semAtalho['codigo'] === 422);
 }
 
-/** Um módulo com grupo ganha uma categoria no menu e sai dos cartões do início. */
+/** Um grupo vira um link só no menu, com a lista dos módulos. O conteúdo de dentro de uma página sai do menu. */
 function testarGrupo(Navegador $navegador, string $site): void
 {
-    $arquivo = "$site/cms/modulos/mapa/modulo.php";
-    $original = file_get_contents($arquivo);
-    file_put_contents($arquivo, str_replace("'campos' => [", "'grupo' => 'Páginas', 'campos' => [", $original));
+    $mapa = "$site/cms/modulos/mapa/modulo.php";
+    $galeria = "$site/cms/modulos/galeria/modulo.php";
+    $originais = [$mapa => file_get_contents($mapa), $galeria => file_get_contents($galeria)];
+    $secao = "'secoes' => ['Fotos' => ['conteudo' => 'galeria', 'campos' => []]],";
+    $acrescentar = static fn (string $arquivo, string $opcoes): int|false => file_put_contents(
+        $arquivo,
+        str_replace("'campos' => [", "$opcoes 'campos' => [", $originais[$arquivo]),
+    );
+    $acrescentar($mapa, "'grupo' => 'Páginas', $secao");
+    $acrescentar($galeria, "'dentro' => 'mapa',");
     try {
         $inicio = $navegador->abrir('edu', '?p=inicio')['texto'];
-        $menu = substr($inicio, (int) strpos($inicio, '<nav'));
-        $paginas = strpos($menu, '>Páginas</p>');
-        confere('o grupo vira uma categoria do menu', $paginas !== false);
-        confere('antes do Conteúdo', $paginas < strpos($menu, '>Conteúdo</p>'));
+        $comeco = (int) strpos($inicio, '<nav');
+        $menu = substr($inicio, $comeco, (int) strpos($inicio, '</nav>') - $comeco);
+        confere('o grupo vira um link do menu', str_contains($menu, '?p=grupo&amp;g=paginas'));
+        confere('os módulos dele saem do menu', !str_contains($menu, 'm=mapa'));
+        confere('o conteúdo de dentro da página também', !str_contains($menu, 'm=galeria'));
         $cartoes = substr($inicio, (int) strpos($inicio, 'class="cartoes'));
-        confere('e sai dos cartões do início', !str_contains($cartoes, '?p=modulo&amp;m=mapa'));
+        confere('o grupo sai dos cartões do início', !str_contains($cartoes, 'm=mapa'));
+
+        $lista = $navegador->abrir('edu', '?p=grupo&g=paginas')['texto'];
+        confere('a lista do grupo tem o módulo', str_contains($lista, '?p=modulo&amp;m=mapa'));
+        confere('e diz o que fica dentro dele', str_contains($lista, 'Aqui também: Galeria'));
+        $pagina = $navegador->abrir('edu', '?p=item&m=mapa&id=1')['texto'];
+        confere('a página volta para o grupo', str_contains($pagina, 'href="?p=grupo&amp;g=paginas">'));
+        confere('a seção leva ao conteúdo', str_contains($pagina, 'class="conteudo-da-secao"')
+            && str_contains($pagina, '?p=modulo&amp;m=galeria'));
+        $fotos = $navegador->abrir('edu', '?p=modulo&m=galeria')['texto'];
+        $trilha = 'class="trilha"><a href="?p=modulo&amp;m=mapa"';
+        confere('a lista do conteúdo volta para a página', str_contains($fotos, $trilha));
+        confere('um grupo que não existe dá 404', $navegador->abrir('edu', '?p=grupo&g=nada')['codigo'] === 404);
     } finally {
-        file_put_contents($arquivo, $original);
+        foreach ($originais as $arquivo => $texto) {
+            file_put_contents($arquivo, $texto);
+        }
     }
 }
 
-/** Os códigos do Google e do Pixel: o formato é conferido, e o site lê o que foi salvo. */
-function testarIntegracoes(Navegador $navegador, string $site): void
+/** Os códigos e os trechos: o formato é conferido, e a tela mostra o que foi salvo. */
+function testarIntegracoes(Navegador $navegador): void
 {
     $editor = $navegador->abrir('edu', '?p=integracoes');
     confere('o editor não abre as integrações', $editor['destino'] === '?p=inicio');
     $navegador->abrir('admin', '?p=integracoes');
-    $errado = $navegador->enviar('admin', 'salvar-integracoes', ['CMS_PIXEL' => '12ab']);
+    $errado = $navegador->enviar('admin', 'salvar-integracoes', ['pixel' => '12ab']);
     confere('recusa um pixel fora do formato', $errado['codigo'] === 422);
     $navegador->enviar('admin', 'salvar-integracoes', [
-        'CMS_GOOGLE' => ' gtm-ab12cd ',
-        'CMS_PIXEL' => '1234567890',
-        'CMS_GOOGLE_VERIFICACAO' => '<meta name="google-site-verification" content="abc_DEF-123456" />',
+        'google' => ' gtm-ab12cd ',
+        'pixel' => '1234567890',
+        'verificacao' => '<meta name="google-site-verification" content="abc_DEF-123456" />',
+        'trecho_fim' => '<script src="https://exemplo.com/chat.js"></script>',
     ]);
-    $env = (string) file_get_contents("$site/mail/.env");
-    confere('grava o Google limpo', str_contains($env, 'CMS_GOOGLE="GTM-AB12CD"'));
-    $verificacao = 'CMS_GOOGLE_VERIFICACAO="abc_DEF-123456"';
-    confere('tira o código da etiqueta do Search Console', str_contains($env, $verificacao));
-    confere('não apaga o resto do .env', str_contains($env, 'CMS_DB='));
-    $vazios = ['CMS_GOOGLE' => '', 'CMS_PIXEL' => '', 'CMS_GOOGLE_VERIFICACAO' => ''];
-    $navegador->enviar('admin', 'salvar-integracoes', $vazios);
-    confere('vazio desliga', str_contains((string) file_get_contents("$site/mail/.env"), 'CMS_PIXEL=""'));
+    $tela = $navegador->abrir('admin', '?p=integracoes')['texto'];
+    confere('grava o Google limpo', str_contains($tela, 'value="GTM-AB12CD"'));
+    confere('tira o código da etiqueta do Search Console', str_contains($tela, 'value="abc_DEF-123456"'));
+    confere('guarda o trecho de código', str_contains($tela, '&lt;script src=&quot;https://exemplo.com/chat.js'));
+    $navegador->enviar('admin', 'salvar-integracoes', []);
+    confere('vazio desliga', !str_contains($navegador->abrir('admin', '?p=integracoes')['texto'], 'GTM-AB12CD'));
 }
 
 function testarPendencias(Navegador $navegador, string $imagem): void

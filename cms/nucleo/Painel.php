@@ -20,6 +20,7 @@ final class Painel
         'primeiro-acesso' => 'publico',
         'inicio' => 'editor',
         'modulo' => 'editor',
+        'grupo' => 'editor',
         'item' => 'editor',
         'imagens' => 'editor',
         'conta' => 'editor',
@@ -181,7 +182,8 @@ final class Painel
         if ($tela === 'primeiro-acesso') {
             return 'inicio';
         }
-        $semModulo = self::ehDeModulo($tela) && !Modulos::um(pedido('m'));
+        $semModulo = self::ehDeModulo($tela) && !Modulos::um(pedido('m'))
+            || $tela === 'grupo' && !Modulos::doGrupo(pedido('g'));
 
         return $semModulo && Sessao::usuario() ? 'nao-encontrada' : $tela;
     }

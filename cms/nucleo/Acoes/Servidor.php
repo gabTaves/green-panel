@@ -56,14 +56,14 @@ final class Servidor
         Resposta::ir('email');
     }
 
-    /** Os códigos do Google e do Pixel da Meta, que o site carrega. Ficam no mail/.env, como o e-mail. */
+    /** Os códigos e os trechos que o site carrega. O registro não guarda o que mudou, só que mudou. */
     public static function salvarIntegracoes(): void
     {
         $valores = [];
-        foreach (Integracoes::CAMPOS as $nome) {
-            $valores[$nome] = Integracoes::conferir($nome, post($nome));
+        foreach (Integracoes::LIMITES as $nome => $limite) {
+            $valores[$nome] = post($nome, $limite);
         }
-        Env::gravar($valores);
+        Integracoes::salvar($valores);
         Registro::anotar('alterou', 'cms_integracoes', 0);
         Sessao::avisar(t('aviso.integracoes_salvas'));
         Resposta::ir('integracoes');

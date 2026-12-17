@@ -17,7 +17,11 @@ use function Cms\parte;
 use function Cms\t;
 
 $lista = Telas::endereco($modulo['slug']);
+$volta = $modulo['dentro'] !== '' ? Telas::volta($modulo) : null; // o conteúdo de uma página volta para ela
 ?>
+<?php if ($volta): ?>
+<p class="trilha"><a href="<?= e($volta['endereco']) ?>">← <?= e($volta['nome']) ?></a></p>
+<?php endif; ?>
 <form method="post" action="<?= e($lista) ?>" class="barra">
     <?= camposEscondidos(['m' => $modulo['slug']]) ?>
     <a class="botao" href="<?= e(Telas::endereco($modulo['slug'], 0)) ?>">

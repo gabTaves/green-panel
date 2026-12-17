@@ -31,6 +31,7 @@ final class Telas
                 'cartoes' => array_map([self::class, 'cartao'], self::semGrupo(Modulos::lista())),
             ],
             'modulo' => self::modulo(Modulos::um(pedido('m'))),
+            'grupo' => self::grupo(pedido('g')),
             'item' => self::item(Modulos::um(pedido('m')), (int) pedido('id')) + [
                 'conflito' => $erro instanceof Conflito,
             ],
@@ -311,6 +312,68 @@ final class Telas
             'situacao' => Modulos::situacao($item, $modulo),
             'previa' => $enderecoDaPrevia($paginaDoModulo),
             'partes' => self::partesDoFormulario($modulo, $enderecoDaPrevia),
+            'extras' => self::extrasDasSecoes($modulo, $id),
+        ];
+    }
+
+    /**
+     * O que uma seção mostra além dos campos: o atalho para o conteúdo da página ("conteudo") e a prévia
+     * do resultado no Google ("google").
+     *
+     * @param array<string, mixed> $modulo
+     * @return array<string, array{conteudo: array<string, mixed>|null, google: array<string, string>|null}>
+     */
+    private static function extrasDasSecoes(array $modulo, int $id): array
+    {
+        $extras = [];
+        foreach ($modulo['secoes'] as $nome => $secao) {
+            $conteudo = isset($secao['conteudo']) ? Modulos::um($secao['conteudo']) : null;
+            $google = $secao['google'] ?? null;
+            $extras[$nome] = [
+                'conteudo' => $conteudo ? self::conteudoDaSecao($conteudo) : null,
+                'google' => $google ? self::previaDoGoogle($google, $id) : null,
+            ];
+        }
+
+        return $extras;
+    }
+
+    /**
+     * @param array<string, mixed> $modulo
+     * @return array<string, mixed>
+     */
+    private static function conteudoDaSecao(array $modulo): array
+    {
+        $itens = Modulos::itens($modulo);
+        $noAr = count(array_filter($itens, static fn (array $item): bool => (bool) $item['publicado']));
+
+        return [
+            'nome' => $modulo['nome'],
+            'icone' => $modulo['icone'],
+            'endereco' => self::endereco($modulo['slug']),
+            'novo' => $modulo['unico'] ? '' : self::endereco($modulo['slug'], 0),
+            'botaoNovo' => $modulo['novo'] ?: t('botao.novo', $modulo['singular']),
+            'resumo' => $modulo['unico'] ? '' : t('texto.publicados', $noAr),
+            'pendentes' => self::pendentes($itens),
+        ];
+    }
+
+    /**
+     * @param array<string, string> $google titulo e descricao: os campos; titulo_padrao, descricao_padrao e
+     *                                      pagina: o que vale com o campo vazio e o endereço da página
+     * @return array<string, string>
+     */
+    private static function previaDoGoogle(array $google, int $id): array
+    {
+        $site = rtrim(Config::ler('CMS_URL'), '/') ?: 'https://seusite.com.br';
+        $pagina = str_replace('{id}', (string) $id, $google['pagina'] ?? '');
+
+        return [
+            'titulo' => $google['titulo'] ?? '',
+            'descricao' => $google['descricao'] ?? '',
+            'tituloPadrao' => $google['titulo_padrao'] ?? '',
+            'descricaoPadrao' => $google['descricao_padrao'] ?? '',
+            'endereco' => (string) preg_replace('~^https?://~', '', $site . ($pagina === '' ? '' : "/$pagina")),
         ];
     }
 
@@ -349,7 +412,11 @@ final class Telas
             $partes[$parte][$nome] = $campo + ['previa' => $pagina === null ? '' : $enderecoDaPrevia($pagina)];
         }
 
-        return array_filter($partes);
+        // Uma seção só com o atalho para o conteúdo, sem campos, também fica
+        $temConteudo = static fn (array $campos, string $nome): bool => $campos !== []
+            || isset($modulo['secoes'][$nome]['conteudo']);
+
+        return array_filter($partes, $temConteudo, ARRAY_FILTER_USE_BOTH);
     }
 
     /** @return array<string, mixed> o usuário como está no banco ou, depois de um erro, como foi digitado */
@@ -393,30 +460,91 @@ final class Telas
     }
 
     /**
-     * Os módulos no menu: primeiro os que têm categoria própria, como "Páginas", e depois o Conteúdo.
+     * O Conteúdo do menu. Um grupo, como "Páginas", vira um link só, e um módulo que fica dentro de uma
+     * página não aparece: a página leva a ele.
      *
      * @return list<array{nome: string, links: list<array<string, mixed>>}>
      */
     private static function gruposDoConteudo(string $tela): array
     {
         $links = [];
-        $moduloAberto = self::ehDeModulo($tela) ? pedido('m') : '';
+        $aberto = self::ehDeModulo($tela) ? Modulos::um(pedido('m')) : null;
+        $grupoAberto = $tela === 'grupo' ? pedido('g') : self::grupoDe($aberto);
         foreach (Modulos::lista() as $slug => $modulo) {
-            $atual = $slug === $moduloAberto;
-            $links[$modulo['grupo']][] = ['endereco' => self::endereco($slug)]
-                + self::link('modulo', $modulo['nome'], $modulo['icone'], $atual);
+            if ($modulo['dentro'] !== '') {
+                continue;
+            }
+            if ($modulo['grupo'] === '') {
+                $atual = $slug === ($aberto['slug'] ?? '');
+                $links[$slug] = ['endereco' => self::endereco($slug)]
+                    + self::link('modulo', $modulo['nome'], $modulo['icone'], $atual);
+                continue;
+            }
+            $grupo = Modulos::enderecoDoGrupo($modulo['grupo']);
+            $links["grupo:$grupo"] ??= ['endereco' => '?p=grupo&g=' . rawurlencode($grupo)]
+                + self::link('grupo', $modulo['grupo'], 'paginas', $grupo === $grupoAberto);
         }
-        $conteudo = $links[''] ?? [];
-        $conteudo[] = self::link('imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
-        unset($links['']);
+        $links[] = self::link('imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
 
-        $grupos = [];
-        foreach ($links as $nome => $doGrupo) {
-            $grupos[] = ['nome' => (string) $nome, 'links' => $doGrupo];
+        return [['nome' => t('menu.conteudo'), 'links' => array_values($links)]];
+    }
+
+    /**
+     * O grupo do menu de um módulo aberto. Um conteúdo de dentro de uma página conta como da página.
+     *
+     * @param array<string, mixed>|null $modulo
+     */
+    private static function grupoDe(?array $modulo): string
+    {
+        $pagina = $modulo && $modulo['dentro'] !== '' ? Modulos::um($modulo['dentro']) : $modulo;
+
+        return $pagina && $pagina['grupo'] !== '' ? Modulos::enderecoDoGrupo($pagina['grupo']) : '';
+    }
+
+    /**
+     * A lista dos módulos de um grupo, como as páginas do site.
+     *
+     * @return array<string, mixed>
+     */
+    private static function grupo(string $endereco): array
+    {
+        $modulos = Modulos::doGrupo($endereco); // o Painel já conferiu que existe
+        $linhas = [];
+        foreach ($modulos as $slug => $modulo) {
+            $item = Modulos::itens($modulo)[0] ?? null;
+            $linhas[] = [
+                'endereco' => self::endereco($slug),
+                'nome' => $modulo['nome'],
+                'icone' => $modulo['icone'],
+                'situacao' => $item ? Modulos::situacao($item, $modulo) : ['pendente', t('texto.falta_preencher')],
+                'conteudos' => array_values(array_map(
+                    static fn (array $dentro): string => $dentro['nome'],
+                    array_filter(Modulos::lista(), static fn (array $outro): bool => $outro['dentro'] === $slug),
+                )),
+            ];
         }
-        $grupos[] = ['nome' => t('menu.conteudo'), 'links' => $conteudo];
 
-        return $grupos;
+        return ['titulo' => reset($modulos)['grupo'], 'linhas' => $linhas];
+    }
+
+    /**
+     * Por onde se volta de um módulo: a página em que ele fica, o grupo dele ou o início.
+     *
+     * @param array<string, mixed> $modulo
+     * @return array{endereco: string, nome: string}
+     */
+    public static function volta(array $modulo): array
+    {
+        $pagina = $modulo['dentro'] !== '' ? Modulos::um($modulo['dentro']) : null;
+
+        return match (true) {
+            $pagina !== null => ['endereco' => self::endereco($pagina['slug']), 'nome' => $pagina['nome']],
+            $modulo['grupo'] !== '' => [
+                'endereco' => '?p=grupo&g=' . rawurlencode(Modulos::enderecoDoGrupo($modulo['grupo'])),
+                'nome' => $modulo['grupo'],
+            ],
+            default => ['endereco' => '?p=inicio', 'nome' => t('titulo.inicio')],
+        };
     }
 
     /**
@@ -431,9 +559,10 @@ final class Telas
     /** @return array<string, mixed> */
     private static function integracoes(): array
     {
+        $salvos = Integracoes::salvos();
         $valores = [];
-        foreach (Integracoes::CAMPOS as $nome) {
-            $valores[$nome] = isset($_POST[$nome]) ? post($nome) : Config::ler($nome);
+        foreach (Integracoes::LIMITES as $nome => $limite) {
+            $valores[$nome] = isset($_POST[$nome]) ? post($nome, $limite) : $salvos[$nome];
         }
 
         return ['titulo' => t('titulo.integracoes'), 'valores' => $valores];

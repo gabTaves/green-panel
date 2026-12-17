@@ -8,6 +8,7 @@
  * @var array{string, string} $situacao código do visual e texto
  * @var string $previa endereço da página mostrada na prévia
  * @var array<string, array<string, array<string, mixed>>> $partes nome da seção => campos. Sem nome, os campos soltos
+ * @var array<string, array<string, mixed>> $extras nome da seção => conteudo e google: veja Telas::extrasDasSecoes()
  * @var bool $conflito outra pessoa salvou este item antes
  */
 
@@ -24,9 +25,12 @@ $id = (int) $item['id'];
 $endereco = Telas::endereco($modulo['slug'], $id);
 [$tipoDaSituacao, $textoDaSituacao] = $situacao;
 
-// Um item único não tem lista, então a volta é para o início
-$voltarPara = $modulo['unico'] ? '?p=inicio' : Telas::endereco($modulo['slug']);
-$nomeDaVolta = $modulo['unico'] ? t('titulo.inicio') : $modulo['nome'];
+// Um item único não tem lista, então a volta é para o grupo dele, como "Páginas", ou para o início
+$volta = $modulo['unico']
+    ? Telas::volta($modulo)
+    : ['endereco' => Telas::endereco($modulo['slug']), 'nome' => $modulo['nome']];
+$voltarPara = $volta['endereco'];
+$nomeDaVolta = $volta['nome'];
 
 $temTraducao = count(Idiomas::lista()) > 1 && array_filter(array_column($modulo['campos'], 'traduzir'));
 $podeDescartar = $id && $item['publicado'] && $item['pendente'];
@@ -58,6 +62,12 @@ $podeApagar = $id && !$item['remover'] && !$modulo['unico'];
     <?php if ($parte !== ''): ?>
     <details class="parte" name="parte">
         <summary><?= e($parte) ?></summary>
+    <?php endif; ?>
+    <?php if (!empty($extras[$parte]['conteudo'])): ?>
+        <?= parte('_conteudo', ['conteudo' => $extras[$parte]['conteudo']]) ?>
+    <?php endif; ?>
+    <?php if (!empty($extras[$parte]['google'])): ?>
+        <?= parte('_google', ['google' => $extras[$parte]['google']]) ?>
     <?php endif; ?>
     <?php foreach ($campos as $nome => $campo): ?>
         <?= parte('_campo', ['nome' => $nome, 'campo' => $campo, 'valor' => $item[$nome] ?? null]) ?>

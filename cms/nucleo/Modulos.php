@@ -17,9 +17,12 @@ final class Modulos
     private const PADRAO = [
         // o botão de criar, quando "Novo" e o singular não combinam: 'Nova vaga'
         'novo' => '',
-        // categoria própria no menu, como 'Páginas'. Os módulos dela ficam juntos, antes do Conteúdo,
-        // e saem dos cartões do início
+        // nome de um item do menu que junta vários módulos numa lista, como 'Páginas'. Eles saem dos cartões
+        // do início
         'grupo' => '',
+        // o módulo, em geral uma página, em que este conteúdo é mudado: ele sai do menu, e a lista dele volta
+        // para lá. A página mostra o atalho com 'conteudo' numa seção: ['conteudo' => 'portfolio', ...]
+        'dentro' => '',
         // desenho do menu, de cms/admin/telas/_icones.php
         'icone' => 'texto',
         // campo de imagem, ou de várias, que aparece grande nas listas
@@ -82,6 +85,31 @@ final class Modulos
                 Registro::anotar($fica ? 'ligou' : 'desligou', $modulo['tabela'], 0);
             }
         });
+    }
+
+    /**
+     * Os módulos de um grupo, como "Páginas", pelo endereço dele ("paginas").
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function doGrupo(string $endereco): array
+    {
+        $doGrupo = static fn (array $modulo): bool => $modulo['grupo'] !== ''
+            && self::enderecoDoGrupo($modulo['grupo']) === $endereco;
+
+        return array_filter(self::lista(), $doGrupo);
+    }
+
+    /** "Páginas" vira "paginas", para o endereço da tela. */
+    public static function enderecoDoGrupo(string $grupo): string
+    {
+        // O iconv do Windows troca "á" por "'a": aqui, a troca é feita à mão
+        $semAcento = strtr(mb_strtolower($grupo), [
+            'á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'é' => 'e', 'ê' => 'e', 'í' => 'i',
+            'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ü' => 'u', 'ç' => 'c', 'ñ' => 'n',
+        ]);
+
+        return trim((string) preg_replace('/[^a-z0-9]+/', '-', $semAcento), '-');
     }
 
     /** @return array<string, mixed>|null */

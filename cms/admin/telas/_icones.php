@@ -86,6 +86,12 @@ $partes = [
         'M3 5h18v14H3z',
         'M3 6l9 7 9-7',
     ],
+    'paginas' => [
+        'M6 3h9l4 4v14H6z',
+        'M14 3v5h5',
+        'M9 12h7',
+        'M9 16h7',
+    ],
     'integracoes' => [
         'M9 3v5',
         'M15 3v5',

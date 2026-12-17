@@ -3,6 +3,7 @@
 // As partes conversam por um evento só: quem muda algo chama avisarMudanca(form), e a prévia escuta.
 import { iniciarFoto } from './foto.js';
 import { iniciarFotos } from './fotos.js';
+import { iniciarGoogle } from './google.js';
 import { iniciarIdiomas } from './idiomas.js';
 import { iniciarPrevia } from './previa.js';
 import { iniciarSecoes } from './secoes.js';
@@ -17,6 +18,7 @@ export function iniciarEditor(editor) {
     iniciarSecoes(form, editor.dataset.modulo, (secao) => {
         previa.mostrarCampos([...secao.querySelectorAll('.campo')]);
     });
+    iniciarGoogle(form);
     acompanharFoco(form, previa.mostrarCampos);
     avisarAntesDeSair(form);
 }
