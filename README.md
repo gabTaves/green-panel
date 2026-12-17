@@ -71,7 +71,31 @@ Com `'grupo' => 'Páginas'`, os módulos do mesmo grupo ficam num item só do me
 
 Com `'dentro' => 'pagina_portfolio'`, um conteúdo sai do menu e é mudado pela página em que aparece. Na página, uma seção com `'conteudo' => 'portfolio'` mostra o atalho para ele, e uma com `'google' => ['titulo' => 'seo_titulo', 'descricao' => 'seo_descricao', 'titulo_padrao' => '...', 'pagina' => 'portfolio']` mostra como a página pode aparecer no Google.
 
+Ao ler um `modulo.php`, o painel confere as opções e os tipos de campo. Um erro de digitação, como `'unica'` no lugar de `'unico'`, aparece como aviso do PHP, com o nome certo. `Modulos::conferir($modulo)` devolve a mesma lista.
+
 Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
+
+### Páginas do site
+
+Uma página com textos no painel é um módulo com `'unico' => true` e `'grupo' => 'Páginas'`. `Cms\Paginas` dá o que todas repetem:
+
+```php
+use Cms\Paginas;
+
+return [
+    // ...
+    'secoes' => [
+        'Textos' => ['campos' => ['titulo', 'mostrar_mapa']],
+        'SEO' => Paginas::secaoDeSeo('contato', 'Contato'), // prévia do Google com "Contato | <site do config>"
+    ],
+    'campos' => [
+        'titulo' => ['rotulo' => 'Título', 'tipo' => 'texto'],
+        'mostrar_mapa' => Paginas::mostrar('Mostrar o mapa'),
+    ] + Paginas::camposDeSeo(),
+];
+```
+
+Os textos que a página traz antes de alguém mudar ficam num arquivo do site, indicado em `iniciais` no `cms/config.php`, com um grupo por módulo: `['pagina_contato' => ['titulo' => 'Fale com a gente']]`. O formulário abre com eles. No site, `cmsPagina('pagina_contato')` devolve o publicado e, no que faltar, os iniciais, e `cmsSeo('pagina_contato')` devolve todos os campos de SEO. Para a migração já deixar a página publicada, use `Itens::criarPublicado('mod_pagina_contato', $iniciais + ['ordem' => 1])`.
 
 ## Ligar e desligar módulos
 
@@ -116,7 +140,7 @@ O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últim
 
 No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo.
 
-Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Vem sem escapar: mostre com `Cms\e()`. `Cms\numeroCompleto()` devolve o número pronto para o link do WhatsApp, e `Cms\linkDeTelefone()`, o endereço completo do link para ligar.
+Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Os textos de uma página, com os iniciais no que faltar, vêm de `cmsPagina()`. Vem sem escapar: mostre com `Cms\e()`. `Cms\numeroCompleto()` devolve o número pronto para o link do WhatsApp, e `Cms\linkDeTelefone()`, o endereço completo do link para ligar.
 
 O campo `mapa` chega ao bloco com `nome`, `abrir` (link) e `incorporar` (endereço para o `<iframe>`). Um link curto do Google (`maps.app.goo.gl`) é aberto pelo servidor ao salvar, então a hospedagem precisa deixar o PHP acessar a internet. Se ela bloquear, use o código de "Incorporar um mapa". Se o site tiver `Content-Security-Policy`, libere `https://www.google.com` em `frame-src`.
 

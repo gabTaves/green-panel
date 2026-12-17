@@ -45,6 +45,30 @@ function cmsDados(string $modulo): array
     return Cms\Site::dados($modulo);
 }
 
+/**
+ * Os textos e as escolhas de uma página de Páginas, no painel: o publicado e, no que faltar, os valores iniciais
+ * ('iniciais' no cms/config.php). Vem sem escapar.
+ *
+ *   cmsPagina('pagina_vagas')['vagas_titulo']
+ *
+ * @return array<string, mixed>
+ */
+function cmsPagina(string $modulo): array
+{
+    return Cms\Paginas::noSite($modulo);
+}
+
+/**
+ * O SEO de uma página, com o de um item por cima, como um projeto: todos os campos seo_, sempre presentes.
+ *
+ * @param array<string, mixed> $proprio
+ * @return array<string, mixed>
+ */
+function cmsSeo(string $modulo, array $proprio = []): array
+{
+    return Cms\Paginas::seo($modulo, $proprio);
+}
+
 /** @return array<string, string> google, pixel, verificacao, trecho_head e trecho_fim, de Integrações */
 function cmsIntegracoes(): array
 {

@@ -9,6 +9,7 @@ return [
     'favicon' => 'assets/marca/favicon.svg',
     'idioma_painel' => 'pt-br', // um arquivo de cms/nucleo/textos/
 
+    // O nome do site: aparece no painel e no título padrão das páginas, como "Contato | Nome do site"
     'site' => 'Nome do site',
 
     // O primeiro é o principal: aparece quando falta a tradução
@@ -21,6 +22,10 @@ return [
 
     // Página que a prévia de cada módulo abre, a partir da raiz do site. Sem indicar, é a inicial
     'paginas' => [],
+
+    // Um arquivo do site com os valores iniciais de cada módulo: ['contato' => ['email' => '...'], ...].
+    // O formulário abre com eles, e cmsPagina() os usa até alguém publicar. Vazio, os de 'padrao' no modulo.php
+    'iniciais' => '',
 
     // Código do país dos telefones digitados sem +
     'pais' => '55',

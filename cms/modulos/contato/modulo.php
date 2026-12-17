@@ -74,5 +74,10 @@ return [
             'tipo' => 'rede',
             'base' => 'https://www.linkedin.com/company/',
         ],
+        'vimeo' => [
+            'rotulo' => 'Vimeo',
+            'tipo' => 'rede',
+            'base' => 'https://vimeo.com/',
+        ],
     ],
 ];

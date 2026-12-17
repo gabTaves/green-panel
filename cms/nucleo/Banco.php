@@ -298,7 +298,7 @@ final class Banco
     }
 
     /** @return list<string> */
-    private static function colunas(string $tabela): array
+    public static function colunas(string $tabela): array
     {
         $tabela = self::nome($tabela);
 

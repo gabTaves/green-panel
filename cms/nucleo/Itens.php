@@ -30,6 +30,24 @@ final class Itens
     }
 
     /**
+     * Cria um item já publicado, sem passar pelo formulário: para migrações e conteúdo inicial. Valores de campos
+     * que a tabela ainda não tem ficam de fora: a migração que cria a coluna preenche.
+     *
+     * @param array<string, mixed> $dados
+     * @param array<string, mixed> $rascunho o que fica esperando, como se alguém tivesse salvo sem publicar
+     */
+    public static function criarPublicado(string $tabela, array $dados, array $rascunho = []): int
+    {
+        self::exigirModulo($tabela);
+        $dados = array_intersect_key($dados, array_flip(Banco::colunas($tabela)));
+
+        return Banco::inserir($tabela, array_diff_key($dados, array_flip(self::CONTROLE)) + [
+            'publicado' => 1,
+            'rascunho' => $rascunho ? paraJson($rascunho) : null,
+        ] + self::novo());
+    }
+
+    /**
      * O que o site mostra: só o publicado ou, na prévia, tudo como vai ficar depois de publicar.
      *
      * @return list<array<string, mixed>>

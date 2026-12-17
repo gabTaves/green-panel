@@ -22,6 +22,17 @@ namespace Cms;
  */
 final class Campos
 {
+    /** Os tipos de campo. Um tipo novo entra aqui primeiro: veja os passos acima. */
+    public const TIPOS = [
+        'texto', 'texto_longo', 'url', 'email', 'telefone', 'mapa', 'rede',
+        'imagem', 'imagens', 'data', 'hora', 'escolha', 'sim_nao',
+    ];
+
+    /** O que um campo pode dizer além do tipo. */
+    public const OPCOES = [
+        'rotulo', 'tipo', 'ajuda', 'obrigatorio', 'max', 'traduzir', 'padrao', 'pagina', 'base', 'opcoes', 'tela',
+    ];
+
     /** Quantas letras cabem em cada tipo, quando o campo não diz. */
     private const LIMITES = ['texto_longo' => 5000, 'mapa' => 2000];
     private const LIMITE_COMUM = 190;

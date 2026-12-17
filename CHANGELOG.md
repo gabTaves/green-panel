@@ -2,6 +2,21 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.17.0 - 2026-12-17
+
+- **Páginas:** `Cms\Paginas` junta o que toda página do painel repete. `Paginas::camposDeSeo()` dá os campos de SEO,
+  `Paginas::secaoDeSeo('contato', 'Contato')` dá a seção com a prévia do Google, e `Paginas::mostrar('Mostrar o
+  mapa')`, o campo que esconde uma parte da página. O título padrão do Google usa o `site` do `cms/config.php`.
+- **Valores iniciais:** com `'iniciais' => 'inc/textos-iniciais.php'` no `cms/config.php`, o formulário de cada
+  módulo abre com os valores desse arquivo, um grupo por módulo. No site, `cmsPagina('pagina_contato')` devolve o
+  publicado e, no que faltar, os iniciais. `cmsSeo()` devolve o SEO de uma página, com o de um item por cima.
+- **Conferência dos módulos:** ao ler um `modulo.php`, o painel avisa de opção ou tipo de campo que não existe, com o
+  nome parecido (`'unica'`: "Quis dizer 'unico'?"), e de campo citado que falta. `Modulos::conferir()` devolve a
+  lista.
+- `Itens::criarPublicado()` cria um item já publicado, para migrações e conteúdo inicial. `Banco::colunas()` ficou
+  pública.
+- Contato ganha o campo do Vimeo.
+
 ## 0.16.0 - 2026-12-17
 
 - Em Site no ar, com o site em manutenção, o administrador cria um link para a equipe conferir. Quem abre o link vê
