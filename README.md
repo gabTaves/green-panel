@@ -179,7 +179,11 @@ Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos
 
 ## Versões
 
-O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md).
+O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.17.0`.
+
+## Contribuir
+
+O [CONTRIBUTING.md](CONTRIBUTING.md) diz como preparar o computador, as regras e os testes. Para uma falha de segurança, veja o [SECURITY.md](SECURITY.md): não abra issue pública.
 
 ## Licença
 
