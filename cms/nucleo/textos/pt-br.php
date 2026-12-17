@@ -194,6 +194,10 @@ return [
     'link.versao_atual' => 'Abrir a versão atual',
     'link.voltar' => 'Voltar',
 
+    'menu.abrir' => 'Menu',
+    'menu.administracao' => 'Administração',
+    'menu.conteudo' => 'Conteúdo',
+    'menu.site' => 'Site',
     'menu.rotulo' => 'Menu do painel',
 
     'papel.administrador' => 'Administrador',

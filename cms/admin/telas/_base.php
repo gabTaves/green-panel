@@ -8,7 +8,7 @@
  * @var string $conteudo HTML da tela
  * @var array{string, bool}|null $aviso mensagem e se deu certo
  * @var array<string, mixed>|null $usuario null antes de entrar
- * @var list<array{endereco: string, rotulo: string, icone: string, atual: bool}> $menu
+ * @var list<array{nome: string, links: list<array<string, mixed>>}> $menu os grupos de Telas::menu()
  */
 
 use Cms\Config;
@@ -41,11 +41,24 @@ $paginaAtual = static fn (bool $atual): ?string => $atual ? 'page' : null;
 <?php if ($usuario): ?>
     <header class="lateral">
         <?= parte('_marca') ?>
+        <input type="checkbox" id="abrir-menu" class="abrir-menu">
+        <label for="abrir-menu" class="botao-do-menu"><?= icone('menu') . e(t('menu.abrir')) ?></label>
         <nav aria-label="<?= e(t('menu.rotulo')) ?>">
-        <?php foreach ($menu as $link): ?>
-            <a <?= atributos(['href' => $link['endereco'], 'aria-current' => $paginaAtual($link['atual'])]) ?>>
-                <?= icone($link['icone']) . e($link['rotulo']) ?>
-            </a>
+        <?php foreach ($menu as $numero => $grupo): ?>
+            <div <?= atributos([
+                'class' => 'grupo',
+                'role' => $grupo['nome'] === '' ? null : 'group',
+                'aria-labelledby' => $grupo['nome'] === '' ? null : "grupo-$numero",
+            ]) ?>>
+            <?php if ($grupo['nome'] !== ''): ?>
+                <p class="grupo-nome" id="grupo-<?= $numero ?>"><?= e($grupo['nome']) ?></p>
+            <?php endif; ?>
+            <?php foreach ($grupo['links'] as $link): ?>
+                <a <?= atributos(['href' => $link['endereco'], 'aria-current' => $paginaAtual($link['atual'])]) ?>>
+                    <?= icone($link['icone']) . e($link['rotulo']) ?>
+                </a>
+            <?php endforeach; ?>
+            </div>
         <?php endforeach; ?>
         </nav>
         <div class="pessoa">

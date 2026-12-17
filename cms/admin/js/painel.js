@@ -17,3 +17,6 @@ const avisoDePrivados = document.querySelector('[data-privados]');
 if (avisoDePrivados) {
     conferirPrivados(avisoDePrivados);
 }
+
+// Numa tela baixa, o menu rola: mostra a página aberta, mesmo quando ela está no fim
+document.querySelector('.lateral [aria-current]')?.scrollIntoView({ block: 'nearest' });

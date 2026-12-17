@@ -56,39 +56,22 @@ final class Telas
     }
 
     /**
-     * Os links da lateral.
+     * Os links da lateral, separados por assunto. O editor só tem o início e o conteúdo.
      *
-     * @return list<array{endereco: string, rotulo: string, icone: string, atual: bool}>
+     * @return list<array{nome: string, links: list<array<string, mixed>>}> o primeiro grupo não tem nome
      */
     public static function menu(string $tela): array
     {
-        $link = static fn (string $endereco, string $rotulo, string $icone, bool $atual): array => compact(
-            'endereco',
-            'rotulo',
-            'icone',
-            'atual'
-        );
-        $menu = [$link('?p=inicio', t('titulo.inicio'), 'inicio', $tela === 'inicio')];
-
-        $moduloAberto = in_array($tela, ['modulo', 'item'], true) ? pedido('m') : '';
-        foreach (Modulos::lista() as $slug => $modulo) {
-            $menu[] = $link(self::endereco($slug), $modulo['nome'], $modulo['icone'], $slug === $moduloAberto);
-        }
-
-        $menu[] = $link('?p=imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
+        $grupos = [
+            ['nome' => '', 'links' => [self::link('inicio', t('titulo.inicio'), 'inicio', $tela === 'inicio')]],
+            ['nome' => t('menu.conteudo'), 'links' => self::linksDoConteudo($tela)],
+        ];
         if (Sessao::administrador()) {
-            $emUsuarios = in_array($tela, ['usuarios', 'usuario'], true);
-            if (Manutencao::temPagina() || Manutencao::ligada()) {
-                $menu[] = $link('?p=no-ar', t('titulo.no_ar'), 'no_ar', $tela === 'no-ar');
-            }
-            $menu[] = $link('?p=email', t('titulo.email'), 'email', $tela === 'email');
-            $menu[] = $link('?p=usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios);
-            $menu[] = $link('?p=modulos', t('titulo.modulos'), 'modulos', $tela === 'modulos');
-            $menu[] = $link('?p=copias', t('titulo.copias'), 'copias', $tela === 'copias');
-            $menu[] = $link('?p=registro', t('titulo.registro'), 'registro', $tela === 'registro');
+            $grupos[] = ['nome' => t('menu.site'), 'links' => self::linksDoSite($tela)];
+            $grupos[] = ['nome' => t('menu.administracao'), 'links' => self::linksDaAdministracao($tela)];
         }
 
-        return $menu;
+        return $grupos;
     }
 
     /** Endereço da lista de um módulo ou, com o número, de um item. Com 0, do formulário de um item novo. */
@@ -263,6 +246,58 @@ final class Telas
             'valores' => $valores,
             'temSenha' => Config::ler('SMTP_PASS') !== '',
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function linksDoConteudo(string $tela): array
+    {
+        $links = [];
+        $moduloAberto = self::ehDeModulo($tela) ? pedido('m') : '';
+        foreach (Modulos::lista() as $slug => $modulo) {
+            $atual = $slug === $moduloAberto;
+            $links[] = ['endereco' => self::endereco($slug)]
+                + self::link('modulo', $modulo['nome'], $modulo['icone'], $atual);
+        }
+        $links[] = self::link('imagens', t('titulo.imagens'), 'imagens', $tela === 'imagens');
+
+        return $links;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function linksDoSite(string $tela): array
+    {
+        $links = [
+            self::link('email', t('titulo.email'), 'email', $tela === 'email'),
+            self::link('modulos', t('titulo.modulos'), 'modulos', $tela === 'modulos'),
+        ];
+        if (Manutencao::temPagina() || Manutencao::ligada()) {
+            array_unshift($links, self::link('no-ar', t('titulo.no_ar'), 'no_ar', $tela === 'no-ar'));
+        }
+
+        return $links;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function linksDaAdministracao(string $tela): array
+    {
+        $emUsuarios = in_array($tela, ['usuarios', 'usuario'], true);
+
+        return [
+            self::link('usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios),
+            self::link('copias', t('titulo.copias'), 'copias', $tela === 'copias'),
+            self::link('registro', t('titulo.registro'), 'registro', $tela === 'registro'),
+        ];
+    }
+
+    /** @return array{endereco: string, rotulo: string, icone: string, atual: bool} */
+    private static function link(string $tela, string $rotulo, string $icone, bool $atual): array
+    {
+        return ['endereco' => "?p=$tela", 'rotulo' => $rotulo, 'icone' => $icone, 'atual' => $atual];
+    }
+
+    private static function ehDeModulo(string $tela): bool
+    {
+        return in_array($tela, ['modulo', 'item'], true);
     }
 
     /** @param list<array<string, mixed>> $itens */

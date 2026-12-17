@@ -140,10 +140,9 @@ small {
     top: 0;
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 20px;
     height: 100vh;
     padding: 24px 16px 18px;
-    overflow-y: auto;
     background: var(--caixa);
     border-right: 1px solid var(--linha);
 }
@@ -152,16 +151,42 @@ small {
     padding: 0 8px;
 }
 
+/* Só o menu rola: o nome de quem entrou e o botão Sair ficam sempre à vista */
 .lateral nav {
+    flex: 1;
+    margin: 0 -4px;
+    padding: 4px;
+    overflow-y: auto;
+}
+
+.grupo {
     display: grid;
-    gap: 4px;
+    gap: 2px;
+}
+
+.grupo + .grupo {
+    margin-top: 18px;
+}
+
+.grupo-nome {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--suave);
+}
+
+/* No celular, abre e fecha o menu sem precisar de JavaScript */
+.lateral .abrir-menu,
+.lateral .botao-do-menu {
+    display: none;
 }
 
 .lateral nav a {
     display: flex;
     gap: 12px;
     align-items: center;
-    min-height: 46px;
+    min-height: 40px;
     padding: 0 12px;
     font-weight: 500;
     color: inherit;
@@ -195,7 +220,6 @@ small {
     gap: 10px;
     align-items: center;
     justify-content: space-between;
-    margin-top: auto;
     padding: 14px 8px 0;
     border-top: 1px solid var(--linha);
 }
@@ -839,19 +863,45 @@ ul.imagens p {
     .lateral .marca {
         padding: 0;
     }
-    .lateral nav {
+    .lateral nav,
+    .pessoa {
+        display: none;
+    }
+    .lateral .abrir-menu {
+        position: absolute;
+        display: block;
+        width: 1px;
+        min-height: 1px;
+        opacity: 0;
+    }
+    .lateral .botao-do-menu {
         display: flex;
-        order: 1;
+        gap: 10px;
+        align-items: center;
+        min-height: 46px;
+        margin: 0 0 0 auto;
+        padding: 0 16px;
+        background: var(--simples);
+        border-radius: 10px;
+        cursor: pointer;
+    }
+    .abrir-menu:focus-visible + .botao-do-menu {
+        outline: 3px solid var(--cor);
+        outline-offset: 2px;
+    }
+    .abrir-menu:checked ~ nav {
+        display: block;
+        flex: none;
         width: 100%;
-        overflow-x: auto;
+        margin: 0;
+        padding: 0;
+    }
+    .abrir-menu:checked ~ .pessoa {
+        display: flex;
+        width: 100%;
     }
     .lateral nav a {
-        flex: none;
-    }
-    .pessoa {
-        margin: 0 0 0 auto;
-        padding: 0;
-        border: 0;
+        min-height: 46px;
     }
     .dentro main {
         padding-top: 24px;

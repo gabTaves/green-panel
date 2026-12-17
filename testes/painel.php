@@ -86,6 +86,10 @@ function testarPapeis(Navegador $navegador, string $senha): void
     confere('editor entra', $certa['destino'] === '?p=inicio');
 
     confere('editor não abre os usuários', $navegador->abrir('edu', '?p=usuarios')['destino'] === '?p=inicio');
+    $doEditor = $navegador->abrir('edu', '?p=inicio')['texto'];
+    confere('editor só tem o conteúdo no menu', substr_count($doEditor, 'class="grupo-nome"') === 1);
+    $doAdmin = $navegador->abrir('admin', '?p=inicio')['texto'];
+    confere('administrador tem também o site e a administração', substr_count($doAdmin, 'class="grupo-nome"') === 3);
     $navegador->abrir('edu', '?p=conta');
     $invasor = ['nome' => 'Invasor', 'email' => 'x@exemplo.com', 'papel' => 'administrador'];
     $navegador->enviar('edu', 'salvar-usuario', $invasor + $senhas);

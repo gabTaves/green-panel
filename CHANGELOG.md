@@ -2,6 +2,12 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.12.0 - 2026-12-17
+
+- O menu é separado em Conteúdo, Site e Administração. O editor vê só o Conteúdo.
+- O nome de quem entrou e o botão Sair ficam sempre à vista, mesmo com muitos módulos.
+- No celular, o menu abre num botão, com os itens um embaixo do outro. Antes era uma faixa que rolava para o lado.
+
 ## 0.11.0 - 2026-12-17
 
 - **Site no ar:** com uma página na pasta `manutencao/`, o administrador põe o site no ar ou em manutenção com um botão. Na manutenção, os visitantes veem essa página, e quem entrou no painel vê o site.
