@@ -9,7 +9,9 @@ export async function conferirPrivados(aviso) {
 
 async function abre(endereco) {
     try {
-        const resposta = await fetch(endereco, { method: 'HEAD', credentials: 'omit', cache: 'no-store' });
+        // Sem seguir redirecionamentos: com o site em manutenção, o bloqueio leva para a página inicial, que abre
+        const opcoes = { method: 'HEAD', credentials: 'omit', cache: 'no-store', redirect: 'manual' };
+        const resposta = await fetch(endereco, opcoes);
         return resposta.ok;
     } catch {
         return false; // sem conexão, não dá para saber

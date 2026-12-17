@@ -2,6 +2,11 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.15.1 - 2026-12-17
+
+- O aviso de arquivos privados abertos aparecia sem motivo com o site em manutenção: o bloqueio redireciona para a
+  página inicial, e a conferência seguia o redirecionamento.
+
 ## 0.15.0 - 2026-12-17
 
 - Os módulos de um `grupo` viram um item só no menu, como "Páginas", que abre a lista deles com a situação de cada um.
