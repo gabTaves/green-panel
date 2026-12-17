@@ -46,6 +46,7 @@ final class Painel
         'apagar-item' => [Acoes\Conteudo::class, 'apagar', 'editor', 'item'],
         'publicar-tudo' => [Acoes\Conteudo::class, 'publicarTudo', 'editor', 'modulo'],
         'ordenar' => [Acoes\Conteudo::class, 'ordenar', 'editor', 'modulo'],
+        'alternar' => [Acoes\Conteudo::class, 'alternar', 'editor', 'modulo'],
         'enviar-imagem' => [Acoes\Arquivos::class, 'enviar', 'editor', 'imagens'],
         'apagar-imagem' => [Acoes\Arquivos::class, 'apagar', 'editor', 'imagens'],
         'salvar-usuario' => [Acoes\Administracao::class, 'salvarUsuario', 'administrador', 'usuario'],

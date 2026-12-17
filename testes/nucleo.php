@@ -28,6 +28,7 @@ function testarNucleo(string $site): void
     testarBanco($site);
     $item = testarIdiomas();
     testarRascunho($item);
+    testarMarcas();
     $senha = testarUsuarios();
     testarRecuperacao($site, $senha);
 }
@@ -233,6 +234,16 @@ function testarRascunho(array $original): void
 }
 
 /** @return string a senha do administrador criado, para os próximos testes */
+function testarMarcas(): void
+{
+    confere('fora da prévia, a página não leva marcas', Previa::marca('agenda', 'titulo', 1) === '');
+    Previa::ligar(Previa::codigo());
+    $marca = Previa::marca('agenda', 'titulo link', 3);
+    confere('na prévia, cada campo tem a sua', $marca === ' data-cms-campo="agenda.titulo.3 agenda.link.3"');
+    confere('e o item único vai sem número', Previa::marca('contato', 'email') === ' data-cms-campo="contato.email"');
+    Previa::ligar('');
+}
+
 function testarUsuarios(): string
 {
     echo 'Usuários', PHP_EOL;

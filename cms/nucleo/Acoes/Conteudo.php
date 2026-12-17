@@ -17,7 +17,7 @@ use Cms\Telas;
 use function Cms\post;
 use function Cms\t;
 
-/** O que se faz com os itens de um módulo: salvar, publicar, descartar, apagar e ordenar. */
+/** O que se faz com os itens de um módulo: salvar, publicar, descartar, apagar, ordenar e ligar ou desligar. */
 final class Conteudo
 {
     public static function salvar(): void
@@ -80,6 +80,29 @@ final class Conteudo
             }
         });
         Sessao::avisar(t('aviso.ordem'));
+        self::irParaLista($modulo);
+    }
+
+    /**
+     * O botão da lista que liga ou desliga um campo, como o de encerrar uma vaga. Vai direto ao ar, menos quando
+     * o item tem um rascunho: publicar levaria junto o que a pessoa ainda não terminou.
+     */
+    public static function alternar(): void
+    {
+        $modulo = self::modulo();
+        $campo = $modulo['atalho']['campo'] ?? throw new Aviso(t('erro.formulario'));
+        $ligar = post('ligar') !== '';
+        $id = (int) post($ligar ? 'ligar' : 'desligar');
+        $item = Itens::um($modulo['tabela'], $id) ?? throw new Aviso(t('erro.item_sumiu'));
+        $versao = (int) $item['versao'];
+
+        Banco::transacao(static function () use ($modulo, $campo, $ligar, $id, $item, $versao): void {
+            Itens::salvar($modulo['tabela'], $id, $versao, [$campo => (int) $ligar]);
+            if (!$item['pendente']) {
+                Itens::publicar($modulo['tabela'], $id, $versao + 1);
+            }
+        });
+        Sessao::avisar(t($item['pendente'] ? 'aviso.rascunho' : 'aviso.publicado'));
         self::irParaLista($modulo);
     }
 

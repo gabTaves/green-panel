@@ -21,7 +21,7 @@ $lista = Telas::endereco($modulo['slug']);
 <form method="post" action="<?= e($lista) ?>" class="barra">
     <?= camposEscondidos(['m' => $modulo['slug']]) ?>
     <a class="botao" href="<?= e(Telas::endereco($modulo['slug'], 0)) ?>">
-        <?= e(t('botao.novo', $modulo['singular'])) ?>
+        <?= e($modulo['novo'] ?: t('botao.novo', $modulo['singular'])) ?>
     </a>
 <?php if ($pendentes): ?>
     <button class="simples" name="acao" value="publicar-tudo">
@@ -49,4 +49,9 @@ $lista = Telas::endereco($modulo['slug']);
     <?php endforeach; ?>
     </ol>
 </form>
+<?php if ($modulo['atalho']): ?>
+<form method="post" action="<?= e($lista) ?>" id="alternar">
+    <?= camposEscondidos(['m' => $modulo['slug'], 'acao' => 'alternar']) ?>
+</form>
+<?php endif; ?>
 <?php endif; ?>

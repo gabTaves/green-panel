@@ -7,10 +7,10 @@
  * @var array<string, mixed> $item
  * @var array{string, string} $situacao código do visual e texto
  * @var string $previa endereço da página mostrada na prévia
+ * @var array<string, array<string, array<string, mixed>>> $partes nome da seção => campos. Sem nome, os campos soltos
  * @var bool $conflito outra pessoa salvou este item antes
  */
 
-use Cms\Formulario;
 use Cms\Idiomas;
 use Cms\Telas;
 
@@ -31,10 +31,6 @@ $nomeDaVolta = $modulo['unico'] ? t('titulo.inicio') : $modulo['nome'];
 $temTraducao = count(Idiomas::lista()) > 1 && array_filter(array_column($modulo['campos'], 'traduzir'));
 $podeDescartar = $id && $item['publicado'] && $item['pendente'];
 $podeApagar = $id && !$item['remover'] && !$modulo['unico'];
-
-// Os campos de imagem mostram a ajuda junto do botão de envio
-$ajudaEmbaixo = static fn (array $campo): bool => !empty($campo['ajuda'])
-    && !in_array($campo['tipo'], ['imagem', 'imagens'], true);
 ?>
 <p class="trilha">
     <a href="<?= e($voltarPara) ?>">← <?= e($nomeDaVolta) ?></a>
@@ -48,27 +44,33 @@ $ajudaEmbaixo = static fn (array $campo): bool => !empty($campo['ajuda'])
     'class' => 'editor',
     'data-editor' => true,
     'data-modulo' => $modulo['slug'],
+    'data-item' => $id,
     'data-janela' => $modulo['janela'],
     'data-previa' => $previa,
 ]) ?>>
-<form method="post" action="<?= e($endereco) ?>" enctype="multipart/form-data" class="campos">
+<form method="post" action="<?= e($endereco) ?>" enctype="multipart/form-data" class="campos" id="campos">
     <?= camposEscondidos(['m' => $modulo['slug'], 'id' => $id, 'versao' => $item['versao']]) ?>
 <?php if ($temTraducao): ?>
     <?= parte('_idiomas') ?>
 <?php endif; ?>
 
-<?php foreach ($modulo['campos'] as $nome => $campo): ?>
-    <div class="campo <?= e($campo['tipo']) ?>">
-        <?= Formulario::campo($nome, $campo, $item[$nome] ?? null) ?>
-    <?php if ($ajudaEmbaixo($campo)): ?>
-        <p class="ajuda" id="ajuda-<?= e($nome) ?>"><?= e($campo['ajuda']) ?></p>
+<?php foreach ($partes as $parte => $campos): ?>
+    <?php if ($parte !== ''): ?>
+    <details class="parte" name="parte">
+        <summary><?= e($parte) ?></summary>
     <?php endif; ?>
-    </div>
+    <?php foreach ($campos as $nome => $campo): ?>
+        <?= parte('_campo', ['nome' => $nome, 'campo' => $campo, 'valor' => $item[$nome] ?? null]) ?>
+    <?php endforeach; ?>
+    <?php if ($parte !== ''): ?>
+    </details>
+    <?php endif; ?>
 <?php endforeach; ?>
 
     <div class="acoes">
         <button name="acao" value="publicar-item"><?= e(t('botao.publicar')) ?></button>
         <button class="simples" name="acao" value="salvar-item"><?= e(t('botao.salvar_rascunho')) ?></button>
+        <a class="botao simples ver-previa" href="#previa"><?= e(t('botao.ver_previa')) ?></a>
     <?php if ($id): ?>
         <span class="mais">
         <?php if ($podeDescartar): ?>

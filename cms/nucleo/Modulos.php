@@ -10,17 +10,27 @@ final class Modulos
     /** @var list<string>|null os módulos desligados, depois da primeira consulta deste pedido */
     private static ?array $desligados = null;
 
-    /** @var array<string, string>|null tabela => nome: o registro pergunta uma vez por linha */
-    private static ?array $nomes = null;
+    /** @var array<string, array<string, mixed>>|null tabela => módulo: o registro pergunta uma vez por linha */
+    private static ?array $porTabela = null;
 
     /** O que um modulo.php pode dizer, além de nome, singular, tabela, titulo e campos, que são obrigatórios. */
     private const PADRAO = [
+        // o botão de criar, quando "Novo" e o singular não combinam: 'Nova vaga'
+        'novo' => '',
         // desenho do menu, de cms/admin/telas/_icones.php
         'icone' => 'texto',
         // campo de imagem, ou de várias, que aparece grande nas listas
         'foto' => '',
         // true quando há um item só, como os dados de contato: sem lista, abre direto o formulário
         'unico' => false,
+        // divide o formulário em partes que abrem e fecham: nome => ['campos' => [...], 'pagina' => 'contato'].
+        // A página é a que a prévia abre, e pode faltar. Campo fora das seções aparece antes delas
+        'secoes' => [],
+        // botão na lista para ligar e desligar um campo sim_nao, sem abrir o item:
+        // ['campo' => 'aberta', 'ligar' => 'Reabrir', 'desligar' => 'Encerrar', 'desligado' => 'Encerrada']
+        'atalho' => [],
+        // true para logos e outras imagens que não podem ser cortadas na tela inicial
+        'foto_inteira' => false,
         // 'item' mostra na prévia só o item em edição
         'previa' => '',
         // true para o que abre por cima da página: na prévia, só aparece enquanto é editado
@@ -182,18 +192,25 @@ final class Modulos
         return Site::imagem($imagens[0] ?? 0);
     }
 
+    /** @return array<string, mixed>|null o módulo instalado que guarda o conteúdo nesta tabela */
+    public static function daTabela(string $tabela): ?array
+    {
+        self::$porTabela ??= array_column(self::abrir(self::instalados()), null, 'tabela');
+
+        return self::$porTabela[$tabela] ?? null;
+    }
+
     /** Nome de uma tabela para o registro: "mod_banner" vira "Banners". */
     public static function nomeDaTabela(string $tabela): string
     {
-        self::$nomes ??= array_column(self::abrir(self::instalados()), 'nome', 'tabela') + [
+        return self::daTabela($tabela)['nome'] ?? match ($tabela) {
             'cms_usuarios' => t('titulo.usuarios'),
             'cms_imagens' => t('titulo.imagens'),
             'cms_copias' => t('titulo.copias'),
             'cms_email' => t('titulo.email'),
             'cms_manutencao' => t('texto.manutencao'),
-        ];
-
-        return self::$nomes[$tabela] ?? $tabela;
+            default => $tabela,
+        };
     }
 
     /** Diz se uma imagem aparece em algum item, no ar ou em rascunho. Vale também para os módulos desligados. */

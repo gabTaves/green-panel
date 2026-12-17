@@ -1,4 +1,6 @@
 // A prévia: o site num iframe, com o que está no formulário, sem gravar nada.
+import { acharElementos, ajustarTraco, destacar, prepararDestaque, rolarAte } from './destaque.js';
+import { trocarPartes } from './trocar.js';
 import { apertar } from './util.js';
 
 const COMPUTADOR = 1280;
@@ -9,59 +11,120 @@ const ESPERA = 250; // milissegundos sem digitar antes de atualizar
 export function iniciarPrevia(editor, form) {
     const iframe = editor.querySelector('iframe');
     const moldura = editor.querySelector('.moldura');
-    const bloco = `[data-cms="${editor.dataset.modulo}"]`;
+    const dica = editor.querySelector('.previa-topo .dica');
+    const dicaComum = dica.textContent;
+    const { modulo, item } = editor.dataset;
     const abreJanela = 'janela' in editor.dataset;
-    const endereco = new URL(editor.dataset.previa, location.href);
+    const paginaDoModulo = editor.dataset.previa;
+
+    let aberta = paginaDoModulo;
+    let carregando = true;
+    let idioma = '';
+    let alvo = { campos: [], posicao: -1 }; // os campos destacados. Vazio, mostra o começo do bloco
     let largura = COMPUTADOR;
+    let escala = 1;
     let ultimoPedido = 0;
     let espera;
 
-    // Pede a página com o que está no formulário e troca só o bloco: assim a prévia não pisca
+    function endereco() {
+        const completo = new URL(aberta, location.href);
+        if (idioma) {
+            completo.searchParams.set('idioma', idioma);
+        }
+        return completo;
+    }
+
+    // Pede a página com o que está no formulário e troca só o que mudou: assim a prévia não pisca
     async function atualizar() {
+        if (carregando) {
+            return; // ao terminar de abrir, a página se atualiza
+        }
         ultimoPedido += 1;
         const pedido = ultimoPedido;
         try {
-            const resposta = await fetch(endereco, { method: 'POST', body: conteudoDo(form) });
+            const resposta = await fetch(endereco(), { method: 'POST', body: conteudoDo(form) });
             const pagina = new DOMParser().parseFromString(await resposta.text(), 'text/html');
             if (pedido === ultimoPedido) {
-                trocarBlocos(iframe.contentDocument, pagina, bloco);
+                trocarPartes(iframe.contentDocument, pagina, modulo);
+                mostrarAlvo(true);
             }
         } catch {
             // sem conexão: a prévia fica como estava, e a próxima mudança tenta de novo
         }
     }
 
+    function abrirPagina(pagina) {
+        aberta = pagina;
+        carregando = true;
+        ultimoPedido += 1; // a resposta que ainda vier é da página anterior
+        iframe.contentWindow.location.replace(endereco()); // sem criar um passo no botão Voltar
+    }
+
     function aoCarregar() {
-        const alvo = iframe.contentDocument?.querySelector(bloco);
-        if (!alvo) {
+        const janela = iframe.contentWindow;
+        if (!iframe.contentDocument || janela.location.href === 'about:blank') {
             return;
         }
+        carregando = false;
         impedirSaida(iframe.contentDocument);
-        if (!abreJanela) {
-            // Rola só a prévia: scrollIntoView rolaria também o painel
-            iframe.contentWindow.scrollBy(0, alvo.getBoundingClientRect().top - 80);
+        prepararDestaque(janela);
+        ajustarTraco(iframe.contentDocument, escala);
+        if (!alvo.campos.length && !abreJanela) {
+            const bloco = iframe.contentDocument.querySelector(`[data-cms="${modulo}"]`);
+            if (bloco) {
+                rolarAte(janela, bloco, false);
+            }
         }
+        mostrarAlvo(false);
         atualizar();
+    }
+
+    function mostrarAlvo(suave) {
+        const elementos = alvo.campos.length ? acharElementos(iframe.contentDocument, { modulo, item, ...alvo }) : [];
+        destacar(iframe.contentDocument, elementos);
+        if (elementos.length) {
+            rolarAte(iframe.contentWindow, elementos[0], suave);
+        }
+        const semLugar = alvo.campos.length > 0 && !elementos.length;
+        const texto = semLugar ? dica.dataset.fora : dicaComum;
+        if (dica.textContent !== texto) {
+            dica.textContent = texto;
+        }
+    }
+
+    /** Destaca um ou mais campos, abrindo antes a página em que eles aparecem. */
+    function mostrarCampos(campos, posicao = -1) {
+        alvo = { campos: campos.map((campo) => campo.dataset.campo), posicao };
+        const pagina = campos[0].dataset.previa ?? paginaDoModulo;
+        if (pagina !== aberta) {
+            abrirPagina(pagina);
+        } else if (!carregando) {
+            mostrarAlvo(true);
+        }
     }
 
     // A página aparece inteira, reduzida para caber na moldura
     function encaixar() {
-        const escala = Math.min(1, moldura.clientWidth / largura);
+        escala = Math.min(1, moldura.clientWidth / largura);
         const sobra = moldura.clientWidth - largura * escala;
         iframe.style.width = `${largura}px`;
         iframe.style.height = `${moldura.clientHeight / escala}px`;
         iframe.style.transform = `scale(${escala})`;
         iframe.style.left = `${Math.max(0, sobra / 2)}px`;
+        ajustarTraco(iframe.contentDocument, escala);
     }
 
     function mudarLargura(nova) {
         largura = nova;
         apertar(editor.querySelector(`[data-largura="${nova}"]`));
         encaixar();
+        if (!carregando) {
+            mostrarAlvo(false);
+        }
     }
 
-    function mudarIdioma(idioma) {
-        endereco.searchParams.set('idioma', idioma);
+    function mudarIdioma(novo) {
+        idioma = novo;
         atualizar();
     }
 
@@ -80,6 +143,11 @@ export function iniciarPrevia(editor, form) {
             mudarLargura(Number(botao.dataset.largura));
         }
     });
+    // Numa tela pequena, a prévia cobre o formulário. Voltar pelo histórico mantém o lugar em que a pessoa estava
+    editor.querySelector('.fechar-previa').addEventListener('click', (evento) => {
+        evento.preventDefault();
+        history.back();
+    });
     form.addEventListener('mudou', atualizar);
     form.addEventListener('input', (evento) => {
         const ehArquivo = evento.target.type === 'file'; // a foto atualiza a prévia depois de enviada
@@ -89,7 +157,7 @@ export function iniciarPrevia(editor, form) {
         }
     });
 
-    return { mudarLargura, mudarIdioma };
+    return { mudarLargura, mudarIdioma, mostrarCampos };
 }
 
 /** Os campos do formulário, sem o token e sem arquivos: a página do site não precisa deles. */
@@ -101,16 +169,6 @@ function conteudoDo(form) {
         }
     }
     return dados;
-}
-
-function trocarBlocos(atual, nova, bloco) {
-    const atuais = atual?.querySelectorAll(bloco) ?? [];
-    nova.querySelectorAll(bloco).forEach((novo, posicao) => {
-        const antigo = atuais[posicao];
-        if (antigo && antigo.innerHTML !== novo.innerHTML) {
-            antigo.innerHTML = novo.innerHTML;
-        }
-    });
 }
 
 /** Na prévia, clicar num link ou enviar um formulário não sai da página. */

@@ -23,6 +23,8 @@ function testarPainel(string $site): void
         testarPopup($navegador);
         testarImagemEmUso($navegador, $imagem);
         testarModulos($navegador, $imagem);
+        testarOpcoesDoModulo($navegador, $site, $imagem);
+        testarPendencias($navegador, $imagem);
         testarCopias($navegador, $site);
         testarManutencao($navegador, $site);
         testarEmail($navegador, $site);
@@ -360,6 +362,74 @@ function testarModulos(Navegador $navegador, string $imagemDoBanner): void
     $navegador->abrir('admin', '?p=modulos');
     $navegador->enviar('admin', 'salvar-modulos', $todos);
     confere('ligado de novo, volta com o conteúdo', str_contains($navegador->site(), 'cms-banner'));
+}
+
+/** Seções, atalho da lista, página da prévia e foto inteira, que os módulos deste projeto não usam. */
+function testarOpcoesDoModulo(Navegador $navegador, string $site, string $imagem): void
+{
+    $arquivo = "$site/cms/modulos/galeria/modulo.php";
+    $original = file_get_contents($arquivo);
+    $opcoes = "'foto_inteira' => true,
+        'atalho' => ['campo' => 'ativo', 'ligar' => 'Mostrar', 'desligar' => 'Esconder', 'desligado' => 'Escondido'],
+        'secoes' => ['Textos do álbum' => ['pagina' => 'album/{id}', 'campos' => ['titulo', 'texto']]],";
+    file_put_contents($arquivo, str_replace("'campos' => [", "$opcoes 'campos' => [", $original));
+    try {
+        $tela = $navegador->abrir('edu', '?p=item&m=galeria&id=1')['texto'];
+        confere('o formulário ganha a seção', str_contains($tela, '<summary>Textos do álbum</summary>'));
+        confere('a prévia do campo abre a página do item', str_contains($tela, 'data-previa="../../album/1?previa='));
+        confere('o campo solto usa a página do módulo', (bool) preg_match('/data-campo="fotos">/', $tela));
+        $novo = $navegador->abrir('edu', '?p=item&m=galeria')['texto'];
+        confere('num item novo, a página sabe qual é', (bool) preg_match('~album/0\?previa=[^"]+novo=galeria~', $novo));
+
+        $lista = $navegador->abrir('edu', '?p=modulo&m=galeria')['texto'];
+        confere('a lista tem o botão do atalho', str_contains($lista, 'name="desligar" value="1"'));
+        $navegador->enviar('edu', 'alternar', ['m' => 'galeria', 'desligar' => '1']);
+        confere('desligar sai do site na hora', !str_contains($navegador->site(), 'cms-galeria'));
+        $lista = $navegador->abrir('edu', '?p=modulo&m=galeria')['texto'];
+        confere('a lista diz como ficou', str_contains($lista, '<small>Escondido</small>'));
+
+        $rascunho = [
+            'm' => 'galeria',
+            'id' => '1',
+            'versao' => $navegador->versao('edu', 'galeria', 1),
+            'f[titulo][pt-br]' => 'Ainda não terminei',
+            'f[fotos][0][id]' => $imagem,
+        ];
+        $salvou = $navegador->enviar('edu', 'salvar-item', $rascunho);
+        confere('guarda um rascunho', $salvou['destino'] === '?p=item&m=galeria&id=1');
+        $navegador->abrir('edu', '?p=modulo&m=galeria');
+        $navegador->enviar('edu', 'alternar', ['m' => 'galeria', 'ligar' => '1']);
+        confere('com rascunho, não publica junto', !str_contains($navegador->site(), 'Ainda não terminei'));
+    } finally {
+        file_put_contents($arquivo, $original);
+    }
+    $navegador->abrir('edu', '?p=item&m=galeria&id=1');
+    $versao = $navegador->versao('edu', 'galeria', 1);
+    $navegador->enviar('edu', 'descartar-item', ['m' => 'galeria', 'id' => '1', 'versao' => $versao]);
+    $semAtalho = $navegador->enviar('edu', 'alternar', ['m' => 'galeria', 'ligar' => '1']);
+    confere('um módulo sem atalho recusa', $semAtalho['codigo'] === 422);
+}
+
+function testarPendencias(Navegador $navegador, string $imagem): void
+{
+    $navegador->abrir('edu', '?p=item&m=banner');
+    $navegador->enviar('edu', 'salvar-item', [
+        'm' => 'banner',
+        'f[imagem]' => $imagem,
+        'f[titulo][pt-br]' => 'Pendente',
+    ]);
+    $inicio = $navegador->abrir('admin', '?p=inicio')['texto'];
+    confere('o início mostra o que falta', str_contains($inicio, '<strong>Pendente</strong>'));
+    confere('e o e-mail sem configurar', str_contains($inicio, 'Falta configurar o envio'));
+    $doEditor = $navegador->abrir('edu', '?p=inicio')['texto'];
+    confere('que o editor não vê', !str_contains($doEditor, 'Falta configurar o envio'));
+
+    $registro = $navegador->abrir('admin', '?p=registro')['texto'];
+    confere('o registro diz o nome do item', str_contains($registro, 'Ainda não terminei ('));
+    $deEdu = $navegador->abrir('admin', '?p=registro&quem=2')['texto'];
+    confere('o filtro mostra uma pessoa só', str_contains($deEdu, '<td>Edu</td>') && !str_contains($deEdu, '<td>Ana'));
+    $semPessoa = $navegador->abrir('admin', '?p=registro&quem=sistema')['texto'];
+    confere('ou o que ficou sem pessoa', !str_contains($semPessoa, '<td>Edu</td>'));
 }
 
 /** As cópias precisam servir para voltar: o teste abre cada uma e confere o que tem dentro. */

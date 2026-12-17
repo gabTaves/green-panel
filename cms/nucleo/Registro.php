@@ -13,6 +13,8 @@ final class Registro
     private const DIAS_DOS_ACESSOS = 180; // guardam o IP, que é dado pessoal
     private const DIAS_DAS_MUDANCAS = 365;
 
+    private const LETRAS_DO_NOME = 60;
+
     /**
      * @param array<string, mixed>|null $antes
      * @param array<string, mixed>|null $depois
@@ -69,9 +71,15 @@ final class Registro
             return strtr($acao, ['{conta}' => $dados['conta'], '{ip}' => $dados['ip']]);
         }
         $onde = Modulos::nomeDaTabela($registro['tabela']);
+        $nome = self::nomeDoItem($registro);
         $numero = (int) $registro['item_id']; // 0 quando a mudança foi no módulo inteiro
+        $temUmSo = Modulos::daTabela($registro['tabela'])['unico'] ?? false;
 
-        return $numero ? t('texto.registro', $acao, $onde, $numero) : t('texto.registro_modulo', $acao, $onde);
+        return match (true) {
+            $nome !== '' => t('texto.registro_nome', $acao, $nome, $onde),
+            $numero === 0 || $temUmSo => t('texto.registro_modulo', $acao, $onde),
+            default => t('texto.registro', $acao, $onde, $numero),
+        };
     }
 
     /** @param array<string, mixed> $registro */
@@ -88,6 +96,26 @@ final class Registro
         foreach (self::ACESSOS as $acao) {
             Banco::apagar('cms_registro', ['acao' => $acao, 'criado_em <' => agora(-self::DIAS_DOS_ACESSOS * $dia)]);
         }
+    }
+
+    /**
+     * O nome que o item tinha na hora da mudança. Vazio quando não dá para saber ou quando o módulo tem um item só.
+     *
+     * @param array<string, mixed> $registro
+     */
+    private static function nomeDoItem(array $registro): string
+    {
+        $dados = deJson($registro['depois']) ?: deJson($registro['antes']);
+        $modulo = Modulos::daTabela($registro['tabela']);
+        if ($registro['tabela'] === 'cms_usuarios') {
+            $nome = (string) ($dados['nome'] ?? '');
+        } elseif ($dados && $modulo && !$modulo['unico']) {
+            $nome = Modulos::nomeDoItem($modulo, $dados);
+        } else {
+            return '';
+        }
+
+        return mb_strimwidth(str_replace("\n", ' ', $nome), 0, self::LETRAS_DO_NOME, '…');
     }
 
     /** @param array<string, mixed> $registro */

@@ -22,6 +22,7 @@ final class Navegador
         $comando = [PHP_BINARY];
         array_push($comando, '-d', "error_log={$this->errosDoPhp()}", '-d', 'display_errors=0');
         array_push($comando, '-d', 'log_errors=1', '-d', 'error_reporting=-1');
+        array_push($comando, '-d', 'opcache.enable=0'); // um teste muda um modulo.php e lê logo em seguida
         array_push($comando, '-S', $this->endereco, '-t', $site);
         $this->servidor = proc_open($comando, [['file', $nada, 'r'], $saida, $saida], $canos);
         $this->esperar();

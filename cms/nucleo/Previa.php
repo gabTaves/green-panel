@@ -9,6 +9,8 @@ namespace Cms;
  *
  * O painel abre a página com ?previa=<código>, e a página chama Previa::ligar($_GET['previa'] ?? '').
  * O código é assinado e vence, porque a página do site não enxerga o login do painel.
+ *
+ * Para o painel destacar o que a pessoa está editando, a página marca os elementos com Previa::marca().
  */
 final class Previa
 {
@@ -40,6 +42,25 @@ final class Previa
     public static function ativa(): bool
     {
         return self::$ativa;
+    }
+
+    /**
+     * O atributo que diz ao painel quais campos aparecem neste elemento. Fora da prévia, vem vazio.
+     *
+     *   <h2<?= Cms\Previa::marca('agenda', 'titulo', $evento['id']) ?>>
+     *
+     * @param string $campos um ou mais, separados por espaço
+     * @param int|string|null $item o número do item, quando o módulo tem vários
+     */
+    public static function marca(string $modulo, string $campos, int|string|null $item = null): string
+    {
+        if (!self::$ativa) {
+            return '';
+        }
+        $fim = $item === null ? '' : ".$item";
+        $marcas = array_map(static fn (string $campo): string => "$modulo.$campo$fim", explode(' ', $campos));
+
+        return ' data-cms-campo="' . e(implode(' ', $marcas)) . '"';
     }
 
     private static function assinar(string $ate): string

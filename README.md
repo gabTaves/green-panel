@@ -54,7 +54,18 @@ Tipos de campo:
 | `escolha` | um item da lista `opcoes` |
 | `sim_nao` | caixa de marcar |
 
-Opções de um campo: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir` e `padrao`.
+Opções de um campo: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir`, `padrao` e `pagina`, a que a prévia abre quando a pessoa clica nele.
+
+Um formulário longo pode ser dividido em seções que abrem e fecham, com `secoes`, no `modulo.php`:
+
+```php
+'secoes' => [
+    'Início' => ['campos' => ['titulo', 'frase']],
+    'Página Contato' => ['pagina' => 'contato', 'campos' => ['contato_titulo']],
+],
+```
+
+Com `atalho`, a lista ganha um botão que liga e desliga um campo `sim_nao` sem abrir o item, como encerrar uma vaga.
 
 Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
 
@@ -101,7 +112,15 @@ Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('
 
 O campo `mapa` chega ao bloco com `nome`, `abrir` (link) e `incorporar` (endereço para o `<iframe>`). Um link curto do Google (`maps.app.goo.gl`) é aberto pelo servidor ao salvar, então a hospedagem precisa deixar o PHP acessar a internet. Se ela bloquear, use o código de "Incorporar um mapa". Se o site tiver `Content-Security-Policy`, libere `https://www.google.com` em `frame-src`.
 
-A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
+A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. Para um módulo em que cada item tem a sua página, use `{id}`, como em `'portfolio' => 'portfolio/{id}'`: entra o número do item, ou 0 enquanto ele é novo. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
+
+Ao clicar num campo, a prévia rola até o bloco do módulo e faz um contorno em volta. Para destacar só o que o campo muda, marque o elemento. Fora da prévia, a marca não aparece:
+
+```php
+<h2<?= Cms\Previa::marca('agenda', 'titulo', $evento['id']) ?>><?= e($evento['titulo']) ?></h2>
+```
+
+Num módulo de item único, deixe o número de fora. Um elemento pode ter mais de um campo: `'titulo link'`. Um campo de várias fotos leva a marca em cada foto, na ordem.
 
 ## Escrever código
 

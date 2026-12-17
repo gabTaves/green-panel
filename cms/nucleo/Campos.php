@@ -9,7 +9,8 @@ namespace Cms;
  *
  * Tipos: texto, texto_longo, url, email, telefone, mapa, rede (com base, o começo do endereço), imagem, imagens,
  * data, hora, escolha (com opcoes: valor => texto), sim_nao.
- * Opções: rotulo, ajuda, obrigatorio, max (letras ou fotos), traduzir, padrao.
+ * Opções: rotulo, ajuda, obrigatorio, max (letras ou fotos), traduzir, padrao e pagina, a que a prévia abre quando a
+ * pessoa clica no campo. Sem ela, vale a do módulo, em cms/config.php.
  * Na imagem, tela => 'celular' muda a prévia para esse tamanho quando a foto é enviada.
  *
  * Para criar um tipo novo:

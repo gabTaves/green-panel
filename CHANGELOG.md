@@ -2,6 +2,18 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.13.0 - 2026-12-17
+
+- **Prévia:** ao clicar num campo, ela abre a página em que ele aparece, rola até lá e faz um contorno em volta. O site marca os elementos com `Previa::marca()`. Sem as marcas, destaca o bloco inteiro.
+- A prévia de um item pode abrir a página dele, com `{id}` em `paginas`. Enquanto a pessoa digita, só muda o que está diferente: um vídeo na página não recomeça.
+- **Seções:** com `secoes` no `modulo.php`, um formulário longo vira partes que abrem e fecham.
+- **Início:** uma lista mostra o que falta preencher, publicar e configurar.
+- **Listas:** linhas mais baixas. Com `atalho`, um botão liga e desliga um campo sem abrir o item.
+- **Registro:** mostra o nome do item e tem filtro por pessoa.
+- Numa tela pequena, a prévia abre por cima do formulário, no botão "Ver prévia".
+- A opção `novo` troca o texto do botão de criar: "Nova vaga" no lugar de "Novo vaga".
+- Ícones `trabalho` e `escudo`, e `foto_inteira` para logos não serem cortados no Início.
+
 ## 0.12.0 - 2026-12-17
 
 - O menu é separado em Conteúdo, Site e Administração. O editor vê só o Conteúdo.

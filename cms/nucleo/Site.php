@@ -131,12 +131,20 @@ final class Site
 
     /**
      * O número do item aberto no painel, quando a prévia pede este módulo. Item novo é 0. Fora da prévia, null.
+     * A página abre primeiro sem o formulário: nessa hora, um item novo vem em "novo", no endereço.
      *
      * @param array<string, mixed> $modulo
      */
     private static function emEdicao(array $modulo): ?int
     {
-        return Previa::ativa() && post('m') === $modulo['slug'] ? (int) post('id') : null;
+        if (!Previa::ativa()) {
+            return null;
+        }
+        if (post('m') === $modulo['slug']) {
+            return (int) post('id');
+        }
+
+        return pedido('novo') === $modulo['slug'] ? 0 : null;
     }
 
     /**
@@ -194,6 +202,9 @@ final class Site
     {
         $salvo = ($id ? Itens::um($modulo['tabela'], $id) : null) ?? Campos::vazio($modulo);
         $editado = Campos::enviados($modulo, $salvo) + $salvo;
+        if (!isset($_POST['f'])) { // ainda sem o formulário: valem os valores iniciais
+            $editado = array_filter($salvo, static fn (mixed $valor): bool => $valor !== null) + $editado;
+        }
         if ($modulo['previa'] === 'item') {
             return [$editado];
         }
