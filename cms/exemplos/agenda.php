@@ -1,6 +1,11 @@
 <?php
 
-/** Próximos eventos, em ordem de data. */
+/**
+ * Próximos eventos, em ordem de data.
+ *
+ * Exemplo, para um site sem o Alicerce: cms('agenda') mostra este arquivo. Para mudar o HTML, copie para
+ * inc/painel/blocos/agenda.php, que vale no lugar dele e não é trocado nas atualizações.
+ */
 
 use Cms\Datas;
 

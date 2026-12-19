@@ -1,6 +1,11 @@
 <?php
 
-/** WhatsApp, telefones, e-mail, endereço, horário e redes sociais. O que estiver vazio não aparece. */
+/**
+ * WhatsApp, telefones, e-mail, endereço, horário e redes sociais. O que estiver vazio não aparece.
+ *
+ * Exemplo, para um site sem o Alicerce: cms('contato') mostra este arquivo. Para mudar o HTML, copie para
+ * inc/painel/blocos/contato.php, que vale no lugar dele e não é trocado nas atualizações.
+ */
 
 use function Cms\e;
 use function Cms\linhas;

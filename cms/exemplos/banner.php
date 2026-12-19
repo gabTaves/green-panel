@@ -1,6 +1,11 @@
 <?php
 
-/** Faixa de banners. Um banner sem título, texto nem botão mostra só a imagem, que pode ser um link. */
+/**
+ * Faixa de banners. Um banner sem título, texto nem botão mostra só a imagem, que pode ser um link.
+ *
+ * Exemplo, para um site sem o Alicerce: cms('banner') mostra este arquivo. Para mudar o HTML, copie para
+ * inc/painel/blocos/banner.php, que vale no lugar dele e não é trocado nas atualizações.
+ */
 
 use function Cms\atributos;
 use function Cms\e;

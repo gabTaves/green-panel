@@ -1,6 +1,11 @@
 <?php
 
-/** Álbuns de fotos. Cada foto leva para a imagem inteira. */
+/**
+ * Álbuns de fotos. Cada foto leva para a imagem inteira.
+ *
+ * Exemplo, para um site sem o Alicerce: cms('galeria') mostra este arquivo. Para mudar o HTML, copie para
+ * inc/painel/blocos/galeria.php, que vale no lugar dele e não é trocado nas atualizações.
+ */
 
 use function Cms\atributos;
 use function Cms\e;

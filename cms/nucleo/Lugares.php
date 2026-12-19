@@ -10,6 +10,7 @@ namespace Cms;
  *
  *   inc/painel/config.php      as escolhas do site (antes, cms/config.php)
  *   inc/painel/modulos/<nome>/ os módulos do site. Com o nome de um padrão, vale no lugar dele
+ *   inc/painel/blocos/<nome>.php o HTML de cms('<nome>'), no lugar do exemplo de cms/exemplos/ (só sem o Alicerce)
  *
  * Um site de antes da 0.20.0 ainda funciona: o painel lê cms/config.php e os módulos próprios em cms/modulos/, e a
  * tela Módulos avisa o administrador (veja antigos()). O npm run painel do Alicerce muda tudo de lugar.
@@ -40,6 +41,28 @@ final class Lugares
         $doSite = self::DO_SITE . '/modulos/' . basename($slug);
 
         return is_dir(Config::raiz($doSite)) ? $doSite : 'cms/modulos/' . basename($slug);
+    }
+
+    /**
+     * O HTML do bloco de um módulo, para cms('banner'), na ordem: o do site (inc/painel/blocos/banner.php), o
+     * site.php da pasta do módulo, que é como os módulos do site trazem o deles, e o exemplo de cms/exemplos/, nos
+     * módulos padrão. Um site feito com o Alicerce não usa nenhum: lá, o bloco fica em inc/blocos/.
+     * Vazio quando o módulo não tem bloco.
+     */
+    public static function bloco(string $slug): string
+    {
+        $candidatos = [
+            self::DO_SITE . '/blocos/' . basename($slug) . '.php',
+            self::pastaDoModulo($slug) . '/site.php',
+            'cms/exemplos/' . basename($slug) . '.php',
+        ];
+        foreach ($candidatos as $caminho) {
+            if (is_file(Config::raiz($caminho))) {
+                return $caminho;
+            }
+        }
+
+        return '';
     }
 
     /** @return list<string> os nomes de todos os módulos, padrão e do site, em ordem de nome */

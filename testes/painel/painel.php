@@ -33,6 +33,8 @@ function testarPainel(string $site): void
         testarIntegracoes($navegador);
         testarIdentidadeNoPainel($navegador, $site);
         testarArquivosNaTelaModulos($navegador, $site);
+        testarPonteComOAlicerce($navegador, $site);
+        testarBlocosSemOAlicerce($navegador, $site);
         testarTelas($navegador);
         testarSaida($navegador, $site, $senha);
 

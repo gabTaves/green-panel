@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Cms;
 
 /**
- * O cms/versao.json: a versão, o contrato (o que o painel espera do site, ainda provisório) e o resumo (hash) de
- * cada arquivo de cms/. Ele é gerado a cada versão com composer versao, e o teste confere que está em dia.
+ * O cms/versao.json: a versão, os contratos que o painel cumpre (Config::CONTRATO e Config::CONTRATO_MINIMO) e o
+ * resumo (hash) de cada arquivo de cms/. Ele é gerado a cada versão com composer versao, e o teste confere que
+ * está em dia.
  *
  * Com ele, o npm run painel do Alicerce sabe se alguém mudou um arquivo de cms/ à mão, e a tela Módulos avisa
  * quando a subida por FTP ficou pela metade: arquivo que falta, que sobra ou que é diferente.
@@ -14,20 +15,18 @@ namespace Cms;
 final class Versao
 {
     public const ARQUIVO = 'cms/versao.json';
-    /** Muda quando o painel passar a esperar outra coisa do site. Provisório até a 1.0. */
-    public const CONTRATO = 1;
     /** Ficam de fora: o próprio arquivo, a licença que o Alicerce copia e o config.php de um site antigo. */
     private const IGNORADOS = ['cms/versao.json', 'cms/LICENSE', 'cms/config.php'];
     /** Nos outros, a quebra de linha conta como \n: o FTP no modo texto pode trocar por \r\n. */
     private const BINARIOS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'woff', 'woff2', 'ttf', 'eot', 'zip'];
 
-    /** @var array{versao: string, contrato: int, arquivos: array<string, string>}|false|null */
+    /** @var array{versao: string, contrato: int, contrato_minimo: int, arquivos: array<string, string>}|false|null */
     private static array|false|null $lido = null;
 
     /**
      * O cms/versao.json de uma pasta do painel, pronto para gravar.
      *
-     * @return array{versao: string, contrato: int, arquivos: array<string, string>}
+     * @return array{versao: string, contrato: int, contrato_minimo: int, arquivos: array<string, string>}
      */
     public static function gerar(string $raiz): array
     {
@@ -38,7 +37,12 @@ final class Versao
             }
         }
 
-        return ['versao' => Config::VERSAO, 'contrato' => self::CONTRATO, 'arquivos' => $arquivos];
+        return [
+            'versao' => Config::VERSAO,
+            'contrato' => Config::CONTRATO,
+            'contrato_minimo' => Config::CONTRATO_MINIMO,
+            'arquivos' => $arquivos,
+        ];
     }
 
     /**

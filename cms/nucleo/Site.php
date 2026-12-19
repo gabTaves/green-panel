@@ -74,10 +74,14 @@ final class Site
     /** @param list<array<string, mixed>> $itens */
     private static function montar(string $slug, array $itens): string
     {
+        $arquivo = Lugares::bloco($slug);
+        if ($arquivo === '') {
+            return '';
+        }
         ob_start();
-        // Função à parte: as variáveis do site.php do módulo não se misturam com as daqui
-        (static function () use ($slug, $itens): void {
-            require Config::raiz(Lugares::pastaDoModulo($slug) . '/site.php');
+        // Função à parte: as variáveis do bloco não se misturam com as daqui
+        (static function () use ($arquivo, $itens): void {
+            require Config::raiz($arquivo);
         })();
 
         return (string) ob_get_clean();

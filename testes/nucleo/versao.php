@@ -17,7 +17,8 @@ function testarVersaoDoProjeto(string $projeto): void
     $agora = Versao::gerar($projeto);
     confere('o cms/versao.json está em dia (se não, rode composer versao)', $gravado === $agora);
     confere('com a versão do Config', ($gravado['versao'] ?? '') === Config::VERSAO);
-    confere('e o contrato 1', ($gravado['contrato'] ?? 0) === 1);
+    $contratos = [$gravado['contrato'] ?? 0, $gravado['contrato_minimo'] ?? 0];
+    confere('e os contratos do Config', $contratos === [Config::CONTRATO, Config::CONTRATO_MINIMO]);
     $comQuebraDoWindows = "$projeto/testes/tmp/quebra.txt";
     @mkdir(dirname($comQuebraDoWindows), 0755, true);
     file_put_contents($comQuebraDoWindows, "a\r\nb\n");

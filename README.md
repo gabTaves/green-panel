@@ -1,7 +1,8 @@
 # Green Panel
 
 CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
-nada na hospedagem. Versão atual: 0.20.0; testada com o Alicerce 4.3.0.
+nada na hospedagem. Versão atual: 0.21.0; testada com o Alicerce 5.0.0 (e ainda atende o contrato 1 do
+Alicerce 4).
 
 É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
 Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito
@@ -53,9 +54,12 @@ com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
 | `cms/admin/js/` | o JavaScript do painel, um arquivo por assunto |
 | `cms/nucleo/textos/` | textos da interface, um arquivo por idioma, e os textos fixos dos blocos, em `site.php` |
 | `cms/config.exemplo.php` | o modelo das escolhas do site: nome e logo do painel, site e idiomas |
-| `cms/versao.json` | a versão, o contrato e o resumo (hash) de cada arquivo de `cms/`. `composer versao` grava |
+| `cms/versao.json` | a versão, os contratos e o resumo (hash) de cada arquivo de `cms/`. `composer versao` grava |
+| `cms/alicerce.php` | a ponte com um site do Alicerce: as funções que ele usa do painel |
+| `cms/exemplos/` | o HTML dos blocos padrão, para `cms('banner')` num site sem o Alicerce |
 | `inc/painel/config.php` | num site, as escolhas dele, a partir do modelo |
 | `inc/painel/modulos/` | num site, os módulos dele. Um com o nome de um padrão vale no lugar dele |
+| `inc/painel/blocos/` | num site sem o Alicerce, o HTML de um bloco padrão no lugar do exemplo |
 | `dados/` | banco SQLite e códigos. **Nunca envie por FTP**: apagaria o conteúdo do cliente |
 | `uploads/` | imagens enviadas. Também não envie por FTP |
 
@@ -79,14 +83,19 @@ pergunta se leva o painel. O passo a passo abaixo é para sites que não usam o 
 
 Num site do Alicerce, use `npm run painel`. Ele:
 
-1. só instala uma versão fechada: a pasta do Green Panel com o git limpo e numa tag igual à versão (`v0.20.0`), e
+1. só instala uma versão fechada: a pasta do Green Panel com o git limpo e numa tag igual à versão (`v0.21.0`), e
    recusa voltar para uma versão mais antiga que a do site;
-2. para se algum arquivo de `cms/` foi mudado à mão no site, dizendo qual (confere pelo `cms/versao.json` dele). Leve
+2. confere o contrato que o site espera do painel (`CONTRATO_DO_PAINEL`, no `inc/painel.php` do site) e recusa
+   um painel que não o cumpra, sem alterar o site;
+3. para se algum arquivo de `cms/` foi mudado à mão no site, dizendo qual (confere pelo `cms/versao.json` dele). Leve
    a mudança para `inc/painel/`: um módulo com o nome de um padrão vale no lugar dele;
-3. num site de antes da 0.20.0, leva o `cms/config.php` e os módulos próprios para `inc/painel/`, e avisa do que
+4. num site de antes da 0.20.0, leva o `cms/config.php` e os módulos próprios para `inc/painel/`, e avisa do que
    mudou de lugar;
-4. troca a pasta `cms/` inteira, sem sobras, mostra o que mudou no CHANGELOG, roda o `npm test` do site e, se o
-   site usa git e estava sem mudanças, faz o commit "Green Panel 0.19.0 → 0.20.0".
+5. num site do Alicerce 4 com os arquivos da ponte iguais aos de alguma tag 4.x, troca `inc/painel.php`,
+   `inc/identidade.php` e `tools/unidade.php` pelos do 5 e acrescenta `inc/sem-painel.php`. Se algum foi mudado no
+   site, não troca nenhum e diz quais foram; siga o `docs/atualizar-do-4-para-o-5.md` do Alicerce;
+6. troca a pasta `cms/` inteira, sem sobras, mostra o que mudou no CHANGELOG, roda o `npm test` do site e, se o
+   site usa git e estava sem mudanças, faz o commit "Green Panel 0.20.0 → 0.21.0".
 
 Para subir só o painel, `npm run pacote -- --atualizacao` monta no `dist/` a pasta `cms/`, o `inc/painel/` e um
 `apagar-no-servidor.txt` com os arquivos que saíram em relação à versão anterior. Se a subida ficar pela metade, a
@@ -108,7 +117,7 @@ Num site, crie a pasta `inc/painel/modulos/<nome>/`; um módulo padrão, que vem
 
 - `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`. O nome dela começa com `mod_`.
-- `site.php`: o HTML do bloco. Recebe `$itens` com os textos já no idioma da página. Um site feito com o Alicerce não usa este arquivo: lá, o bloco fica em `inc/blocos/`, e `npm run modulo` cria os dois.
+- `site.php` (opcional): o HTML do bloco, para `cms('<nome>')` num site sem o Alicerce. Recebe `$itens` com os textos já no idioma da página. Os módulos padrão trazem o deles em `cms/exemplos/`. Um site feito com o Alicerce não usa este arquivo: lá, o bloco fica em `inc/blocos/`, e `npm run modulo` cria os dois.
 
 Tipos de campo:
 
@@ -223,11 +232,26 @@ e guarda as 3 últimas. Em **Cópias**, o administrador baixa uma delas ou um `.
 
 ## Mostrar no site
 
-Esta parte é para sites que não usam o Alicerce. Num site do Alicerce, o `inc/painel.php` já carrega o
-painel e os blocos são chamados por `bloco('banner')` (veja "Blocos prontos" no README dele); o resto
-abaixo, sobre dados fora do bloco, mapa e prévia, vale para os dois.
+Esta parte é para sites que não usam o Alicerce. Num site do Alicerce, o `inc/painel.php` carrega a ponte
+`cms/alicerce.php`, que dá ao site as funções que ele usa (`doPainel()`, `marca()`, `comMarca()`...), e os blocos
+são chamados por `bloco('banner')` (veja "Blocos prontos" no README dele); o resto abaixo, sobre dados fora do
+bloco, mapa e prévia, vale para os dois.
 
-No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo.
+No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, `<?= cms('banner') ?>`. O `index.php` deste projeto é um exemplo. O HTML de cada bloco padrão é um exemplo, em `cms/exemplos/`. Para mudar o de um, copie para `inc/painel/blocos/<nome>.php`, que vale no lugar dele e não é trocado nas atualizações.
+
+### Compatibilidade com o Alicerce
+
+O painel cumpre um contrato com o site, numerado (`Config::CONTRATO`, e o mais antigo que ainda cumpre,
+`Config::CONTRATO_MINIMO`; os dois vão também no `cms/versao.json`). O site do Alicerce diz em `inc/painel.php`
+qual espera. O contrato sobe quando muda o que o site pode usar do painel.
+
+| Alicerce | Green Panel | Contrato | Como o site fala com o painel |
+| --- | --- | --- | --- |
+| 5.0 ou mais novo | 0.21 ou mais novo | 2 | pela ponte `cms/alicerce.php`, que o `inc/painel.php` carrega |
+| 4.0 a 4.3 | 0.17 a 0.20 | 1 | o `inc/painel.php` do site usa as classes do painel direto |
+| 4.0 a 4.3 | 0.21 ou mais novo | 1 | também funciona: o painel ainda cumpre o contrato 1 |
+| 5.0 ou mais novo | 0.20 ou mais antigo | — | não funciona: o `npm run painel` recusa, e o site avisa |
+
 
 Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Os textos de uma página, com os iniciais no que faltar, vêm de `cmsPagina()`. Vem sem escapar: mostre com `Cms\e()`. `Cms\numeroCompleto()` devolve o número pronto para o link do WhatsApp, e `Cms\linkDeTelefone()`, o endereço completo do link para ligar.
 

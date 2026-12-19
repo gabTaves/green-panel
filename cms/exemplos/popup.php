@@ -3,6 +3,9 @@
 /**
  * Janela por cima da página, com o primeiro pop-up que estiver no ar.
  * Abre e fecha sem JavaScript. Lembrar de quem já fechou (campo "dias") fica por conta do site.
+ *
+ * Exemplo, para um site sem o Alicerce: cms('popup') mostra este arquivo. Para mudar o HTML, copie para
+ * inc/painel/blocos/popup.php, que vale no lugar dele e não é trocado nas atualizações.
  */
 
 use function Cms\atributos;

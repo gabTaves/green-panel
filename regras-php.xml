@@ -6,7 +6,7 @@
     <file>cms</file>
     <file>testes</file>
     <exclude-pattern>*/cms/admin/telas/*</exclude-pattern>
-    <exclude-pattern>*/cms/modulos/*/site.php</exclude-pattern>
+    <exclude-pattern>*/cms/exemplos/*</exclude-pattern>
     <exclude-pattern>*/testes/tmp/*</exclude-pattern>
     <arg name="extensions" value="php"/>
 

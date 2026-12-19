@@ -57,6 +57,12 @@ final class Navegador
         return (string) file_get_contents("http://$this->endereco/index.php$parametros");
     }
 
+    /** Outra página do site, pelo caminho a partir da raiz: 'alicerce.php'. */
+    public function pagina(string $caminho): string
+    {
+        return (string) file_get_contents("http://$this->endereco/$caminho");
+    }
+
     /** A página do site, como vê quem entrou no painel. */
     public function siteComo(string $pessoa): string
     {

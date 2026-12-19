@@ -1,6 +1,11 @@
 <?php
 
-/** Mapa do Google, sempre visível, com o texto de como chegar. Só carrega quando a pessoa rola até perto dele. */
+/**
+ * Mapa do Google, sempre visível, com o texto de como chegar. Só carrega quando a pessoa rola até perto dele.
+ *
+ * Exemplo, para um site sem o Alicerce: cms('mapa') mostra este arquivo. Para mudar o HTML, copie para
+ * inc/painel/blocos/mapa.php, que vale no lugar dele e não é trocado nas atualizações.
+ */
 
 use function Cms\atributos;
 use function Cms\e;

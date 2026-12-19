@@ -2,6 +2,25 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.21.0 - 2026-12-19
+
+A ponte com o Alicerce 5: o site fala com o painel só por `cms/alicerce.php`.
+
+- **Ponte:** `cms/alicerce.php` reúne o que o site do Alicerce usa do painel (`doPainel()`, `comPainel()`,
+  `naPrevia()`, `marca()`, `comMarca()`, `enderecoDoEnv()`, `identidadeDoPainel()`, `MODULO_DO_BLOCO`,
+  `DADOS_DA_PAGINA` e `conferirContrato()`). O `inc/painel.php` do site fica só escolhendo a ponte; sem painel,
+  as versões vazias vêm de `inc/sem-painel.php`.
+- **Contrato:** `Config::CONTRATO = 2` e `Config::CONTRATO_MINIMO = 1`; os dois vão para `cms/versao.json`. O
+  painel ainda cumpre o contrato 1 (Alicerce 4.0 a 4.3) e o 2 (Alicerce 5.0). Um site de outro contrato recebe
+  um aviso, e o `npm run painel` do Alicerce 5 recusa instalar um painel que não o cumpra.
+- **Blocos de exemplo:** o HTML dos blocos padrão saiu de `cms/modulos/<nome>/site.php` para
+  `cms/exemplos/<nome>.php`. Num site sem Alicerce, `cms('banner')` usa `inc/painel/blocos/banner.php`, depois o
+  `site.php` do módulo (como antes) e, por fim, o exemplo; `Cms\Lugares::bloco()` escolhe.
+- **README:** tabela de compatibilidade com o Alicerce e o que o `npm run painel` faz com a ponte.
+- **Testes:** `testes/painel/ponte.php` cobre a ponte, os contratos e os blocos sem Alicerce. O
+  `composer test` também confere os dois contratos no `cms/versao.json`.
+- Par compatível: Alicerce 5.0.0; o 4.x continua atendido pelo contrato 1.
+
 ## 0.20.0 - 2026-12-18
 
 Atualização segura: `cms/` passa a ser só do painel, trocada inteira a cada versão.
