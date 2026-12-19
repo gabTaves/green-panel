@@ -23,6 +23,23 @@ use function Cms\t;
 
 [$mensagem, $deuCerto] = $aviso ?? ['', true];
 $versao = '?v=' . Config::VERSAO; // atualizou o painel, o navegador baixa de novo
+// Uma parte do visual por arquivo, em cms/admin/css/. A ordem importa: as telas pequenas valem por cima das outras
+$partesDoCss = [
+    'base',
+    'marca',
+    'menu',
+    'entrada',
+    'formularios',
+    'selo',
+    'inicio',
+    'lista',
+    'editor',
+    'telas',
+    'telas-pequenas',
+    'conteudo',
+    'google',
+    'no-ar',
+];
 $paginaAtual = static fn (bool $atual): ?string => $atual ? 'page' : null;
 ?>
 <!DOCTYPE html>
@@ -34,7 +51,9 @@ $paginaAtual = static fn (bool $atual): ?string => $atual ? 'page' : null;
     <meta name="color-scheme" content="light dark">
     <title><?= e($titulo) ?> | <?= e(Config::painel('nome', 'Green Panel')) ?></title>
     <link rel="icon" href="<?= e(Config::painel('favicon', 'assets/marca/favicon.svg')) ?>" type="image/svg+xml">
-    <link rel="stylesheet" href="painel.css<?= e($versao) ?>">
+    <?php foreach ($partesDoCss as $parte): ?>
+        <link rel="stylesheet" href="css/<?= e($parte) ?>.css<?= e($versao) ?>">
+    <?php endforeach; ?>
     <script type="module" src="js/painel.js<?= e($versao) ?>"></script>
 </head>
 <body class="<?= $usuario ? 'dentro' : 'fora' ?>">

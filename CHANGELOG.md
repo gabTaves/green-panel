@@ -2,6 +2,26 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.18.1 - 2026-12-18
+
+Só organização, sem mudar o que o painel faz: um assunto por arquivo, em até cerca de 250 linhas.
+
+- **Telas:** `Cms\Telas` só escolhe a tela (`dados()`, `endereco()`, `moduloEItem()`, `volta()`). As partes ficam em
+  `cms/nucleo/Telas/`: `Inicio`, `Lista` (módulo, grupo e página), `Formulario` (item) e `Conta` (usuário, e-mail,
+  integrações, Site no ar, registro e redefinir a senha).
+- **Módulos:** a conferência do `modulo.php` foi para `Cms\Conferencia` e os itens (situação, ordem, nome, foto) para
+  `Cms\ItensDoModulo`. `Modulos::conferir()` continua funcionando e `Modulos::PADRAO` ficou pública.
+- **Banco:** criar tabela, coluna e índice foi para `Cms\Esquema`, e abrir a conexão para `Cms\Conexao`.
+  `Banco::criarTabela()`, `criarColuna()`, `colunas()` e `tabelas()` continuam funcionando, para as migrações.
+- **CSS:** o `cms/admin/painel.css` virou 14 partes em `cms/admin/css/` (base, marca, menu, entrada, formularios,
+  selo, inicio, lista, editor, telas, telas-pequenas, conteudo, google, no-ar), ligadas em ordem pelo
+  `telas/_base.php`, cada uma com `?v=`. O `npm run painel` do Alicerce 4.1.1 apaga o `painel.css` antigo.
+- **Testes:** `testes/nucleo.php` e `testes/painel.php` viraram as pastas `testes/nucleo/` e `testes/painel/`, um
+  arquivo por área, com as mesmas verificações. O `composer test` agora avisa arquivo de código com mais de 300
+  linhas (os textos dos idiomas ficam de fora).
+- **Guia de código:** nova regra "Arquivos: um assunto por arquivo".
+- Par compatível: Alicerce 4.1.1.
+
 ## 0.18.0 - 2026-12-18
 
 - **Cópia antes de atualizar:** quando há migração pendente, o painel copia o banco antes de aplicá-la, mesmo que a

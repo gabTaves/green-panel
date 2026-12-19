@@ -1,0 +1,13 @@
+/* Telas de entrada */
+.fora main {
+    width: min(100% - 24px, 420px);
+    margin: 8vh auto 32px;
+    padding: 28px;
+    background: var(--caixa);
+    border-radius: 16px;
+}
+
+.fora h1 {
+    margin-top: 30px;
+    font-size: 1.625rem;
+}

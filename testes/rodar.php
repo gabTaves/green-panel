@@ -15,10 +15,11 @@ require dirname(__DIR__) . '/cms/autoload.php';
 require __DIR__ . '/ajudantes.php';
 require __DIR__ . '/navegador.php';
 require __DIR__ . '/escrita.php';
-require __DIR__ . '/nucleo.php';
-require __DIR__ . '/atualizacao.php';
 require __DIR__ . '/imagens.php';
-require __DIR__ . '/painel.php';
+// Um arquivo por área, nas pastas nucleo/ (sem navegador) e painel/ (com o navegador)
+foreach ([...glob(__DIR__ . '/nucleo/*.php'), ...glob(__DIR__ . '/painel/*.php')] as $arquivoDeTeste) {
+    require $arquivoDeTeste;
+}
 
 $tmp = str_replace('\\', '/', __DIR__) . '/tmp';
 $site = "$tmp/site";

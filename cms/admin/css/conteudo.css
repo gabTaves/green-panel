@@ -1,0 +1,31 @@
+/* Numa seção de uma página, o atalho para o conteúdo dela, como os projetos */
+.conteudo-da-secao {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: center;
+    padding: 12px;
+    margin-bottom: 18px;
+    background: var(--fundo);
+    border-radius: 12px;
+}
+
+.conteudo-da-secao p {
+    display: grid;
+    flex: 1 1 140px;
+    margin: 0;
+}
+
+.conteudo-da-secao small {
+    font-size: 0.875rem;
+    color: var(--suave);
+}
+
+.conteudo-da-secao .selo {
+    justify-self: start;
+    margin-top: 4px;
+}
+
+.conteudo-da-secao .icone-da-linha {
+    background: var(--caixa);
+}

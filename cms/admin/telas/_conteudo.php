@@ -3,7 +3,7 @@
 /**
  * Numa seção de uma página, o atalho para o conteúdo que aparece nela, como os projetos do portfólio.
  *
- * @var array<string, mixed> $conteudo veja Telas::conteudoDaSecao()
+ * @var array<string, mixed> $conteudo veja Telas\Formulario::conteudoDaSecao()
  */
 
 use function Cms\e;

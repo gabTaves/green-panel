@@ -1,0 +1,138 @@
+/* Telas pequenas e impressão: vêm depois das outras partes, para valer por cima delas */
+
+@media (max-width: 1080px) {
+    .editor {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* A prévia fica pronta atrás da tela e cobre tudo quando o endereço termina em #previa */
+    .previa {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        visibility: hidden;
+        background: var(--fundo);
+    }
+    .previa:target {
+        visibility: visible;
+    }
+    html:has(.previa:target) {
+        overflow: hidden;
+    }
+    .previa-topo strong {
+        display: none;
+    }
+    .previa-topo .dica {
+        order: 1;
+        width: 100%;
+    }
+    .moldura {
+        flex: 1;
+        height: auto;
+        min-height: 0;
+    }
+    .ver-previa,
+    .fechar-previa {
+        display: inline-flex;
+    }
+}
+
+@media (max-width: 820px) {
+    .dentro {
+        display: block;
+    }
+    .lateral {
+        position: static;
+        flex-flow: row wrap;
+        gap: 12px;
+        align-items: center;
+        height: auto;
+        padding: 14px 16px 10px;
+        border: 0;
+        border-bottom: 1px solid var(--linha);
+    }
+    .lateral .marca {
+        padding: 0;
+    }
+    .lateral nav,
+    .pessoa {
+        display: none;
+    }
+    .lateral .abrir-menu {
+        position: absolute;
+        display: block;
+        width: 1px;
+        min-height: 1px;
+        opacity: 0;
+    }
+    .lateral .botao-do-menu {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 46px;
+        margin: 0 0 0 auto;
+        padding: 0 16px;
+        background: var(--simples);
+        border-radius: 10px;
+        cursor: pointer;
+    }
+    .abrir-menu:focus-visible + .botao-do-menu {
+        outline: 3px solid var(--cor);
+        outline-offset: 2px;
+    }
+    .abrir-menu:checked ~ nav {
+        display: block;
+        flex: none;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    .abrir-menu:checked ~ .pessoa {
+        display: flex;
+        width: 100%;
+    }
+    .lateral nav a {
+        min-height: 46px;
+    }
+    .dentro main {
+        padding-top: 24px;
+    }
+    .linha {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .linha.com-foto {
+        grid-template-columns: 72px minmax(0, 1fr);
+    }
+    .linha .foto {
+        grid-row: span 2;
+        height: 56px;
+    }
+    .lista .atalho {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        justify-self: start;
+        margin: 0 12px 10px;
+    }
+    .acoes {
+        gap: 6px;
+        padding-block: 10px;
+    }
+    .acoes button,
+    .acoes .botao {
+        padding-inline: 10px;
+        font-size: 0.9375rem;
+    }
+    .acoes .mais button {
+        min-height: 36px;
+        padding-block: 4px;
+    }
+}
+
+@media print {
+    .lateral {
+        display: none;
+    }
+}

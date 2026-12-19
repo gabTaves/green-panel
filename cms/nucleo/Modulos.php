@@ -14,7 +14,7 @@ final class Modulos
     private static ?array $porTabela = null;
 
     /** O que um modulo.php pode dizer, além de nome, singular, tabela, titulo e campos, que são obrigatórios. */
-    private const PADRAO = [
+    public const PADRAO = [
         // o botão de criar, quando "Novo" e o singular não combinam: 'Nova vaga'
         'novo' => '',
         // nome de um item do menu que junta vários módulos numa lista, como 'Páginas'. Eles saem dos cartões
@@ -118,111 +118,6 @@ final class Modulos
         return self::lista()[$slug] ?? null;
     }
 
-    /**
-     * Como o item está agora: código para o visual e texto para a pessoa.
-     *
-     * @param array<string, mixed> $item como vem de Itens::noPainel()
-     * @param array<string, mixed> $modulo
-     * @return array{string, string}
-     */
-    public static function situacao(array $item, array $modulo): array
-    {
-        $hoje = date('Y-m-d');
-        $de = $item['de'] ?? '';
-        $ate = $item['ate'] ?? '';
-        $dia = static fn (string $data): string => date(t('formato.data'), (int) strtotime($data));
-
-        return match (true) {
-            (bool) $item['remover'] => ['pendente', t('situacao.apagar')],
-            !$item['publicado'] => ['pendente', t('situacao.rascunho')],
-            $item['pendente'] => ['pendente', t('situacao.alterado')],
-            isset($item['ativo']) && !$item['ativo'] => ['fora', t('situacao.oculto')],
-            self::passou($modulo, $item) => ['fora', t('situacao.passou')],
-            $de && $de > $hoje => ['agendado', t('situacao.agendado', $dia($de))],
-            $ate && $ate < $hoje => ['fora', t('situacao.encerrado', $dia($ate))],
-            default => ['no-ar', t('situacao.no_ar')],
-        };
-    }
-
-    /**
-     * Os itens como aparecem no painel. Com datas, primeiro o que vem aí e no fim o que já passou.
-     *
-     * @param array<string, mixed> $modulo
-     * @return list<array<string, mixed>>
-     */
-    public static function itens(array $modulo): array
-    {
-        $itens = Itens::noPainel($modulo['tabela'], self::ordem($modulo));
-        $passados = array_filter($itens, static fn (array $item): bool => self::passou($modulo, $item));
-        $proximos = array_diff_key($itens, $passados);
-
-        return [...$proximos, ...array_reverse($passados)];
-    }
-
-    /**
-     * A coluna que ordena os itens: a data ou a posição escolhida no painel.
-     *
-     * @param array<string, mixed> $modulo
-     */
-    public static function ordem(array $modulo): string
-    {
-        return $modulo['datas'][0] ?? 'ordem';
-    }
-
-    /**
-     * Diz se o item, num módulo com datas, terminou antes de hoje.
-     *
-     * @param array<string, mixed> $modulo
-     * @param array<string, mixed> $item
-     */
-    public static function passou(array $modulo, array $item): bool
-    {
-        if (!$modulo['datas']) {
-            return false;
-        }
-        [$inicio, $fim] = $modulo['datas'];
-        $ultimoDia = ($item[$fim] ?? '') ?: ($item[$inicio] ?? '');
-
-        return $ultimoDia !== '' && $ultimoDia < date('Y-m-d');
-    }
-
-    /**
-     * Nome do item para listas e títulos, no idioma principal. Com vários campos, vale o primeiro preenchido.
-     *
-     * @param array<string, mixed> $modulo
-     * @param array<string, mixed> $item
-     */
-    public static function nomeDoItem(array $modulo, array $item): string
-    {
-        foreach ((array) $modulo['titulo'] as $campo) {
-            $valor = (string) ($item[$campo] ?? '');
-            $traduzir = !empty($modulo['campos'][$campo]['traduzir']);
-            $nome = $traduzir ? Idiomas::texto($valor, Idiomas::padrao()) : $valor;
-            if ($nome !== '') {
-                return $nome;
-            }
-        }
-
-        return t('texto.sem_titulo');
-    }
-
-    /**
-     * A foto grande do item nas listas. De um campo com várias, a primeira.
-     *
-     * @param array<string, mixed> $modulo
-     * @param array<string, mixed> $item
-     * @return array<string, mixed>|null
-     */
-    public static function fotoDoItem(array $modulo, array $item): ?array
-    {
-        if ($modulo['foto'] === '') {
-            return null;
-        }
-        $imagens = self::imagensDoCampo($modulo['campos'][$modulo['foto']], $item[$modulo['foto']] ?? null);
-
-        return Site::imagem($imagens[0] ?? 0);
-    }
-
     /** @return array<string, mixed>|null o módulo instalado que guarda o conteúdo nesta tabela */
     public static function daTabela(string $tabela): ?array
     {
@@ -252,7 +147,7 @@ final class Modulos
             $itens = [...Banco::buscar($modulo['tabela']), ...Itens::noPainel($modulo['tabela'])];
             foreach ($itens as $item) {
                 foreach ($modulo['campos'] as $nome => $campo) {
-                    if (in_array($imagem, self::imagensDoCampo($campo, $item[$nome] ?? null), true)) {
+                    if (in_array($imagem, ItensDoModulo::imagensDoCampo($campo, $item[$nome] ?? null), true)) {
                         return true;
                     }
                 }
@@ -260,21 +155,6 @@ final class Modulos
         }
 
         return false;
-    }
-
-    /**
-     * Os números das imagens guardadas num campo. Nos tipos que não são de imagem, vem vazio.
-     *
-     * @param array<string, mixed> $campo
-     * @return list<int>
-     */
-    public static function imagensDoCampo(array $campo, mixed $valor): array
-    {
-        return match ($campo['tipo']) {
-            'imagem' => [(int) $valor],
-            'imagens' => array_column(Fotos::abrir($valor), 'id'),
-            default => [],
-        };
     }
 
     /**
@@ -303,75 +183,14 @@ final class Modulos
 
     /**
      * O que está errado num modulo.php: uma opção ou um tipo de campo que não existe, um campo citado que falta.
-     * Sem isso, um erro de digitação, como 'unica' no lugar de 'unico', seria ignorado sem aviso.
+     * A conferência fica em Conferencia; este nome continua, porque está na documentação dos módulos.
      *
      * @param array<string, mixed> $modulo
      * @return list<string> uma frase por problema. Vazia, está tudo certo
      */
     public static function conferir(array $modulo): array
     {
-        $problemas = [];
-        $obrigatorias = ['nome', 'singular', 'tabela', 'titulo', 'campos'];
-        foreach (array_diff($obrigatorias, array_keys($modulo)) as $falta) {
-            $problemas[] = "falta a opção '$falta'";
-        }
-        $conhecidas = [...$obrigatorias, ...array_keys(self::PADRAO)];
-        foreach (array_diff(array_keys($modulo), $conhecidas) as $opcao) {
-            $problemas[] = "a opção '$opcao' não existe" . self::parecida($opcao, $conhecidas);
-        }
-        $campos = is_array($modulo['campos'] ?? null) ? $modulo['campos'] : [];
-        foreach ($campos as $nome => $campo) {
-            array_push($problemas, ...self::conferirCampo((string) $nome, $campo));
-        }
-        // 'titulo' pode ser uma lista: vale o primeiro preenchido. 'algum' também é uma lista
-        $citados = [...(array) ($modulo['titulo'] ?? []), ...(array) ($modulo['algum'] ?? [])];
-        $citados = array_filter([...$citados, $modulo['foto'] ?? '', $modulo['atalho']['campo'] ?? '']);
-        foreach ($modulo['secoes'] ?? [] as $secao) {
-            array_push($citados, ...($secao['campos'] ?? []));
-        }
-        foreach (array_diff($citados, array_keys($campos)) as $campo) {
-            $problemas[] = "o campo '$campo' é citado, mas não está em 'campos'";
-        }
-
-        return $problemas;
-    }
-
-    /**
-     * @param mixed $campo
-     * @return list<string>
-     */
-    private static function conferirCampo(string $nome, mixed $campo): array
-    {
-        if (!is_array($campo)) {
-            return ["o campo '$nome' precisa ser uma lista de opções"];
-        }
-        $problemas = [];
-        $tipo = $campo['tipo'] ?? '';
-        if (!in_array($tipo, Campos::TIPOS, true)) {
-            $problemas[] = "o campo '$nome' tem o tipo '$tipo', que não existe" . self::parecida($tipo, Campos::TIPOS);
-        }
-        foreach (array_diff(array_keys($campo), Campos::OPCOES) as $opcao) {
-            $parecida = self::parecida($opcao, Campos::OPCOES);
-            $problemas[] = "o campo '$nome' tem a opção '$opcao', que não existe$parecida";
-        }
-
-        return $problemas;
-    }
-
-    /**
-     * ". Quis dizer 'unico'?", quando um nome conhecido está a uma ou duas letras de distância.
-     *
-     * @param list<string> $conhecidos
-     */
-    private static function parecida(string $escrito, array $conhecidos): string
-    {
-        foreach ($conhecidos as $conhecido) {
-            if (levenshtein($escrito, $conhecido) <= 2) {
-                return ". Quis dizer '$conhecido'?";
-            }
-        }
-
-        return '';
+        return Conferencia::modulo($modulo);
     }
 
     /**

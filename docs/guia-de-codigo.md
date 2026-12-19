@@ -2,6 +2,16 @@
 
 Regras para o código ser fácil de ler, aprender, mudar e reaproveitar. Em dúvida, escolha o jeito que outra pessoa entende sem explicação.
 
+## Arquivos: um assunto por arquivo
+
+- Cada arquivo cuida de um assunto, e o nome diz qual: `Copias.php`, `css/lista.css`, `testes/painel/copias.php`.
+- Até cerca de 250 linhas. Passou disso, procure as partes que já têm um comentário de título: cada uma pode virar
+  um arquivo. Uma classe grande vira uma pasta com o mesmo nome, como `cms/nucleo/Telas/`.
+- Quem já chama uma função continua chamando pelo mesmo nome. Se ela mudar de classe, a antiga passa para a nova,
+  como `Banco::criarTabela()`, que as migrações dos sites usam.
+- `composer test` avisa quando um arquivo de código passa de 300 linhas. Os textos da interface (`cms/nucleo/textos/`)
+  ficam de fora: são uma lista, fácil de achar pela chave.
+
 ## Modelos: PHP em cima, HTML embaixo
 
 Vale para os blocos (`cms/modulos/*/site.php`) e para as telas (`cms/admin/telas/`).
@@ -74,4 +84,4 @@ $versao++; // quem abriu antes não salva por cima      ajuda
 
 ## Conferir
 
-`npm run lint` confere a escrita. `composer test` roda os testes e aponta linhas longas e chaves misturadas com HTML.
+`npm run lint` confere a escrita. `composer test` roda os testes e aponta linhas longas, chaves misturadas com HTML e arquivos com mais de 300 linhas.

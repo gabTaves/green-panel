@@ -2,7 +2,7 @@
 
 /**
  * @var array<string, mixed> $modulo
- * @var list<array<string, mixed>> $linhas um por item: veja Telas::linha()
+ * @var list<array<string, mixed>> $linhas um por item: veja Telas\Lista::linha()
  * @var string $dica
  * @var int $pendentes
  * @var bool $ordenavel false quando a ordem é a das datas

@@ -6,7 +6,6 @@ namespace Cms;
 
 /**
  * Lê e confere os campos descritos no modulo.php. O formulário envia f[campo] ou, nos traduzíveis, f[campo][idioma].
- *
  * Tipos: texto, texto_longo, url, email, telefone, mapa, rede (com base, o começo do endereço), imagem, imagens,
  * data, hora, escolha (com opcoes: valor => texto), sim_nao.
  * Opções: rotulo, ajuda, obrigatorio, max (letras ou fotos), traduzir, padrao e pagina, a que a prévia abre quando a

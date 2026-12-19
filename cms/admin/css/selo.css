@@ -1,0 +1,25 @@
+/* Selo da situação */
+.selo {
+    display: inline-block;
+    justify-self: start;
+    padding: 3px 11px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 99px;
+}
+
+.selo.no-ar {
+    color: var(--certo-texto);
+    background: var(--certo);
+}
+
+.selo.pendente,
+.selo.agendado {
+    color: var(--espera-texto);
+    background: var(--espera);
+}
+
+.selo.fora {
+    color: var(--texto);
+    background: var(--simples);
+}

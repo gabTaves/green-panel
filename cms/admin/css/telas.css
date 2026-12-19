@@ -1,0 +1,87 @@
+/* Demais telas */
+.rolar {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    background: var(--caixa);
+    border-collapse: collapse;
+    border-radius: 16px;
+}
+
+th,
+td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--linha);
+}
+
+.filtro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 18px;
+}
+
+.filtro label {
+    flex: 1;
+    min-width: 200px;
+    margin: 0;
+}
+
+main > form:not(.barra, [data-ordenar]) {
+    max-width: 520px;
+}
+
+main > .dica + form,
+main > .dica + .rolar {
+    margin-top: 20px;
+}
+
+.secao,
+.versao {
+    margin-top: 40px;
+}
+
+ul.imagens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 18px;
+    margin-top: 28px;
+    padding: 0;
+    list-style: none;
+}
+
+ul.imagens img {
+    display: block;
+    width: 100%;
+    height: 170px;
+    object-fit: contain;
+    background: var(--simples);
+    border-radius: 12px;
+}
+
+.confirmar summary {
+    display: inline-block;
+    min-height: 44px;
+    padding: 10px 16px;
+    font-weight: 600;
+    background: var(--simples);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.paginas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    margin-top: 24px;
+}
+
+ul.imagens p {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}

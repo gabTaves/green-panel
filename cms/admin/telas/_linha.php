@@ -3,7 +3,7 @@
 /**
  * Um item na lista de um módulo.
  *
- * @var array<string, mixed> $linha veja Telas::linha()
+ * @var array<string, mixed> $linha veja Telas\Lista::linha()
  * @var bool $comFoto o módulo mostra foto nas listas
  * @var bool $ordenavel
  * @var bool $primeira

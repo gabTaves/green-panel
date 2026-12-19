@@ -2,7 +2,7 @@
 
 /**
  * @var list<array{endereco: string, nome: string, onde: string, falta: string}> $pendencias
- * @var array<string, array<string, mixed>> $cartoes um por módulo: veja Telas::cartao()
+ * @var array<string, array<string, mixed>> $cartoes um por módulo: veja Telas\Inicio::cartao()
  */
 
 use Cms\Sessao;

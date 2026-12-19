@@ -1,7 +1,7 @@
 # Green Panel
 
 CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
-nada na hospedagem. Versão atual: 0.18.0; testada com o Alicerce 4.1.0.
+nada na hospedagem. Versão atual: 0.18.1; testada com o Alicerce 4.1.1.
 
 É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
 Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito

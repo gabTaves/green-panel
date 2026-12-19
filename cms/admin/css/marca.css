@@ -1,0 +1,19 @@
+/* Marca */
+.marca {
+    display: inline-flex;
+    gap: 12px;
+    align-items: center;
+    font:
+        400 1.4375rem/1 'Space Grotesk',
+        system-ui,
+        sans-serif;
+    white-space: nowrap;
+}
+
+.marca b {
+    font-weight: 700;
+}
+
+.marca img {
+    display: block;
+}

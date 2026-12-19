@@ -15,36 +15,16 @@ use Throwable;
  */
 final class Banco
 {
-    private const TIPOS_MYSQL = [
-        'texto' => 'VARCHAR(190)',
-        'longo' => 'MEDIUMTEXT',
-        'inteiro' => 'INT',
-        'decimal' => 'DECIMAL(14,4)',
-        'data' => 'VARCHAR(19)',
-    ];
-    private const TIPOS_SQLITE = [
-        'texto' => 'TEXT',
-        'longo' => 'TEXT',
-        'inteiro' => 'INTEGER',
-        'decimal' => 'REAL',
-        'data' => 'TEXT',
-    ];
     private const OPERADORES = ['=', '<', '<=', '>', '>=', '<>'];
 
     private static ?PDO $pdo = null;
     private static bool $emTransacao = false;
 
+    /** Abre o banco do mail/.env: SQLite, o padrão, ou MySQL. Veja Conexao. */
     public static function conectar(): void
     {
         self::$emTransacao = false;
-        $opcoes = [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ];
-        self::$pdo = Config::ler('CMS_DB', 'sqlite') === 'mysql'
-            ? self::conectarMysql($opcoes)
-            : self::conectarSqlite($opcoes);
+        self::$pdo = Conexao::abrir();
     }
 
     public static function conectado(): bool
@@ -190,56 +170,32 @@ final class Banco
     }
 
     /**
-     * Cria uma tabela, para as migrações. A coluna id entra sozinha.
-     * Tipos: texto (até 190 letras), longo, traduzivel, inteiro, decimal, data. Com ? no fim, aceita vazio (null).
+     * As migrações dos módulos, também as dos sites, chamam estes quatro pelo Banco. O trabalho fica no Esquema.
      *
      * @param array<string, string> $colunas
-     * @param list<string> $unicas colunas que não podem repetir
-     * @param list<string> $indices colunas usadas em buscas
+     * @param list<string> $unicas
+     * @param list<string> $indices
      */
     public static function criarTabela(string $tabela, array $colunas, array $unicas = [], array $indices = []): void
     {
-        $chave = self::mysql()
-            ? 'id INT NOT NULL AUTO_INCREMENT PRIMARY KEY'
-            : 'id INTEGER PRIMARY KEY AUTOINCREMENT';
-        $linhas = [$chave];
-        foreach ($colunas as $coluna => $tipo) {
-            $linhas[] = self::nome($coluna) . ' ' . self::tipo($tipo);
-        }
-        foreach ($unicas as $coluna) {
-            $linhas[] = 'UNIQUE (' . self::nome($coluna) . ')';
-        }
-        $opcoes = self::mysql() ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
-        $definicao = implode(', ', $linhas);
-        self::executar('CREATE TABLE IF NOT EXISTS ' . self::nome($tabela) . " ($definicao)$opcoes");
-
-        foreach ($indices as $coluna) {
-            self::criarIndice($tabela, $coluna);
-        }
+        Esquema::criarTabela($tabela, $colunas, $unicas, $indices);
     }
 
-    /** Acrescenta uma coluna, para as migrações. Ela aceita vazio, porque as linhas antigas não têm o valor. */
     public static function criarColuna(string $tabela, string $coluna, string $tipo): void
     {
-        if (in_array($coluna, self::colunas($tabela), true)) {
-            return;
-        }
-        $aceitaVazio = rtrim($tipo, '?') . '?';
-        $definicao = self::nome($coluna) . ' ' . self::tipo($aceitaVazio);
-        self::executar('ALTER TABLE ' . self::nome($tabela) . " ADD COLUMN $definicao");
+        Esquema::criarColuna($tabela, $coluna, $tipo);
     }
 
-    /**
-     * As tabelas do painel que já existem. O banco pode ser dividido com outro programa: as dele ficam de fora.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public static function tabelas(): array
     {
-        $sql = self::mysql() ? 'SHOW TABLES' : "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name";
-        $todas = self::executar($sql)->fetchAll(PDO::FETCH_COLUMN);
+        return Esquema::tabelas();
+    }
 
-        return array_values(preg_grep('/^(cms|mod)_/', $todas));
+    /** @return list<string> */
+    public static function colunas(string $tabela): array
+    {
+        return Esquema::colunas($tabela);
     }
 
     /** Um valor escrito dentro do SQL, já protegido. Só para as cópias de segurança: o resto usa executar(). */
@@ -250,61 +206,6 @@ final class Banco
             is_string($valor) => self::pdo()->quote($valor),
             default => (string) $valor,
         };
-    }
-
-    /** @param array<int, mixed> $opcoes */
-    private static function conectarMysql(array $opcoes): PDO
-    {
-        $servidor = Config::ler('CMS_DB_HOST', 'localhost');
-        $banco = Config::ler('CMS_DB_NAME');
-        // atualizar() conta as linhas encontradas, como no SQLite, e não só as que mudaram
-        $contarEncontradas = PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_FOUND_ROWS : PDO::MYSQL_ATTR_FOUND_ROWS;
-
-        $pdo = new PDO(
-            "mysql:host=$servidor;dbname=$banco;charset=utf8mb4",
-            Config::ler('CMS_DB_USER'),
-            Config::ler('CMS_DB_PASS'),
-            $opcoes + [$contarEncontradas => true]
-        );
-        $pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");
-
-        return $pdo;
-    }
-
-    /** @param array<int, mixed> $opcoes */
-    private static function conectarSqlite(array $opcoes): PDO
-    {
-        $pdo = new PDO('sqlite:' . Config::raiz('dados/cms.sqlite'), null, null, $opcoes);
-        $pdo->exec('PRAGMA busy_timeout = 5000'); // espera até 5 segundos se outra pessoa estiver salvando
-
-        return $pdo;
-    }
-
-    private static function criarIndice(string $tabela, string $coluna): void
-    {
-        $indice = self::nome($tabela . '_' . $coluna);
-        $tabela = self::nome($tabela);
-        $coluna = self::nome($coluna);
-        if (!self::mysql()) {
-            self::executar("CREATE INDEX IF NOT EXISTS $indice ON $tabela ($coluna)");
-
-            return;
-        }
-        // O MySQL não tem IF NOT EXISTS para índices
-        $existentes = array_column(self::executar("SHOW INDEX FROM $tabela")->fetchAll(), 'Key_name');
-        if (!in_array($indice, $existentes, true)) {
-            self::executar("CREATE INDEX $indice ON $tabela ($coluna)");
-        }
-    }
-
-    /** @return list<string> */
-    public static function colunas(string $tabela): array
-    {
-        $tabela = self::nome($tabela);
-
-        return self::mysql()
-            ? array_column(self::executar("SHOW COLUMNS FROM $tabela")->fetchAll(), 'Field')
-            : array_column(self::executar("PRAGMA table_info($tabela)")->fetchAll(), 'name');
     }
 
     /** "nome desc" vira "nome DESC", com o nome conferido. */
@@ -321,20 +222,8 @@ final class Banco
         return implode(', ', array_fill(0, $quantas, '?'));
     }
 
-    private static function tipo(string $tipo): string
-    {
-        $tipos = self::mysql() ? self::TIPOS_MYSQL : self::TIPOS_SQLITE;
-        $tipos['traduzivel'] = $tipos['longo']; // um valor por idioma, em JSON: veja Idiomas
-        $base = rtrim($tipo, '?');
-        if (!isset($tipos[$base])) {
-            throw new \InvalidArgumentException("Tipo de coluna desconhecido: $tipo");
-        }
-
-        return $tipos[$base] . ($base === $tipo ? ' NOT NULL' : ' NULL');
-    }
-
-    /** Tabelas e colunas não podem ir em consulta preparada, então só aceita nomes simples. */
-    private static function nome(string $nome): string
+    /** Tabelas e colunas não podem ir em consulta preparada, então só aceita nomes simples. Esquema também usa. */
+    public static function nome(string $nome): string
     {
         if (!preg_match('/^[a-z][a-z0-9_]{0,60}$/D', $nome)) {
             throw new \InvalidArgumentException("Nome inválido no banco: $nome");

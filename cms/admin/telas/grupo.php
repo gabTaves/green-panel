@@ -3,7 +3,7 @@
 /**
  * A lista dos módulos de um grupo, como as páginas do site. Cada um abre o seu formulário.
  *
- * @var list<array<string, mixed>> $linhas veja Telas::grupo()
+ * @var list<array<string, mixed>> $linhas veja Telas\Lista::grupo()
  */
 
 use function Cms\e;

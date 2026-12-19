@@ -3,7 +3,7 @@
 /**
  * Como a página pode aparecer no Google, atualizado enquanto a pessoa digita (js/google.js).
  *
- * @var array<string, string> $google veja Telas::previaDoGoogle()
+ * @var array<string, string> $google veja Telas\Formulario::previaDoGoogle()
  */
 
 use function Cms\atributos;

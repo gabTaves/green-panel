@@ -8,7 +8,8 @@
  * @var array{string, string} $situacao código do visual e texto
  * @var string $previa endereço da página mostrada na prévia
  * @var array<string, array<string, array<string, mixed>>> $partes nome da seção => campos. Sem nome, os campos soltos
- * @var array<string, array<string, mixed>> $extras nome da seção => conteudo e google: veja Telas::extrasDasSecoes()
+ * @var array<string, array<string, mixed>> $extras nome da seção => conteudo e google:
+ *      veja Telas\Formulario::extrasDasSecoes()
  * @var bool $conflito outra pessoa salvou este item antes
  */
 

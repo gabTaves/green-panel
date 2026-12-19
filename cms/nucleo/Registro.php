@@ -128,7 +128,7 @@ final class Registro
         if ($registro['tabela'] === 'cms_usuarios') {
             $nome = (string) ($dados['nome'] ?? '');
         } elseif ($dados && $modulo && !$modulo['unico']) {
-            $nome = Modulos::nomeDoItem($modulo, $dados);
+            $nome = ItensDoModulo::nomeDoItem($modulo, $dados);
         } else {
             return '';
         }

@@ -1,0 +1,111 @@
+/* Menu lateral */
+.dentro {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.lateral {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    height: 100vh;
+    padding: 24px 16px 18px;
+    background: var(--caixa);
+    border-right: 1px solid var(--linha);
+}
+
+.lateral .marca {
+    padding: 0 8px;
+}
+
+/* Só o menu rola: o nome de quem entrou e o botão Sair ficam sempre à vista */
+.lateral nav {
+    flex: 1;
+    margin: 0 -4px;
+    padding: 4px;
+    overflow-y: auto;
+}
+
+.grupo {
+    display: grid;
+    gap: 2px;
+}
+
+.grupo + .grupo {
+    margin-top: 18px;
+}
+
+.grupo-nome {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--suave);
+}
+
+/* No celular, abre e fecha o menu sem precisar de JavaScript */
+.lateral .abrir-menu,
+.lateral .botao-do-menu {
+    display: none;
+}
+
+.lateral nav a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 10px;
+}
+
+.lateral nav a:hover {
+    background: var(--simples);
+}
+
+.lateral nav [aria-current] {
+    font-weight: 600;
+    color: var(--sobre-cor);
+    background: var(--cor);
+}
+
+.lateral svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.pessoa {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 8px 0;
+    border-top: 1px solid var(--linha);
+}
+
+.pessoa a {
+    overflow: hidden;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: none;
+    text-overflow: ellipsis;
+}
+
+.pessoa small {
+    display: block;
+}
+
+.dentro main {
+    padding: 32px clamp(16px, 3vw, 44px) 48px;
+}

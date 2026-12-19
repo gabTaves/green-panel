@@ -1,0 +1,122 @@
+/* Lista de itens, uma linha para cada */
+.barra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.lista {
+    display: grid;
+    gap: 8px;
+    max-width: 1080px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lista li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    align-items: center;
+    background: var(--caixa);
+    border-radius: 12px;
+}
+
+.lista li[draggable='true'] {
+    cursor: grab;
+}
+
+.lista .levando {
+    opacity: 0.45;
+}
+
+.linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 18px;
+    align-items: center;
+    min-height: 60px;
+    padding: 8px 12px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 12px;
+}
+
+.linha.com-icone {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+
+.icone-da-linha {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--cor);
+    background: var(--fundo);
+    border-radius: 10px;
+}
+
+.icone-da-linha svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.linha.com-foto {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+
+.linha .nome {
+    font-size: 1.0625rem;
+}
+
+.linha .nome small {
+    font-size: 0.875rem;
+    color: var(--suave);
+}
+
+.linha:hover .nome {
+    text-decoration: underline;
+}
+
+.linha .foto {
+    height: 60px;
+    border-radius: 8px;
+}
+
+.linha .foto img {
+    object-fit: contain;
+}
+
+.lista .atalho {
+    min-height: 40px;
+    margin-right: 10px;
+    padding: 4px 14px;
+}
+
+.mover {
+    display: flex;
+    gap: 6px;
+    padding-right: 12px;
+}
+
+.mover button {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    font-size: 1.125rem;
+}
+
+.vazio {
+    max-width: 560px;
+    padding: 28px;
+    background: var(--caixa);
+    border-radius: 16px;
+}

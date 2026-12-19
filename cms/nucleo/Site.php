@@ -95,7 +95,7 @@ final class Site
         if ($modulo['janela'] && Previa::ativa() && $emEdicao === null) {
             return []; // cobriria o que a pessoa está editando
         }
-        $itens = Itens::noSite($modulo['tabela'], Modulos::ordem($modulo));
+        $itens = Itens::noSite($modulo['tabela'], ItensDoModulo::ordem($modulo));
         if ($emEdicao !== null) {
             $itens = self::comEdicao($modulo, $itens, $emEdicao);
         }
@@ -120,7 +120,7 @@ final class Site
         $numeros = [];
         foreach ($itens as $item) {
             foreach ($modulo['campos'] as $nome => $campo) {
-                array_push($numeros, ...Modulos::imagensDoCampo($campo, $item[$nome] ?? null));
+                array_push($numeros, ...ItensDoModulo::imagensDoCampo($campo, $item[$nome] ?? null));
             }
         }
         $numeros = array_values(array_unique(array_filter($numeros)));
@@ -156,7 +156,7 @@ final class Site
         $hoje = date('Y-m-d');
         $ligado = (bool) ($item['ativo'] ?? 1);
         $comecou = empty($item['de']) || $item['de'] <= $hoje;
-        $terminou = (!empty($item['ate']) && $item['ate'] < $hoje) || Modulos::passou($modulo, $item);
+        $terminou = (!empty($item['ate']) && $item['ate'] < $hoje) || ItensDoModulo::passou($modulo, $item);
 
         return $ligado && $comecou && !$terminou;
     }

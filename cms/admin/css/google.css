@@ -1,0 +1,51 @@
+/* Como a página pode aparecer no Google */
+.previa-google {
+    display: grid;
+    gap: 2px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-family: Arial, sans-serif;
+    border: 1px solid var(--linha);
+    border-radius: 12px;
+}
+
+.previa-google .rotulo {
+    margin: 0 0 6px;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    color: var(--suave);
+}
+
+.previa-google .endereco {
+    overflow: hidden;
+    font-size: 0.875rem;
+    color: var(--suave);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.previa-google .titulo-google {
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: light-dark(#1a0dab, #8ab4f8);
+}
+
+.previa-google .descricao-google {
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.previa-google .contagem {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    color: var(--suave);
+}
+
+.previa-google.longo .contagem {
+    color: var(--errado-texto);
+}
+
+textarea.codigo {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.875rem;
+}
