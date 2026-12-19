@@ -1,7 +1,7 @@
 # Green Panel
 
 CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
-nada na hospedagem. Versão atual: 0.17.1; testada com o Alicerce 4.0.0.
+nada na hospedagem. Versão atual: 0.18.0; testada com o Alicerce 4.1.0.
 
 É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
 Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito
@@ -17,7 +17,8 @@ com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
   publicado.
 - **Prévia ao vivo:** clicar num campo leva à página e destaca o bloco que ele muda.
 - **Dois papéis:** administrador e editor.
-- **Cópias de segurança:** cópia diária do banco (guarda as 7 últimas) e um `.zip` com o banco e as fotos.
+- **Cópias de segurança:** cópia diária do banco (guarda as 7 últimas), uma cópia antes de cada atualização que
+  muda as tabelas (guarda as 3 últimas) e um `.zip` com o banco e as fotos.
 - **Integrações:** Google (Analytics, Tag Manager e Ads), Pixel da Meta, verificação do Search Console
   e trechos de código.
 - **E-mail e manutenção:** SMTP em E-mail; Site no ar liga a manutenção com a página de `manutencao/`.
@@ -57,16 +58,25 @@ com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
 
 **Num site feito com o Alicerce, não copie o painel à mão.** No Alicerce, rode
 `npm run painel -- --site <pasta>`; ele copia o `cms/`, atualiza o que precisa e mantém o conteúdo, os
-módulos próprios e o `cms/config.php`. O `npm run novo` também pergunta se leva o painel. O passo a
-passo abaixo é para sites que não usam o Alicerce.
+módulos próprios e o `cms/config.php`. Os módulos padrão que o site tirou não voltam. O `npm run novo` também
+pergunta se leva o painel. O passo a passo abaixo é para sites que não usam o Alicerce.
 
 1. Copie a pasta `cms/` para a raiz do site.
 2. O site precisa do PHPMailer e do phpdotenv: `composer require phpmailer/phpmailer vlucas/phpdotenv`.
 3. Junte ao `mail/.env` as linhas `CMS_` do `mail/.env.example`.
 4. Preencha `cms/config.php` e abra `cms/admin/`. As pastas `dados/` e `uploads/` são criadas nessa hora, já protegidas.
 
-Para atualizar num site que não usa o Alicerce, copie de novo a pasta `cms/`, menos o `config.php`; num
-site do Alicerce, use `npm run painel`. As tabelas se atualizam ao abrir o painel.
+### Atualizar
+
+Num site do Alicerce, use `npm run painel`. Ele só instala uma versão fechada: a pasta do Green Panel precisa estar
+com o git limpo e numa tag igual à versão (`v0.18.0`), e ele recusa voltar para uma versão mais antiga que a do
+site. Num site que não usa o Alicerce, copie de novo a pasta `cms/`, menos o `config.php`.
+
+**Depois de subir, abra `/cms/admin/`.** As tabelas só mudam quando alguém abre o painel. Se a versão nova tem
+migração, o painel faz antes uma cópia do banco, como `dados/copias/antes-da-0.18.0-2026-12-18-153012.sqlite`
+(`.sql` no MySQL), aplica as migrações e anota no Registro "Painel atualizado de 0.17.1 para 0.18.0". A versão
+instalada fica em `cms_ajustes`, na chave `versao_do_painel`. Até alguém abrir o painel, o site novo usa o banco
+velho.
 
 ## Criar um módulo
 
@@ -179,7 +189,9 @@ Em **E-mail**, o administrador preenche o SMTP, quem recebe os contatos e o ende
 
 ## Cópias de segurança
 
-O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últimas 7 em `dados/copias/`. Em **Cópias**, o administrador baixa uma delas ou um `.zip` com o banco e as fotos. O `.zip` traz um `LEIA-ME.txt` com os passos para voltar. Guarde essa cópia fora da hospedagem: as automáticas ficam no mesmo servidor do site.
+O painel copia o banco uma vez por dia, quando alguém entra, e guarda as últimas 7 em `dados/copias/`. Antes de
+uma versão nova mudar as tabelas, faz também uma cópia própria (`antes-da-<versão>-<dia>-<hora>`), fora dessas 7,
+e guarda as 3 últimas. Em **Cópias**, o administrador baixa uma delas ou um `.zip` com o banco e as fotos. O `.zip` traz um `LEIA-ME.txt` com os passos para voltar. Guarde essa cópia fora da hospedagem: as automáticas ficam no mesmo servidor do site.
 
 ## Mostrar no site
 
@@ -228,7 +240,7 @@ Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos
 
 ## Versões
 
-O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.17.1`.
+O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.18.0`.
 
 ## Contribuir
 

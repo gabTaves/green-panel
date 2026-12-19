@@ -3,7 +3,8 @@
 /**
  * Cópias de segurança: baixar tudo ou uma das cópias do banco. Só o administrador abre.
  *
- * @var list<array{nome: string, dia: string, bytes: int}> $copias do banco, da mais nova para a mais antiga
+ * @var list<array{nome: string, dia: string, bytes: int, versao: string}> $copias do banco, da mais nova para a
+ *      mais antiga. A versão vem só nas de antes de uma atualização
  */
 
 use function Cms\camposEscondidos;
@@ -24,8 +25,13 @@ use function Cms\tamanho;
 <div class="rolar">
 <table>
 <?php foreach ($copias as $copia): ?>
+    <?php
+    $dia = date(t('formato.data'), (int) strtotime($copia['dia']));
+    $tipo = $copia['versao'] === '' ? t('texto.copia_diaria') : t('texto.antes_de_atualizar', $copia['versao']);
+    ?>
     <tr>
-        <td><?= e(date(t('formato.data'), (int) strtotime($copia['dia']))) ?></td>
+        <td><?= e($dia) ?></td>
+        <td><?= e($tipo) ?></td>
         <td><?= e(tamanho($copia['bytes'])) ?></td>
         <td>
             <form method="post" action="?p=copias">

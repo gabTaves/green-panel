@@ -2,6 +2,20 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.18.0 - 2026-12-18
+
+- **Cópia antes de atualizar:** quando há migração pendente, o painel copia o banco antes de aplicá-la, mesmo que a
+  cópia do dia já tenha sido feita. O arquivo é `dados/copias/antes-da-0.18.0-<dia>-<hora>.sqlite` (`.sql` no
+  MySQL), fica fora das 7 diárias e o painel guarda as 3 últimas. A tela Cópias diz qual é cada uma ("Cópia do dia"
+  ou "Antes de atualizar para 0.18.0"). Novos: `Migracoes::pendentes()` e `Copias::antesDeAtualizar()`.
+- **Registro da atualização:** a versão instalada fica em `cms_ajustes`, na chave `versao_do_painel`. Quando a versão
+  do código é outra, o Registro anota, como Sistema, "Painel atualizado de 0.17.1 para 0.18.0" (num site que veio de
+  antes desta versão, só "Painel atualizado para 0.18.0"). Quem cuida disso é o `Cms\Atualizacao`, chamado em
+  `Painel::atender()`; as migrações só rodam quando há alguma pendente.
+- **README:** a parte "Atualizar" explica a versão fechada exigida pelo `npm run painel` do Alicerce 4.1.0 e que,
+  depois de subir, é preciso abrir `/cms/admin/` para o banco ser atualizado.
+- Par compatível: Alicerce 4.1.0.
+
 ## 0.17.1 - 2026-12-17
 
 - O texto do link da equipe, em Site no ar, explica que ele vale até ser desativado e que cada vez que alguém abre

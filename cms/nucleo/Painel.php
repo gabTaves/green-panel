@@ -72,7 +72,7 @@ final class Painel
             Pastas::preparar();
             Banco::conectar();
             $copiou = Copias::diaria(); // antes das migrações, que mudam as tabelas
-            Migracoes::aplicar();
+            Atualizacao::atualizarBanco();
             if ($copiou) {
                 Registro::limpar();
             }

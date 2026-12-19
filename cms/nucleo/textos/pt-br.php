@@ -4,6 +4,7 @@
 return [
     'acao.alterou' => 'Alterou',
     'acao.apagou' => 'Apagou',
+    'acao.atualizou' => 'Painel atualizado de %s para %s',
     'acao.baixou' => 'Baixou',
     'acao.criou' => 'Criou',
     'acao.descartou' => 'Descartou o rascunho',
@@ -235,12 +236,16 @@ return [
     'situacao.passou' => 'Já passou',
     'situacao.rascunho' => 'Rascunho',
 
+    'texto.antes_de_atualizar' => 'Antes de atualizar para %s',
     'texto.apagar_imagem' => 'Não dá para desfazer.',
+    'texto.atualizou_para' => 'Painel atualizado para %s',
     'texto.aviso_manutencao' => 'Site em manutenção: só quem entra no painel vê o site.',
     'texto.com_conteudo' => 'Aqui também: %s',
+    'texto.copia_diaria' => 'Cópia do dia',
     'texto.copias' => 'Baixe de vez em quando e guarde fora da hospedagem. Com muitas fotos, pode demorar.',
     'texto.copias_do_banco' => 'O painel copia os textos uma vez por dia, quando alguém entra, e guarda as últimas 7. '
-        . 'As fotos não entram nesta cópia.',
+        . 'Antes de uma versão nova do painel mudar o banco, faz também uma cópia própria e guarda as 3 últimas. '
+        . 'As fotos não entram nestas cópias.',
     'texto.email' => 'É por aqui que o site envia os contatos do formulário e o link de recuperar a senha.',
     'texto.enviando' => 'Enviando…',
     'texto.erro' => 'Tente de novo em alguns minutos. Se continuar, avise quem cuida do site: '

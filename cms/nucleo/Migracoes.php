@@ -24,8 +24,7 @@ final class Migracoes
         }
         try {
             Banco::criarTabela('cms_migracoes', ['nome' => 'texto', 'aplicada_em' => 'data'], ['nome']);
-            $feitas = array_column(Banco::buscar('cms_migracoes'), 'nome');
-            $novas = array_diff_key(self::arquivos(), array_flip($feitas));
+            $novas = self::faltam();
             foreach ($novas as $nome => $arquivo) {
                 $migrar = require $arquivo;
                 $migrar();
@@ -37,6 +36,25 @@ final class Migracoes
             flock($trava, LOCK_UN);
             fclose($trava);
         }
+    }
+
+    /**
+     * O que ainda não foi aplicado, sem mudar nada. Quem atualiza o painel faz uma cópia do banco antes.
+     *
+     * @return list<string>
+     */
+    public static function pendentes(): array
+    {
+        return array_keys(self::faltam());
+    }
+
+    /** @return array<string, string> nome => arquivo, só os que ainda não rodaram */
+    private static function faltam(): array
+    {
+        $temTabela = in_array('cms_migracoes', Banco::tabelas(), true); // num banco novo, falta tudo
+        $feitas = $temTabela ? array_column(Banco::buscar('cms_migracoes'), 'nome') : [];
+
+        return array_diff_key(self::arquivos(), array_flip($feitas));
     }
 
     /** @return array<string, string> nome => arquivo */

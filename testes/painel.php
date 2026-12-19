@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Cms\Atualizacao;
 use Cms\Banco;
+use Cms\Config;
 
 /** O painel usado por duas pessoas: "admin", que é administrador, e "edu", que é editor. */
 function testarPainel(string $site): void
@@ -27,6 +29,7 @@ function testarPainel(string $site): void
         testarGrupo($navegador, $site);
         testarPendencias($navegador, $imagem);
         testarCopias($navegador, $site);
+        testarAtualizacaoNoPainel($navegador, $site);
         testarManutencao($navegador, $site);
         testarEmail($navegador, $site);
         testarIntegracoes($navegador);
@@ -536,6 +539,26 @@ function testarCopias(Navegador $navegador, string $site): void
 
     confere('editor não abre as cópias', $navegador->abrir('edu', '?p=copias')['destino'] === '?p=inicio');
     confere('nem baixa', $navegador->enviar('edu', 'baixar-copia')['destino'] === '?p=inicio');
+}
+
+/** Uma versão nova enviada por FTP chega ao banco na próxima vez que alguém abre o painel. */
+function testarAtualizacaoNoPainel(Navegador $navegador, string $site): void
+{
+    Banco::conectar();
+    $naInstalacao = Atualizacao::versaoGuardada() === Config::VERSAO;
+    $semAnotar = Banco::contar('cms_registro', ['acao' => 'atualizou']) === 0;
+    confere('a instalação guarda a versão, sem anotar atualização', $naInstalacao && $semAnotar);
+    Banco::atualizar('cms_ajustes', ['valor' => '0.17.1'], ['nome' => 'versao_do_painel']);
+    $extensao = Banco::mysql() ? 'sql' : 'sqlite';
+    Banco::desconectar();
+
+    $registro = $navegador->abrir('admin', '?p=registro&quem=sistema')['texto'];
+    $frase = '<td>Painel atualizado de 0.17.1 para ' . Config::VERSAO . '</td>';
+    confere('o registro mostra a atualização, feita pelo sistema', str_contains($registro, $frase));
+
+    touch("$site/dados/copias/antes-da-0.17.1-2020-01-01-120000.$extensao");
+    $tela = $navegador->abrir('admin', '?p=copias')['texto'];
+    confere('a tela Cópias diz qual é a de antes de atualizar', str_contains($tela, 'Antes de atualizar para 0.17.1'));
 }
 
 /** @param array{texto: string} $resposta */

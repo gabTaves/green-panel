@@ -16,6 +16,7 @@ require __DIR__ . '/ajudantes.php';
 require __DIR__ . '/navegador.php';
 require __DIR__ . '/escrita.php';
 require __DIR__ . '/nucleo.php';
+require __DIR__ . '/atualizacao.php';
 require __DIR__ . '/imagens.php';
 require __DIR__ . '/painel.php';
 
@@ -38,6 +39,7 @@ try {
         $esvaziar();
         montarSite($site, $env);
         testarNucleo($site);
+        testarAtualizacao($site);
         testarImagens($site);
         Banco::desconectar();
         // O painel começa de um site vazio, mas usa as imagens criadas acima

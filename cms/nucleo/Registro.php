@@ -64,6 +64,9 @@ final class Registro
      */
     public static function frase(array $registro): string
     {
+        if ($registro['acao'] === 'atualizou') {
+            return self::fraseDaAtualizacao($registro);
+        }
         $acao = t('acao.' . $registro['acao']);
         if (self::deAcesso($registro)) {
             $dados = deJson($registro['depois']) + ['conta' => ''];
@@ -96,6 +99,21 @@ final class Registro
         foreach (self::ACESSOS as $acao) {
             Banco::apagar('cms_registro', ['acao' => $acao, 'criado_em <' => agora(-self::DIAS_DOS_ACESSOS * $dia)]);
         }
+    }
+
+    /**
+     * "Painel atualizado de 0.17.1 para 0.18.0". Um site de antes da 0.18.0 não guardava a versão: fica só a nova.
+     *
+     * @param array<string, mixed> $registro
+     */
+    private static function fraseDaAtualizacao(array $registro): string
+    {
+        $versoes = deJson($registro['depois']) + ['de' => '', 'para' => ''];
+        if ($versoes['de'] === '') {
+            return t('texto.atualizou_para', $versoes['para']);
+        }
+
+        return t('acao.atualizou', $versoes['de'], $versoes['para']);
     }
 
     /**
