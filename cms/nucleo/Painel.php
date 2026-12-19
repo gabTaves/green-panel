@@ -198,7 +198,7 @@ final class Painel
         if ($tela === 'primeiro-acesso') {
             return 'inicio';
         }
-        $semModulo = self::ehDeModulo($tela) && !Modulos::um(pedido('m'))
+        $semModulo = self::ehDeModulo($tela) && !Modulos::paraMudar(pedido('m'))
             || $tela === 'grupo' && !Modulos::doGrupo(pedido('g'));
 
         return $semModulo && Sessao::usuario() ? 'nao-encontrada' : $tela;
@@ -207,7 +207,7 @@ final class Painel
     /** Um módulo de item único não tem lista, e um item apagado não tem formulário. */
     private static function foiParaOutroItem(string $tela, ?Aviso $erro): bool
     {
-        $modulo = Modulos::um(pedido('m'));
+        $modulo = Modulos::paraMudar(pedido('m'));
         $id = (int) pedido('id');
         if ($modulo['unico'] && !$erro) {
             $unico = (int) (Itens::noPainel($modulo['tabela'])[0]['id'] ?? 0);

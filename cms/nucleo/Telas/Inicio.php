@@ -23,7 +23,7 @@ final class Inicio
         return [
             'titulo' => t('titulo.ola', Sessao::usuario()['nome']),
             'pendencias' => self::pendencias(),
-            'cartoes' => array_map([self::class, 'cartao'], self::semGrupo(Modulos::lista())),
+            'cartoes' => array_map([self::class, 'cartao'], self::semGrupo(Modulos::doUsuario())),
         ];
     }
 
@@ -35,7 +35,7 @@ final class Inicio
     private static function pendencias(): array
     {
         $lista = [];
-        foreach (Modulos::lista() as $modulo) {
+        foreach (Modulos::doUsuario() as $modulo) {
             array_push($lista, ...self::pendenciasDoModulo($modulo));
         }
         if (Sessao::administrador() && Config::ler('SMTP_HOST') === '') {

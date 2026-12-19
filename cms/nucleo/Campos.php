@@ -10,11 +10,12 @@ namespace Cms;
  * data, hora, escolha (com opcoes: valor => texto), sim_nao.
  * Opções: rotulo, ajuda, obrigatorio, max (letras ou fotos), traduzir, padrao e pagina, a que a prévia abre quando a
  * pessoa clica no campo. Sem ela, vale a do módulo, em cms/config.php.
- * Na imagem, tela => 'celular' muda a prévia para esse tamanho quando a foto é enviada.
+ * Na imagem, tela => 'celular' muda a prévia para esse tamanho quando a foto é enviada. As exigências de tamanho e
+ * formato (minimo, quadrada, formatos) estão em ImagemExigida.
  *
  * Para criar um tipo novo:
  *   1. acrescente o nome na lista acima
- *   2. valor() prepara o que a pessoa digitou, e valido() confere
+ *   2. ValoresDosCampos::valor() prepara o que a pessoa digitou, e valido() confere
  *   3. cms/admin/telas/campos/ mostra no formulário. Se for um <input> comum, basta Formulario::TIPO_DO_INPUT
  *   4. Site::pronto() prepara para o site, se não for um texto
  *   5. se a pessoa envia um arquivo, entra também em Formulario::COM_ARQUIVO
@@ -30,6 +31,7 @@ final class Campos
     /** O que um campo pode dizer além do tipo. */
     public const OPCOES = [
         'rotulo', 'tipo', 'ajuda', 'obrigatorio', 'max', 'traduzir', 'padrao', 'pagina', 'base', 'opcoes', 'tela',
+        'minimo', 'quadrada', 'formatos',
     ];
 
     /** Quantas letras cabem em cada tipo, quando o campo não diz. */
@@ -72,7 +74,7 @@ final class Campos
             $dados[$nome] = match (true) {
                 $campo['tipo'] === 'imagens' => Fotos::doFormulario($enviado, $antes),
                 !empty($campo['traduzir']) => self::traduzido($enviado, $campo, $antes),
-                default => self::valor(self::limpar($enviado, self::limite($campo)), $campo),
+                default => ValoresDosCampos::valor(self::limpar($enviado, self::limite($campo)), $campo),
             };
         }
 
@@ -144,6 +146,9 @@ final class Campos
         }
         if ($campo['tipo'] === 'mapa') {
             Mapa::guardar($valor); // o aviso diz qual é o problema com o link
+        }
+        if ($campo['tipo'] === 'imagem' && $valor) {
+            ImagemExigida::conferir((int) $valor, $campo);
         }
         if ((string) $valor !== '' && !self::valido((string) $valor, $campo['tipo'])) {
             $mensagem = $campo['tipo'] === 'email' ? t('erro.email') : t("erro.{$campo['tipo']}", $campo['rotulo']);
@@ -231,70 +236,5 @@ final class Campos
         );
 
         return Idiomas::juntar($textos, $antes);
-    }
-
-    /**
-     * Passa o texto enviado para a forma em que o banco guarda. Valor impossível vira null ou o padrão.
-     *
-     * @param array<string, mixed> $campo
-     */
-    private static function valor(string $texto, array $campo): string|int|null
-    {
-        return match ($campo['tipo']) {
-            'sim_nao' => $texto === '1' ? 1 : 0,
-            'imagem' => self::imagem($texto),
-            'data' => self::data($texto),
-            'hora' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $texto) ? $texto : null,
-            'escolha' => self::escolha($texto, $campo),
-            'rede' => self::rede($texto, $campo['base']),
-            'mapa' => self::mapa($texto),
-            default => $texto,
-        };
-    }
-
-    private static function imagem(string $id): ?int
-    {
-        $existe = ctype_digit($id) && Banco::um('cms_imagens', ['id' => (int) $id]);
-
-        return $existe ? (int) $id : null;
-    }
-
-    private static function data(string $texto): ?string
-    {
-        $data = \DateTime::createFromFormat('!Y-m-d', $texto);
-
-        // 2027-02-31 viraria 3 de março: comparar recusa dias que não existem
-        return $data && $data->format('Y-m-d') === $texto ? $texto : null;
-    }
-
-    /** @param array<string, mixed> $campo */
-    private static function escolha(string $texto, array $campo): string
-    {
-        $padrao = $campo['padrao'] ?? array_key_first($campo['opcoes']);
-
-        return (string) (isset($campo['opcoes'][$texto]) ? $texto : $padrao);
-    }
-
-    /** Endereço do perfil: aceita "@nome", "nome" ou o endereço, com ou sem https://. */
-    private static function rede(string $texto, string $base): string
-    {
-        $completo = preg_match('/^https?:\/\//i', $texto);
-        $soNome = preg_match('/^@?[\w.-]+$/D', $texto);
-
-        return match (true) {
-            $texto === '', (bool) $completo => $texto,
-            (bool) $soNome => $base . ltrim($texto, '@'),
-            default => "https://$texto",
-        };
-    }
-
-    /** Um link que não serve volta como foi colado, para a pessoa corrigir. */
-    private static function mapa(string $texto): string
-    {
-        try {
-            return Mapa::guardar($texto);
-        } catch (Aviso) {
-            return $texto;
-        }
     }
 }

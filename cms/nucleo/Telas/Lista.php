@@ -55,7 +55,7 @@ final class Lista
                 'situacao' => $item ? ItensDoModulo::situacao($item, $modulo) : $nuncaPreenchido,
                 'conteudos' => array_values(array_map(
                     static fn (array $dentro): string => $dentro['nome'],
-                    array_filter(Modulos::lista(), static fn (array $outro): bool => $outro['dentro'] === $slug),
+                    array_filter(Modulos::doUsuario(), static fn (array $outro): bool => $outro['dentro'] === $slug),
                 )),
             ];
         }

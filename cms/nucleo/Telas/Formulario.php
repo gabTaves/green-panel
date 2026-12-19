@@ -57,7 +57,7 @@ final class Formulario
     {
         $extras = [];
         foreach ($modulo['secoes'] as $nome => $secao) {
-            $conteudo = isset($secao['conteudo']) ? Modulos::um($secao['conteudo']) : null;
+            $conteudo = isset($secao['conteudo']) ? Modulos::paraMudar($secao['conteudo']) : null;
             $google = $secao['google'] ?? null;
             $extras[$nome] = [
                 'conteudo' => $conteudo ? self::conteudoDaSecao($conteudo) : null,

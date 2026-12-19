@@ -8,6 +8,7 @@ use Cms\Aviso;
 use Cms\Banco;
 use Cms\Campos;
 use Cms\Conflito;
+use Cms\Identidade;
 use Cms\Itens;
 use Cms\Modulos;
 use Cms\Resposta;
@@ -35,6 +36,7 @@ final class Conteudo
             $item = self::gravar($modulo);
             Itens::publicar($modulo['tabela'], (int) $item['id'], (int) $item['versao']);
         });
+        Identidade::depoisDePublicar($modulo);
         Sessao::avisar(t('aviso.publicado'));
         self::irParaLista($modulo);
     }
@@ -62,6 +64,7 @@ final class Conteudo
     {
         $modulo = self::modulo();
         $quantos = Itens::publicarTudo($modulo['tabela']);
+        Identidade::depoisDePublicar($modulo);
         Sessao::avisar(t('aviso.publicados', $quantos));
         self::irParaLista($modulo);
     }
@@ -188,7 +191,7 @@ final class Conteudo
     /** @return array<string, mixed> */
     private static function modulo(): array
     {
-        return Modulos::um(post('m')) ?? throw new Aviso(t('erro.modulo_desligado'));
+        return Modulos::paraMudar(post('m')) ?? throw new Aviso(t('erro.modulo_desligado'));
     }
 
     /** @param array<string, mixed> $modulo */

@@ -28,6 +28,9 @@ final class Conferencia
         foreach (array_diff(array_keys($modulo), $conhecidas) as $opcao) {
             $problemas[] = "a opção '$opcao' não existe" . self::parecida($opcao, $conhecidas);
         }
+        if (!in_array($modulo['papel'] ?? '', Modulos::PAPEIS, true)) {
+            $problemas[] = "a opção 'papel' aceita só 'administrador'";
+        }
         $campos = is_array($modulo['campos'] ?? null) ? $modulo['campos'] : [];
         foreach ($campos as $nome => $campo) {
             array_push($problemas, ...self::conferirCampo((string) $nome, $campo));

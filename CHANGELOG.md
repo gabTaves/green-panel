@@ -2,6 +2,25 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.19.0 - 2026-12-18
+
+- **Identidade do site:** módulo padrão novo, em `cms/modulos/identidade/` (`'unico' => true`), com o ícone do site
+  (PNG ou JPG quadrado, de pelo menos 512 x 512), o nome curto no celular e a imagem de compartilhamento (pelo menos
+  1200 x 630). Ao publicar, `Cms\Identidade` gera em `uploads/identidade/` o ícone em 32, 180, 192 e 512 e um
+  `favicon.ico` de 32 (um PNG dentro do `.ico`). O nome leva o número da imagem: trocar o ícone muda o endereço. Os
+  de ícones antigos são apagados, e os que faltarem voltam na próxima visita ao site. O site lê com `cmsIdentidade()`.
+- **Módulo só do administrador:** opção nova `'papel' => 'administrador'` no `modulo.php`. O editor não vê o módulo
+  no menu nem no Início, e a tela e o publicar respondem como módulo que não existe. O site lê do mesmo jeito.
+  `Modulos::conferir()` avisa outro valor. Novos: `Modulos::doUsuario()`, `paraMudar()` e `podeMudar()`.
+- **Exigências de imagem:** um campo `imagem` aceita `'quadrada' => true`, `'minimo' => [largura, altura]` e
+  `'formatos' => ['png', 'jpg']`, conferidos por `Cms\ImagemExigida` na imagem já guardada (também a escolhida em
+  Imagens), com o aviso dizendo o tamanho que ela tem.
+- `uploads/.htaccess` abre também `uploads/identidade/` e arquivos `.ico`. O painel troca o de sites que já existem
+  no primeiro acesso.
+- A preparação dos valores dos campos saiu de `Campos` para `Cms\ValoresDosCampos`, para o `Campos.php` ficar abaixo
+  de 300 linhas.
+- Par compatível: Alicerce 4.2.0.
+
 ## 0.18.1 - 2026-12-18
 
 Só organização, sem mudar o que o painel faz: um assunto por arquivo, em até cerca de 250 linhas.

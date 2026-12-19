@@ -47,7 +47,13 @@ final class Modulos
         'algum' => [],
         // frase acima da lista
         'dica' => '',
+        // 'administrador' para o que só ele muda, como a Identidade do site. Vazio, o editor também muda.
+        // O site lê o conteúdo de qualquer jeito
+        'papel' => '',
     ];
+
+    /** Os valores aceitos em 'papel'. */
+    public const PAPEIS = ['', 'administrador'];
 
     /** @return array<string, array<string, mixed>> só os ligados, na ordem do menu */
     public static function lista(): array
@@ -88,7 +94,32 @@ final class Modulos
     }
 
     /**
-     * Os módulos de um grupo, como "Páginas", pelo endereço dele ("paginas").
+     * Os ligados que quem entrou pode mudar: o editor não vê os de 'papel' => 'administrador'. Para o painel; o
+     * site usa lista() e um().
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function doUsuario(): array
+    {
+        return array_filter(self::lista(), [self::class, 'podeMudar']);
+    }
+
+    /** @return array<string, mixed>|null o módulo ligado, se quem entrou pode mudar */
+    public static function paraMudar(string $slug): ?array
+    {
+        $modulo = self::um($slug);
+
+        return $modulo && self::podeMudar($modulo) ? $modulo : null;
+    }
+
+    /** @param array<string, mixed> $modulo */
+    public static function podeMudar(array $modulo): bool
+    {
+        return $modulo['papel'] !== 'administrador' || Sessao::administrador();
+    }
+
+    /**
+     * Os módulos de um grupo, como "Páginas", pelo endereço dele ("paginas"), entre os que quem entrou pode mudar.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -97,7 +128,7 @@ final class Modulos
         $doGrupo = static fn (array $modulo): bool => $modulo['grupo'] !== ''
             && self::enderecoDoGrupo($modulo['grupo']) === $endereco;
 
-        return array_filter(self::lista(), $doGrupo);
+        return array_filter(self::doUsuario(), $doGrupo);
     }
 
     /** "Páginas" vira "paginas", para o endereço da tela. */

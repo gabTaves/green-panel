@@ -23,6 +23,7 @@ function testarBanco(string $site): void
         'contato/002_vimeo',
         'exemplo/001_criar',
         'galeria/001_criar',
+        'identidade/001_criar',
         'mapa/001_criar',
         'popup/001_criar',
     ];

@@ -84,3 +84,27 @@ function cmsIntegracoes(): array
         return $vazio;
     }
 }
+
+/**
+ * O ícone do site e a imagem de compartilhamento, do módulo Identidade do site. Sem o módulo, sem o banco ou
+ * sem nada publicado, vem vazio, e o site usa os arquivos dele:
+ *
+ *   'icones' => [32 => endereço, 180 => ..., 192 => ..., 512 => ...], 'favicon' => endereço do .ico,
+ *   'imagem' => ['src' => ..., 'largura' => ..., 'altura' => ...] ou null, 'nome' => o nome curto no celular
+ *
+ * @return array{nome: string, icones: array<int, string>, favicon: string, imagem: array<string, mixed>|null}
+ */
+function cmsIdentidade(): array
+{
+    $vazio = ['nome' => '', 'icones' => [], 'favicon' => '', 'imagem' => null];
+    if (!Cms\Banco::conectado()) { // o erro da conexão já foi para o log, no começo deste arquivo
+        return $vazio;
+    }
+    try {
+        return Cms\Identidade::doSite();
+    } catch (Throwable $erro) {
+        error_log('cms: ' . $erro->getMessage());
+
+        return $vazio;
+    }
+}

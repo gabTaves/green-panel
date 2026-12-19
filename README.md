@@ -1,7 +1,7 @@
 # Green Panel
 
 CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
-nada na hospedagem. Versão atual: 0.18.1; testada com o Alicerce 4.1.1.
+nada na hospedagem. Versão atual: 0.19.0; testada com o Alicerce 4.2.0.
 
 É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
 Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito
@@ -11,6 +11,8 @@ com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
 
 - **Conteúdo:** módulos para banner, galeria, agenda, contato (com redes sociais, WhatsApp e Vimeo),
   mapa e pop-up. O administrador liga e desliga os que o site usa, e o conteúdo fica guardado.
+- **Identidade do site:** o ícone (o da aba e o da tela do celular) e a imagem de compartilhamento. Só o
+  administrador muda; ao publicar, o painel gera o ícone em 32, 180, 192 e 512 e um `favicon.ico`.
 - **Páginas:** cada página pode ter textos e SEO (título, descrição, compartilhamento, canonical,
   noindex e nofollow), com prévia do Google, e esconder partes como o mapa.
 - **Rascunho e publicação:** salva rascunho, mostra na prévia, publica e desfaz; o site só vê o que foi
@@ -101,6 +103,8 @@ Tipos de campo:
 
 Opções de um campo: `rotulo`, `ajuda`, `obrigatorio`, `max`, `traduzir`, `padrao` e `pagina`, a que a prévia abre quando a pessoa clica nele.
 
+Num campo `imagem`, para o que precisa de um tamanho certo: `'quadrada' => true`, `'minimo' => [512, 512]` (largura e altura) e `'formatos' => ['png', 'jpg']`. O painel nunca aceita SVG. A conferência fica em `Cms\ImagemExigida`.
+
 Um formulário longo pode ser dividido em seções que abrem e fecham, com `secoes`, no `modulo.php`:
 
 ```php
@@ -117,6 +121,8 @@ Com `'grupo' => 'Páginas'`, os módulos do mesmo grupo ficam num item só do me
 Com `'dentro' => 'pagina_portfolio'`, um conteúdo sai do menu e é mudado pela página em que aparece. Na página, uma seção com `'conteudo' => 'portfolio'` mostra o atalho para ele, e uma com `'google' => ['titulo' => 'seo_titulo', 'descricao' => 'seo_descricao', 'titulo_padrao' => '...', 'pagina' => 'portfolio']` mostra como a página pode aparecer no Google.
 
 Ao ler um `modulo.php`, o painel confere as opções e os tipos de campo. Um erro de digitação, como `'unica'` no lugar de `'unico'`, aparece como aviso do PHP, com o nome certo. `Modulos::conferir($modulo)` devolve a mesma lista.
+
+Com `'papel' => 'administrador'`, o módulo some do menu e do Início do editor, e ele não abre nem publica, como a Identidade do site. O site lê o conteúdo do mesmo jeito.
 
 Com `'unico' => true`, o módulo guarda um item só e abre direto no formulário, como o de Contato. As outras opções, como a ordem por data da Agenda, estão no começo de `cms/nucleo/Modulos.php`.
 
@@ -204,6 +210,8 @@ No começo da página, `require __DIR__ . '/cms/site.php';`. No lugar do bloco, 
 Para usar um dado fora do bloco, como o WhatsApp num botão do topo, `cmsDados('contato')[0]['whatsapp'] ?? ''`. Os textos de uma página, com os iniciais no que faltar, vêm de `cmsPagina()`. Vem sem escapar: mostre com `Cms\e()`. `Cms\numeroCompleto()` devolve o número pronto para o link do WhatsApp, e `Cms\linkDeTelefone()`, o endereço completo do link para ligar.
 
 O campo `mapa` chega ao bloco com `nome`, `abrir` (link) e `incorporar` (endereço para o `<iframe>`). Um link curto do Google (`maps.app.goo.gl`) é aberto pelo servidor ao salvar, então a hospedagem precisa deixar o PHP acessar a internet. Se ela bloquear, use o código de "Incorporar um mapa". Se o site tiver `Content-Security-Policy`, libere `https://www.google.com` em `frame-src`.
+
+O ícone e a imagem da Identidade do site vêm de `cmsIdentidade()`: `'icones'` (32, 180, 192 e 512 => endereço), `'favicon'` (o `.ico`), `'imagem'` (com `src`) e `'nome'` (o nome curto no celular). Sem nada publicado, vêm vazios, e o site usa os arquivos dele. Os ícones ficam em `uploads/identidade/`, com o número da imagem no nome, e voltam sozinhos se a pasta for apagada.
 
 A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. Para um módulo em que cada item tem a sua página, use `{id}`, como em `'portfolio' => 'portfolio/{id}'`: entra o número do item, ou 0 enquanto ele é novo. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
 

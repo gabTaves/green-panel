@@ -38,9 +38,9 @@ final class Menu
     private static function gruposDoConteudo(string $tela): array
     {
         $links = [];
-        $aberto = self::ehDeModulo($tela) ? Modulos::um(pedido('m')) : null;
+        $aberto = self::ehDeModulo($tela) ? Modulos::paraMudar(pedido('m')) : null;
         $grupoAberto = $tela === 'grupo' ? pedido('g') : self::grupoDe($aberto);
-        foreach (Modulos::lista() as $slug => $modulo) {
+        foreach (Modulos::doUsuario() as $slug => $modulo) {
             if ($modulo['dentro'] !== '') {
                 continue;
             }
@@ -66,7 +66,7 @@ final class Menu
      */
     private static function grupoDe(?array $modulo): string
     {
-        $pagina = $modulo && $modulo['dentro'] !== '' ? Modulos::um($modulo['dentro']) : $modulo;
+        $pagina = $modulo && $modulo['dentro'] !== '' ? Modulos::paraMudar($modulo['dentro']) : $modulo;
 
         return $pagina && $pagina['grupo'] !== '' ? Modulos::enderecoDoGrupo($pagina['grupo']) : '';
     }

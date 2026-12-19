@@ -3,6 +3,7 @@
 /** Página de exemplo, para ver os blocos e a prévia. No site de verdade, ela não vai. */
 
 require __DIR__ . '/cms/site.php';
+$identidade = cmsIdentidade();
 ?>
 <!DOCTYPE html>
 <html lang="<?= Cms\e(Cms\Idiomas::atual()) ?>">
@@ -12,6 +13,10 @@ require __DIR__ . '/cms/site.php';
     <meta name="robots" content="noindex">
     <title>Site de exemplo</title>
     <link rel="stylesheet" href="exemplo.css">
+<?php if ($identidade['favicon'] !== ''): ?>
+    <link rel="icon" href="<?= Cms\e($identidade['favicon']) ?>" sizes="32x32">
+    <link rel="apple-touch-icon" href="<?= Cms\e($identidade['icones'][180]) ?>">
+<?php endif; ?>
 </head>
 <body>
     <header><strong>Site de exemplo</strong></header>

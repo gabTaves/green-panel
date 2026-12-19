@@ -27,9 +27,9 @@ final class Telas
             'esqueci' => ['titulo' => t('titulo.esqueci')],
             'redefinir' => Telas\Conta::redefinir(),
             'inicio' => Telas\Inicio::dados(),
-            'modulo' => Telas\Lista::modulo(Modulos::um(pedido('m'))),
+            'modulo' => Telas\Lista::modulo(Modulos::paraMudar(pedido('m'))),
             'grupo' => Telas\Lista::grupo(pedido('g')),
-            'item' => Telas\Formulario::item(Modulos::um(pedido('m')), (int) pedido('id')) + [
+            'item' => Telas\Formulario::item(Modulos::paraMudar(pedido('m')), (int) pedido('id')) + [
                 'conflito' => $erro instanceof Conflito,
             ],
             'imagens' => [
@@ -76,7 +76,7 @@ final class Telas
      */
     public static function volta(array $modulo): array
     {
-        $pagina = $modulo['dentro'] !== '' ? Modulos::um($modulo['dentro']) : null;
+        $pagina = $modulo['dentro'] !== '' ? Modulos::paraMudar($modulo['dentro']) : null;
 
         return match (true) {
             $pagina !== null => ['endereco' => self::endereco($pagina['slug']), 'nome' => $pagina['nome']],
