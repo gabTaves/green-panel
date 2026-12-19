@@ -6,11 +6,11 @@ namespace Cms;
 
 use Dotenv\Dotenv;
 
-/** Pastas do site, senhas do mail/.env e escolhas do cms/config.php. */
+/** Pastas do site, senhas do mail/.env e escolhas do inc/painel/config.php (veja Lugares). */
 final class Config
 {
     /** A versão do painel. Ao mudar, escreva o que mudou no CHANGELOG.md. */
-    public const VERSAO = '0.19.0';
+    public const VERSAO = '0.20.0';
 
     private static string $raiz = '';
     /** @var array<string, string|null> */
@@ -29,8 +29,8 @@ final class Config
         $env = is_file("$pastaDoEnv/.env") ? Dotenv::createArrayBacked($pastaDoEnv)->load() : [];
         self::$valores = $extra + $env;
 
-        $escolhas = self::raiz('cms/config.php');
-        self::$painel = $painel + (is_file($escolhas) ? require $escolhas : []);
+        $escolhas = Lugares::config();
+        self::$painel = $painel + ($escolhas !== '' ? require self::raiz($escolhas) : []);
         date_default_timezone_set(self::painel('fuso', 'America/Sao_Paulo'));
         Idiomas::definir(Idiomas::padrao());
     }
@@ -43,7 +43,7 @@ final class Config
         return is_string($valor) && $valor !== '' ? $valor : $padrao;
     }
 
-    /** Uma escolha do cms/config.php. */
+    /** Uma escolha do config.php do site. */
     public static function painel(string $nome, mixed $padrao = null): mixed
     {
         return self::$painel[$nome] ?? $padrao;

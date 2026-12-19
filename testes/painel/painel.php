@@ -32,6 +32,7 @@ function testarPainel(string $site): void
         testarEmail($navegador, $site);
         testarIntegracoes($navegador);
         testarIdentidadeNoPainel($navegador, $site);
+        testarArquivosNaTelaModulos($navegador, $site);
         testarTelas($navegador);
         testarSaida($navegador, $site, $senha);
 

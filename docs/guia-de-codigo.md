@@ -14,7 +14,7 @@ Regras para o código ser fácil de ler, aprender, mudar e reaproveitar. Em dúv
 
 ## Modelos: PHP em cima, HTML embaixo
 
-Vale para os blocos (`cms/modulos/*/site.php`) e para as telas (`cms/admin/telas/`).
+Vale para os blocos (`site.php` de cada módulo, em `cms/modulos/` ou `inc/painel/modulos/`) e para as telas (`cms/admin/telas/`).
 
 1. Um comentário curto diz o que o arquivo mostra.
 2. Os dados viram variáveis com nomes claros, no topo do arquivo ou do `foreach`.

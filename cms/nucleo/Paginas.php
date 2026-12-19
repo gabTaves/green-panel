@@ -18,7 +18,8 @@ namespace Cms;
  *
  * No site, cmsPagina('pagina_contato') devolve os textos, e cmsSeo('pagina_contato'), o SEO.
  *
- * Os valores iniciais ficam num arquivo do site, indicado em 'iniciais' no cms/config.php, com um grupo por módulo.
+ * Os valores iniciais ficam num arquivo do site, indicado em 'iniciais' no inc/painel/config.php, com um grupo
+ * por módulo.
  * O formulário abre com eles, e o site mostra os mesmos até alguém publicar.
  */
 final class Paginas
@@ -122,7 +123,7 @@ final class Paginas
         ];
     }
 
-    /** O título que a página tem sem SEO preenchido: "Contato | NOVA studio", com o 'site' do cms/config.php. */
+    /** O título que a página tem sem SEO preenchido: "Contato | NOVA studio", com o 'site' do config.php do site. */
     public static function tituloPadrao(string $nome = ''): string
     {
         $site = (string) Config::painel('site', '');
@@ -142,7 +143,7 @@ final class Paginas
     }
 
     /**
-     * Os valores iniciais de um módulo, do arquivo de 'iniciais' do cms/config.php. Vazio, se não houver.
+     * Os valores iniciais de um módulo, do arquivo de 'iniciais' do inc/painel/config.php. Vazio, se não houver.
      *
      * @return array<string, mixed>
      */

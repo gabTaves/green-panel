@@ -5,6 +5,7 @@
  *
  * @var array<string, array<string, mixed>> $modulos todos os deste site
  * @var list<string> $ligados
+ * @var list<string> $avisos o que a atualização deixou fora do lugar, de Telas\Conta::modulos()
  */
 
 use Cms\Config;
@@ -15,6 +16,9 @@ use function Cms\e;
 use function Cms\t;
 
 ?>
+<?php foreach ($avisos as $aviso): ?>
+<p class="aviso erro" role="alert"><?= e($aviso) ?></p>
+<?php endforeach; ?>
 <p class="dica"><?= e(t('texto.modulos')) ?></p>
 <form method="post" action="?p=modulos">
     <?= camposEscondidos() ?>

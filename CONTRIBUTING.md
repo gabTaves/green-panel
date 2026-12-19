@@ -29,6 +29,8 @@ Qualquer mudança deve deixar o código tão fácil de entender quanto antes.
 
 5. Escreva o que mudou no [CHANGELOG.md](CHANGELOG.md), na versão nova, e suba `Config::VERSAO`
    (`cms/nucleo/Config.php`).
+6. Rode `composer versao`, que grava o `cms/versao.json` com o resumo de cada arquivo de `cms/`. Sem ele em dia, o
+   `composer test` falha.
 
 ## Versões
 

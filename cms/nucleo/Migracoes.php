@@ -64,9 +64,12 @@ final class Migracoes
         foreach (glob(Config::raiz('cms/nucleo/migracoes/*.php')) ?: [] as $arquivo) {
             $lista['nucleo/' . basename($arquivo, '.php')] = $arquivo;
         }
-        foreach (glob(Config::raiz('cms/modulos/*/migracoes/*.php')) ?: [] as $arquivo) {
-            $modulo = basename(dirname($arquivo, 2));
-            $lista["$modulo/" . basename($arquivo, '.php')] = $arquivo;
+        // As do módulo que vale: o do site, quando ele tem um com o nome de um padrão
+        foreach (Lugares::modulos() as $modulo) {
+            $pasta = Lugares::pastaDoModulo($modulo);
+            foreach (glob(Config::raiz("$pasta/migracoes/*.php")) ?: [] as $arquivo) {
+                $lista["$modulo/" . basename($arquivo, '.php')] = $arquivo;
+            }
         }
 
         return $lista;

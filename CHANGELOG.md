@@ -2,6 +2,25 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.20.0 - 2026-12-18
+
+Atualização segura: `cms/` passa a ser só do painel, trocada inteira a cada versão.
+
+- **O que é do site sai de `cms/`:** o `config.php` vai para `inc/painel/config.php`, e os módulos do site, para
+  `inc/painel/modulos/`. Um módulo lá com o nome de um padrão vale no lugar dele. O modelo do config virou
+  `cms/config.exemplo.php`. Quem sabe os lugares é `Cms\Lugares`; `Config`, `Modulos`, `Migracoes` e `Site` usam.
+- **Sites antigos:** o painel ainda lê o `cms/config.php` e os módulos próprios em `cms/modulos/`, e a tela Módulos
+  avisa o administrador. O `npm run painel` do Alicerce 4.3.0 muda tudo de lugar.
+- **`cms/versao.json`:** a versão, o contrato (provisório, 1) e o sha256 de cada arquivo de `cms/`, com a quebra de
+  linha dos textos contada como `\n` (o FTP no modo texto troca). Gerado por `composer versao` (`tools/versao.php`);
+  o `composer test` falha se ele estiver atrasado. Quem lê é `Cms\Versao`.
+- **Tela Módulos:** compara os arquivos do servidor com o `cms/versao.json` e avisa do que falta, sobra ou está
+  diferente, como numa subida pela metade.
+- A lista `'modulos'` passa a ser o jeito de tirar um módulo padrão do site: a pasta dele continua em `cms/modulos/`.
+- **Testes:** "Versão do painel" (o arquivo em dia e a quebra de linha), "Lugar do que é do site" e os avisos da
+  tela Módulos. O módulo de exemplo dos testes fica em `inc/painel/modulos/`.
+- Par compatível: Alicerce 4.3.0.
+
 ## 0.19.0 - 2026-12-18
 
 - **Identidade do site:** módulo padrão novo, em `cms/modulos/identidade/` (`'unico' => true`), com o ícone do site

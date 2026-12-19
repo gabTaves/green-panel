@@ -1,6 +1,6 @@
 <?php
 
-/** Textos do painel em português. Para outro idioma, copie este arquivo, traduza e escolha em cms/config.php. */
+/** Textos do painel em português. Para outro idioma, copie este arquivo, traduza e escolha em inc/painel/config.php. */
 return [
     'acao.alterou' => 'Alterou',
     'acao.apagou' => 'Apagou',
@@ -29,6 +29,11 @@ return [
     'ajuda.verificacao' => 'Para o Search Console confirmar que o site é seu. '
         . 'Pode colar a etiqueta <meta> inteira que ele mostra.',
 
+    'aviso.arquivos_diferem' => '%d arquivo(s) do painel não batem com a versão: %s. Envie a pasta cms/ de novo.',
+    'aviso.arquivos_faltam' => 'Faltam %d arquivo(s) do painel: %s. A subida parou no meio? Envie cms/ de novo.',
+    'aviso.arquivos_sobram' => 'Sobram %d arquivo(s) na pasta cms/: %s. Apague os do apagar-no-servidor.txt.',
+    'aviso.lugar_antigo' => 'O que é do site ainda está em cms/: %s. O npm run painel leva para inc/painel/.',
+    'aviso.sem_versao' => 'Falta o cms/versao.json: não dá para conferir se os arquivos do painel estão inteiros.',
     'aviso.apagado' => 'Apagado.',
     'aviso.descartado' => 'Rascunho descartado. Voltou ao que está no ar.',
     'aviso.em_manutencao' => 'Site em manutenção. Os visitantes veem a página de manutenção.',

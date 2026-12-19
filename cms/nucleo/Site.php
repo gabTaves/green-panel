@@ -77,7 +77,7 @@ final class Site
         ob_start();
         // Função à parte: as variáveis do site.php do módulo não se misturam com as daqui
         (static function () use ($slug, $itens): void {
-            require Config::raiz("cms/modulos/$slug/site.php");
+            require Config::raiz(Lugares::pastaDoModulo($slug) . '/site.php');
         })();
 
         return (string) ob_get_clean();

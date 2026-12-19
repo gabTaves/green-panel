@@ -26,12 +26,12 @@ function testarCopias(Navegador $navegador, string $site): void
     preg_match_all('/name="arquivo" value="([^"]+)"/', $tela, $nomes);
     confere('guarda só as 7 últimas', count($nomes[1]) === 7 && $nomes[1][0] === $doDia);
 
-    $doBanco = corpo($navegador->enviar('admin', 'baixar-copia', ['arquivo' => $doDia]));
+    $doBanco = baixar($navegador, ['arquivo' => $doDia]);
     confere('a cópia do dia volta com o mesmo conteúdo', bannersDaCopia($doBanco, $site) === $banners);
     $fora = $navegador->enviar('admin', 'baixar-copia', ['arquivo' => '../chave-previa.txt']);
     confere('só baixa o que está na lista', str_contains($fora['texto'], 'não existe mais'));
 
-    file_put_contents("$site/copia.zip", corpo($navegador->enviar('admin', 'baixar-copia')));
+    file_put_contents("$site/copia.zip", baixar($navegador, []));
     $zip = new ZipArchive();
     confere('a cópia completa é um .zip', $zip->open("$site/copia.zip") === true);
     $banco = (string) $zip->getFromName($extensao === 'sql' ? 'banco.sql' : 'dados/cms.sqlite');
@@ -69,10 +69,22 @@ function testarAtualizacaoNoPainel(Navegador $navegador, string $site): void
     confere('a tela Cópias diz qual é a de antes de atualizar', str_contains($tela, 'Antes de atualizar para 0.17.1'));
 }
 
-/** @param array{texto: string} $resposta */
-function corpo(array $resposta): string
+/**
+ * O corpo de um download. O servidor embutido do PHP às vezes fecha a conexão sem resposta (raro, e só no
+ * Windows): uma segunda tentativa separa isso de uma falha do painel.
+ *
+ * @param array<string, string> $campos
+ */
+function baixar(Navegador $navegador, array $campos): string
 {
-    return explode("\r\n\r\n", $resposta['texto'], 2)[1];
+    for ($tentativa = 1; $tentativa <= 2; $tentativa++) {
+        $partes = explode("\r\n\r\n", $navegador->enviar('admin', 'baixar-copia', $campos)['texto'], 2);
+        if (($partes[1] ?? '') !== '') {
+            return $partes[1];
+        }
+    }
+
+    return '';
 }
 
 /**

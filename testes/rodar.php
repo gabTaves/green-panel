@@ -27,6 +27,7 @@ $bancoDeTeste = 'cms_teste_' . bin2hex(random_bytes(4));
 $mysql = conectarMysqlDeTeste();
 
 testarEscrita(str_replace('\\', '/', dirname(__DIR__)));
+testarVersaoDoProjeto(str_replace('\\', '/', dirname(__DIR__)));
 try {
     foreach (configuracoesDeTeste($mysql ? $bancoDeTeste : '') as $nome => $env) {
         echo PHP_EOL, "== $nome ==", PHP_EOL;

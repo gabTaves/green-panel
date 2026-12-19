@@ -7,9 +7,12 @@ namespace Cms\Telas;
 use Cms\Banco;
 use Cms\Config;
 use Cms\Integracoes;
+use Cms\Lugares;
 use Cms\Manutencao;
+use Cms\Modulos;
 use Cms\Recuperacao;
 use Cms\Sessao;
+use Cms\Versao;
 
 use function Cms\pedido;
 use function Cms\post;
@@ -131,5 +134,36 @@ final class Conta
                 . strtok(textoOuVazio($_SERVER['REQUEST_URI'] ?? ''), '?');
 
         return "$painel?equipe=$codigo";
+    }
+
+    /**
+     * A tela Módulos, com os avisos da atualização: arquivos de cms/ que não batem com o cms/versao.json (uma subida
+     * pela metade) e o que um site de antes da 0.20.0 ainda guarda em cms/.
+     *
+     * @return array<string, mixed>
+     */
+    public static function modulos(): array
+    {
+        $conferencia = Versao::conferir();
+        $avisos = [];
+        foreach ($conferencia ?? [] as $tipo => $arquivos) {
+            if ($arquivos) {
+                $avisos[] = t("aviso.arquivos_$tipo", count($arquivos), implode(', ', array_slice($arquivos, 0, 5)));
+            }
+        }
+        if ($conferencia === null) {
+            $avisos[] = t('aviso.sem_versao');
+        }
+        $antigos = Lugares::antigos();
+        if ($antigos) {
+            $avisos[] = t('aviso.lugar_antigo', implode(', ', $antigos));
+        }
+
+        return [
+            'titulo' => t('titulo.modulos'),
+            'modulos' => Modulos::doSite(),
+            'ligados' => array_keys(Modulos::lista()),
+            'avisos' => $avisos,
+        ];
     }
 }

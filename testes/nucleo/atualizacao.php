@@ -84,7 +84,7 @@ function acrescentarMigracao(string $site, string $nome, string $coluna): void
 {
     $criarColuna = "Cms\\Banco::criarColuna('mod_exemplo', '$coluna', 'texto');";
     $codigo = "<?php\n\nreturn static function (): void {\n    $criarColuna\n};\n";
-    file_put_contents("$site/cms/modulos/exemplo/migracoes/$nome.php", $codigo);
+    file_put_contents("$site/inc/painel/modulos/exemplo/migracoes/$nome.php", $codigo);
     // Duas cópias no mesmo segundo teriam o mesmo nome: a de cada teste precisa ser outra
     sleep(1);
 }

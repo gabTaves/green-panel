@@ -44,12 +44,12 @@ function montarSite(string $site, string $env): void
         }
         copy($arquivo->getPathname(), $destino);
     }
-    foreach (['dados', 'mail', 'vendor', 'cms/modulos/exemplo/migracoes'] as $pasta) {
+    foreach (['dados', 'mail', 'vendor', 'inc/painel/modulos/exemplo/migracoes'] as $pasta) {
         mkdir("$site/$pasta", 0755, true);
     }
     copy("$projeto/index.php", "$site/index.php");
     copy(__DIR__ . '/exemplo/autoload.php', "$site/vendor/autoload.php");
-    copy(__DIR__ . '/exemplo/001_criar.php', "$site/cms/modulos/exemplo/migracoes/001_criar.php");
+    copy(__DIR__ . '/exemplo/001_criar.php', "$site/inc/painel/modulos/exemplo/migracoes/001_criar.php");
     file_put_contents("$site/mail/.env", $env);
 }
 

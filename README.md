@@ -1,7 +1,7 @@
 # Green Panel
 
 CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
-nada na hospedagem. Versão atual: 0.19.0; testada com o Alicerce 4.2.0.
+nada na hospedagem. Versão atual: 0.20.0; testada com o Alicerce 4.3.0.
 
 É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
 Alicerce funciona sem o painel, e o Green Panel pode ser posto num site que já existe. Num site feito
@@ -47,32 +47,53 @@ com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
 | `cms/nucleo/` | banco, login, idiomas, imagens, rascunho e registro. Igual em todos os sites |
 | `cms/nucleo/Acoes/` | o que cada botão do painel faz: entrar, salvar, enviar imagem, apagar |
 | `cms/nucleo/html.php` | funções para montar HTML, como `e()`, `atributos()` e `foto()` |
-| `cms/modulos/` | um módulo por pasta, com as tabelas em `migracoes/` |
+| `cms/modulos/` | os módulos padrão, um por pasta, com as tabelas em `migracoes/` |
 | `cms/admin/telas/` | o HTML do painel. Os que começam com `_` são pedaços usados por outras telas |
 | `cms/admin/telas/campos/` | o HTML de cada tipo de campo |
 | `cms/admin/js/` | o JavaScript do painel, um arquivo por assunto |
 | `cms/nucleo/textos/` | textos da interface, um arquivo por idioma, e os textos fixos dos blocos, em `site.php` |
-| `cms/config.php` | nome e logo do painel, site e idiomas |
+| `cms/config.exemplo.php` | o modelo das escolhas do site: nome e logo do painel, site e idiomas |
+| `cms/versao.json` | a versão, o contrato e o resumo (hash) de cada arquivo de `cms/`. `composer versao` grava |
+| `inc/painel/config.php` | num site, as escolhas dele, a partir do modelo |
+| `inc/painel/modulos/` | num site, os módulos dele. Um com o nome de um padrão vale no lugar dele |
 | `dados/` | banco SQLite e códigos. **Nunca envie por FTP**: apagaria o conteúdo do cliente |
 | `uploads/` | imagens enviadas. Também não envie por FTP |
+
+**`cms/` é só do painel**: numa atualização, a pasta é trocada inteira. O que é do site fica em `inc/painel/`. Um site
+de antes da 0.20.0, com o `cms/config.php` e módulos próprios em `cms/modulos/`, continua funcionando, e a tela
+Módulos avisa o administrador; o `npm run painel` do Alicerce muda tudo de lugar.
 
 ## Pôr num site que já existe
 
 **Num site feito com o Alicerce, não copie o painel à mão.** No Alicerce, rode
-`npm run painel -- --site <pasta>`; ele copia o `cms/`, atualiza o que precisa e mantém o conteúdo, os
-módulos próprios e o `cms/config.php`. Os módulos padrão que o site tirou não voltam. O `npm run novo` também
+`npm run painel -- --site <pasta>`; ele troca o `cms/` e mantém o conteúdo e o `inc/painel/`, com o config e os
+módulos do site. Os módulos padrão que o site não usa ficam fora da lista `'modulos'` e não aparecem. O `npm run novo` também
 pergunta se leva o painel. O passo a passo abaixo é para sites que não usam o Alicerce.
 
 1. Copie a pasta `cms/` para a raiz do site.
 2. O site precisa do PHPMailer e do phpdotenv: `composer require phpmailer/phpmailer vlucas/phpdotenv`.
 3. Junte ao `mail/.env` as linhas `CMS_` do `mail/.env.example`.
-4. Preencha `cms/config.php` e abra `cms/admin/`. As pastas `dados/` e `uploads/` são criadas nessa hora, já protegidas.
+4. Copie `cms/config.exemplo.php` para `inc/painel/config.php`, preencha e abra `cms/admin/`. As pastas `dados/` e `uploads/` são criadas nessa hora, já protegidas.
 
 ### Atualizar
 
-Num site do Alicerce, use `npm run painel`. Ele só instala uma versão fechada: a pasta do Green Panel precisa estar
-com o git limpo e numa tag igual à versão (`v0.18.0`), e ele recusa voltar para uma versão mais antiga que a do
-site. Num site que não usa o Alicerce, copie de novo a pasta `cms/`, menos o `config.php`.
+Num site do Alicerce, use `npm run painel`. Ele:
+
+1. só instala uma versão fechada: a pasta do Green Panel com o git limpo e numa tag igual à versão (`v0.20.0`), e
+   recusa voltar para uma versão mais antiga que a do site;
+2. para se algum arquivo de `cms/` foi mudado à mão no site, dizendo qual (confere pelo `cms/versao.json` dele). Leve
+   a mudança para `inc/painel/`: um módulo com o nome de um padrão vale no lugar dele;
+3. num site de antes da 0.20.0, leva o `cms/config.php` e os módulos próprios para `inc/painel/`, e avisa do que
+   mudou de lugar;
+4. troca a pasta `cms/` inteira, sem sobras, mostra o que mudou no CHANGELOG, roda o `npm test` do site e, se o
+   site usa git e estava sem mudanças, faz o commit "Green Panel 0.19.0 → 0.20.0".
+
+Para subir só o painel, `npm run pacote -- --atualizacao` monta no `dist/` a pasta `cms/`, o `inc/painel/` e um
+`apagar-no-servidor.txt` com os arquivos que saíram em relação à versão anterior. Se a subida ficar pela metade, a
+tela Módulos avisa do arquivo que falta, sobra ou está diferente. No Alicerce, `npm run sites` lista os sites com o
+painel, a versão de cada um e se estão atrás.
+
+Num site que não usa o Alicerce, troque a pasta `cms/` inteira e apague o que o `cms/versao.json` não lista.
 
 **Depois de subir, abra `/cms/admin/`.** As tabelas só mudam quando alguém abre o painel. Se a versão nova tem
 migração, o painel faz antes uma cópia do banco, como `dados/copias/antes-da-0.18.0-2026-12-18-153012.sqlite`
@@ -82,7 +103,8 @@ velho.
 
 ## Criar um módulo
 
-Crie a pasta `cms/modulos/<nome>/` com três arquivos. O de Banners serve de modelo.
+Num site, crie a pasta `inc/painel/modulos/<nome>/`; um módulo padrão, que vem com o painel, fica em
+`cms/modulos/<nome>/`. São três arquivos, e o de Banners serve de modelo.
 
 - `modulo.php`: nome, tabela e campos. O formulário, a lista e a prévia saem daqui.
 - `migracoes/001_criar.php`: a tabela, com uma coluna por campo e mais `ordem`. O nome dela começa com `mod_`.
@@ -146,13 +168,13 @@ return [
 ];
 ```
 
-Os textos que a página traz antes de alguém mudar ficam num arquivo do site, indicado em `iniciais` no `cms/config.php`, com um grupo por módulo: `['pagina_contato' => ['titulo' => 'Fale com a gente']]`. O formulário abre com eles. No site, `cmsPagina('pagina_contato')` devolve o publicado e, no que faltar, os iniciais, e `cmsSeo('pagina_contato')` devolve todos os campos de SEO. Para a migração já deixar a página publicada, use `Itens::criarPublicado('mod_pagina_contato', $iniciais + ['ordem' => 1])`.
+Os textos que a página traz antes de alguém mudar ficam num arquivo do site, indicado em `iniciais` no `inc/painel/config.php`, com um grupo por módulo: `['pagina_contato' => ['titulo' => 'Fale com a gente']]`. O formulário abre com eles. No site, `cmsPagina('pagina_contato')` devolve o publicado e, no que faltar, os iniciais, e `cmsSeo('pagina_contato')` devolve todos os campos de SEO. Para a migração já deixar a página publicada, use `Itens::criarPublicado('mod_pagina_contato', $iniciais + ['ordem' => 1])`.
 
 ## Ligar e desligar módulos
 
 No painel, o administrador escolhe em **Módulos**. O editor não vê essa tela. Um módulo desligado sai do menu e do site na hora, e o conteúdo fica guardado.
 
-No código, a linha `modulos` do `cms/config.php` diz quais módulos o site tem e a ordem do menu. O que não está nela não aparece nem para o administrador.
+No código, a linha `modulos` do `inc/painel/config.php` diz quais módulos o site tem e a ordem do menu. O que não está nela não aparece nem para o administrador.
 
 ## Site no ar ou em manutenção
 
@@ -213,7 +235,7 @@ O campo `mapa` chega ao bloco com `nome`, `abrir` (link) e `incorporar` (endere�
 
 O ícone e a imagem da Identidade do site vêm de `cmsIdentidade()`: `'icones'` (32, 180, 192 e 512 => endereço), `'favicon'` (o `.ico`), `'imagem'` (com `src`) e `'nome'` (o nome curto no celular). Sem nada publicado, vêm vazios, e o site usa os arquivos dele. Os ícones ficam em `uploads/identidade/`, com o número da imagem no nome, e voltam sozinhos se a pasta for apagada.
 
-A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `cms/config.php`. Para um módulo em que cada item tem a sua página, use `{id}`, como em `'portfolio' => 'portfolio/{id}'`: entra o número do item, ou 0 enquanto ele é novo. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
+A prévia abre a página inicial. Se o bloco fica em outra, indique em `paginas`, no `inc/painel/config.php`. Para um módulo em que cada item tem a sua página, use `{id}`, como em `'portfolio' => 'portfolio/{id}'`: entra o número do item, ou 0 enquanto ele é novo. O site precisa aceitar ser aberto num quadro do próprio endereço (`X-Frame-Options: SAMEORIGIN`).
 
 Ao clicar num campo, a prévia rola até o bloco do módulo e faz um contorno em volta. Para destacar só o que o campo muda, marque o elemento. Fora da prévia, a marca não aparece:
 
@@ -248,7 +270,9 @@ Os testes simulam arquivos falsos, e alguns antivírus estranham. Se os arquivos
 
 ## Versões
 
-O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.18.0`.
+O que muda em cada uma está no [CHANGELOG.md](CHANGELOG.md). Cada versão tem uma tag no git, como `v0.18.0`. Antes
+do commit de uma versão, `composer versao` grava o `cms/versao.json`; o `composer test` avisa quando ele ficou para
+trás.
 
 ## Contribuir
 

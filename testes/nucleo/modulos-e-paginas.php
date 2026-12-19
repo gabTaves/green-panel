@@ -14,7 +14,7 @@ function testarModulosEPaginas(string $site): void
 {
     echo 'Módulos e páginas', PHP_EOL;
     foreach (array_keys(Modulos::doSite()) as $slug) {
-        $modulo = require "$site/cms/modulos/$slug/modulo.php";
+        $modulo = require "$site/" . Cms\Lugares::pastaDoModulo($slug) . "/modulo.php";
         confere("o modulo.php de $slug passa na conferência", Modulos::conferir($modulo) === []);
     }
     $certo = [

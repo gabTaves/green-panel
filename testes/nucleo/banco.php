@@ -30,7 +30,7 @@ function testarBanco(string $site): void
     confere('antes das tabelas, vale a lista do código', isset(Modulos::lista()['banner']));
     confere('cria as tabelas do núcleo e dos módulos', Migracoes::aplicar() === $migracoes);
     confere('não repete o que já aplicou', Migracoes::aplicar() === []);
-    copy(dirname(__DIR__) . '/exemplo/002_link.php', "$site/cms/modulos/exemplo/migracoes/002_link.php");
+    copy(dirname(__DIR__) . '/exemplo/002_link.php', "$site/inc/painel/modulos/exemplo/migracoes/002_link.php");
     confere('aplica só a migração nova', Migracoes::aplicar() === ['exemplo/002_link']);
 
     $comSql = static fn () => Banco::buscar('mod_exemplo', ['id; DROP TABLE x' => 1]);

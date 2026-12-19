@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Cms;
 
-/** Lê os módulos de cms/modulos/. Cada pasta tem um modulo.php que descreve o conteúdo: veja PADRAO e Campos. */
+/**
+ * Lê os módulos de cms/modulos/ e inc/painel/modulos/ (veja Lugares). Cada pasta tem um modulo.php que descreve o
+ * conteúdo: veja PADRAO e Campos.
+ */
 final class Modulos
 {
     /** @var list<string>|null os módulos desligados, depois da primeira consulta deste pedido */
@@ -61,7 +64,7 @@ final class Modulos
         return array_diff_key(self::doSite(), array_flip(self::desligados()));
     }
 
-    /** @return array<string, array<string, mixed>> os escolhidos no cms/config.php, mesmo desligados no painel */
+    /** @return array<string, array<string, mixed>> os escolhidos no config.php do site, mesmo desligados no painel */
     public static function doSite(): array
     {
         return self::abrir(Config::painel('modulos') ?? self::instalados());
@@ -196,14 +199,15 @@ final class Modulos
     {
         $modulos = [];
         foreach ($slugs as $slug) {
-            $arquivo = Config::raiz('cms/modulos/' . basename($slug) . '/modulo.php');
+            $pasta = Lugares::pastaDoModulo($slug);
+            $arquivo = Config::raiz("$pasta/modulo.php");
             if (!is_file($arquivo)) {
                 continue;
             }
             $modulo = require $arquivo;
             foreach (self::conferir($modulo) as $problema) {
                 // Aparece na tela do computador de desenvolvimento e vai para o registro de erros no servidor
-                trigger_error("cms/modulos/$slug/modulo.php: $problema", E_USER_WARNING);
+                trigger_error("$pasta/modulo.php: $problema", E_USER_WARNING);
             }
             $modulo['campos'] = self::comIniciais($slug, $modulo['campos'] ?? []);
             $modulos[$slug] = $modulo + ['slug' => $slug] + self::PADRAO;
@@ -225,7 +229,7 @@ final class Modulos
     }
 
     /**
-     * Os campos com o valor inicial do arquivo de 'iniciais' do cms/config.php, no que o modulo.php não deu um.
+     * Os campos com o valor inicial do arquivo de 'iniciais' do config.php do site, no que o modulo.php não deu um.
      *
      * @param array<string, array<string, mixed>> $campos
      * @return array<string, array<string, mixed>>
@@ -255,6 +259,6 @@ final class Modulos
     /** @return list<string> */
     private static function instalados(): array
     {
-        return array_map('basename', glob(Config::raiz('cms/modulos/*'), GLOB_ONLYDIR) ?: []);
+        return Lugares::modulos();
     }
 }

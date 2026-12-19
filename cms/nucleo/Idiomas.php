@@ -6,7 +6,7 @@ namespace Cms;
 
 /**
  * Textos em mais de um idioma. Uma coluna "traduzivel" guarda {"pt-br": "Olá", "en": "Hello"}.
- * Os idiomas do site ficam em cms/config.php, e o primeiro é o principal.
+ * Os idiomas do site ficam em inc/painel/config.php, e o primeiro é o principal.
  */
 final class Idiomas
 {

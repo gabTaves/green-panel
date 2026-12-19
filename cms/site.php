@@ -47,7 +47,7 @@ function cmsDados(string $modulo): array
 
 /**
  * Os textos e as escolhas de uma página de Páginas, no painel: o publicado e, no que faltar, os valores iniciais
- * ('iniciais' no cms/config.php). Vem sem escapar.
+ * ('iniciais' no inc/painel/config.php). Vem sem escapar.
  *
  *   cmsPagina('pagina_vagas')['vagas_titulo']
  *

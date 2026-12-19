@@ -1,6 +1,9 @@
 <?php
 
-/** Escolhas deste site. Senhas não entram aqui: ficam no mail/.env. */
+/**
+ * O modelo das escolhas do site. Num site, elas ficam em inc/painel/config.php: o npm run painel do Alicerce copia
+ * este arquivo para lá na instalação. Senhas não entram aqui: ficam no mail/.env.
+ */
 return [
     // Nome e logo do painel. É o único lugar para trocar.
     'nome' => 'Green Panel',
@@ -16,7 +19,7 @@ return [
     'idiomas' => ['pt-br' => 'Português'],
     // 'idiomas' => ['pt-br' => 'Português', 'en' => 'English', 'es' => 'Español'],
 
-    // Módulos deste site, na ordem do menu. Sem esta linha, valem todos os de cms/modulos/.
+    // Módulos deste site, na ordem do menu. Sem esta linha, valem todos os de cms/modulos/ e inc/painel/modulos/.
     // Destes, o administrador liga e desliga no painel, em Módulos
     // 'modulos' => ['banner', 'contato'],
 

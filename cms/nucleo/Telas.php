@@ -41,11 +41,7 @@ final class Telas
                 'usuarios' => Banco::buscar('cms_usuarios', [], 'nome'),
             ],
             'usuario' => Telas\Conta::usuario((int) pedido('id')),
-            'modulos' => [
-                'titulo' => t('titulo.modulos'),
-                'modulos' => Modulos::doSite(),
-                'ligados' => array_keys(Modulos::lista()),
-            ],
+            'modulos' => Telas\Conta::modulos(),
             'copias' => ['titulo' => t('titulo.copias'), 'copias' => Copias::lista()],
             'email' => Telas\Conta::email(),
             'integracoes' => Telas\Conta::integracoes(),

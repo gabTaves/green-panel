@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Cms;
 
-/** Um texto do painel, no idioma escolhido em cms/config.php. Os valores entram no lugar de %s e %d. */
+/** Um texto do painel, no idioma escolhido em inc/painel/config.php. Os valores entram no lugar de %s e %d. */
 function t(string $chave, string|int ...$valores): string
 {
     static $textos = [];
