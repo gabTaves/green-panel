@@ -94,6 +94,7 @@ final class Menu
         return [
             self::link('usuarios', t('titulo.usuarios'), 'usuarios', $emUsuarios),
             self::link('copias', t('titulo.copias'), 'copias', $tela === 'copias'),
+            self::link('atualizar', t('titulo.atualizar'), 'copias', $tela === 'atualizar'),
             self::link('registro', t('titulo.registro'), 'registro', $tela === 'registro'),
         ];
     }

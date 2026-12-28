@@ -43,6 +43,7 @@ final class Telas
             'usuario' => Telas\Conta::usuario((int) pedido('id')),
             'modulos' => Telas\Conta::modulos(),
             'copias' => ['titulo' => t('titulo.copias'), 'copias' => Copias::lista()],
+            'atualizar' => Telas\Conta::atualizar(),
             'email' => Telas\Conta::email(),
             'integracoes' => Telas\Conta::integracoes(),
             'no-ar' => Telas\Conta::noAr(),

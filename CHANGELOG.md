@@ -2,6 +2,22 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.22.0 - 2026-12-28
+
+Atualizar o painel pelo próprio painel, com uma release assinada do GitHub.
+
+- **Administração → Atualizar o painel:** o administrador procura a última release de `gabTaves/green-panel`,
+  vê a versão e as notas e manda baixar e instalar. O `.zip` e a `.sig` são conferidos com a chave pública
+  `cms/chave-publica-das-atualizacoes.pem` (RSA-SHA256) antes de qualquer troca.
+- **Antes e volta:** guarda o banco e a pasta `cms/` antiga em `dados/atualizacoes/`; se a troca da pasta
+  falhar, a antiga volta ao lugar. As migrações do banco rodam na abertura seguinte do painel.
+- **Recusas:** assinatura errada, pacote de outro contrato, versão que não é mais nova, site anterior à 0.20.0
+  e pasta `cms/` diferente do `cms/versao.json`. Nesses casos nada é trocado.
+- **Publicar:** `composer release` monta o zip e a assinatura em `_backup/releases/`; a chave privada fica fora
+  do git, em `_backup/chaves/`. Extensão `openssl` (e cURL ou `allow_url_fopen`) para o botão.
+- **Testes:** leitura da release, assinatura, contrato, troca da pasta, cópia do banco e da `cms/`, e a tela
+  nova nos testes do painel.
+
 ## 0.21.0 - 2026-12-19
 
 A ponte com o Alicerce 5: o site fala com o painel só por `cms/alicerce.php`.

@@ -53,6 +53,7 @@ function testarPapeis(Navegador $navegador, string $senha): void
     confere('editor entra', $certa['destino'] === '?p=inicio');
 
     confere('editor não abre os usuários', $navegador->abrir('edu', '?p=usuarios')['destino'] === '?p=inicio');
+    confere('editor não abre a atualização', $navegador->abrir('edu', '?p=atualizar')['destino'] === '?p=inicio');
     $doEditor = $navegador->abrir('edu', '?p=inicio')['texto'];
     confere('editor só tem o conteúdo no menu', substr_count($doEditor, 'class="grupo-nome"') === 1);
     $doAdmin = $navegador->abrir('admin', '?p=inicio')['texto'];

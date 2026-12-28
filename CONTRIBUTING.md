@@ -31,6 +31,8 @@ Qualquer mudança deve deixar o código tão fácil de entender quanto antes.
    (`cms/nucleo/Config.php`).
 6. Rode `composer versao`, que grava o `cms/versao.json` com o resumo de cada arquivo de `cms/`. Sem ele em dia, o
    `composer test` falha.
+7. Para publicar pelo botão de atualizar, rode `composer release` e anexe o `.zip` e o `.sig` gerados a um Release
+   do GitHub com a tag `v` + versão. A chave privada fica fora do git, em `_backup/chaves/`.
 
 ## Versões
 

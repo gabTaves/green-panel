@@ -64,6 +64,12 @@ final class Copias
         }
     }
 
+    /** Copia o banco para um caminho indicado, como a cópia que o botão de atualizar faz antes de trocar cms/. */
+    public static function copiarPara(string $destino): void
+    {
+        self::copiarBanco($destino);
+    }
+
     /**
      * As cópias do banco, da mais nova para a mais antiga. A de antes de uma atualização traz a versão que entrou;
      * a diária, versão vazia.

@@ -1,7 +1,7 @@
 # Green Panel
 
 CMS modular em PHP (8.0 ou mais novo), com SQLite ou MySQL. Sobe por FTP junto com o site, sem instalar
-nada na hospedagem. Versão atual: 0.21.0; testada com o Alicerce 5.0.0 (e ainda atende o contrato 1 do
+nada na hospedagem. Versão atual: 0.22.0; testada com o Alicerce 5.0.0 (e ainda atende o contrato 1 do
 Alicerce 4).
 
 É o painel que combina com o **Alicerce**, a base de sites em PHP. Os dois são projetos separados: o
@@ -30,7 +30,8 @@ com o Alicerce, use `npm run painel` (veja "Pôr num site que já existe").
 ## Requisitos
 
 - PHP 8.0 ou mais novo (testado em 8.0, 8.3 e 8.5)
-- Extensões `gd`, `mbstring` e `pdo`; a classe `ZipArchive` para as cópias
+- Extensões `gd`, `mbstring`, `openssl` e `pdo`; a classe `ZipArchive` para as cópias
+- cURL ou `allow_url_fopen`, para o botão de atualizar pelo GitHub
 - SQLite (o padrão) ou MySQL
 - Apache 2.4 com `.htaccess` (ou o equivalente no Nginx; veja "Regras")
 - Composer; Node 26 para `npm run lint` e os testes de desenvolvimento
@@ -109,6 +110,25 @@ migração, o painel faz antes uma cópia do banco, como `dados/copias/antes-da-
 (`.sql` no MySQL), aplica as migrações e anota no Registro "Painel atualizado de 0.17.1 para 0.18.0". A versão
 instalada fica em `cms_ajustes`, na chave `versao_do_painel`. Até alguém abrir o painel, o site novo usa o banco
 velho.
+
+### Atualizar pelo painel (0.22.0 ou mais novo)
+
+O administrador abre **Administração → Atualizar o painel**. O botão consulta a última release de
+`gabTaves/green-panel` no GitHub, mostra a versão e as notas, baixa o .zip e a assinatura e confere a assinatura
+RSA-SHA256 com `cms/chave-publica-das-atualizacoes.pem`. Só depois troca a pasta `cms/`.
+
+- Só funciona quando `cms/` é só do painel (0.20.0 ou mais novo) e os arquivos batem com o `cms/versao.json`.
+  Num site antigo ou com mudança feita à mão em `cms/`, atualize primeiro pelo `npm run painel`, no computador.
+- Antes de trocar, copia o banco e guarda a pasta `cms/` antiga em
+  `dados/atualizacoes/antes-da-<versão>-<dia>-<hora>/`. Se a troca da pasta falhar, a antiga volta ao lugar.
+  As tabelas mudam na abertura seguinte do painel, pelo mecanismo normal de migração.
+- O download precisa de cURL ou `allow_url_fopen`; a assinatura, da extensão OpenSSL.
+
+**Publicar uma versão para esse botão.** Depois do commit e da tag `v0.22.0`, rode `composer release`. Ele gera
+`_backup/releases/green-panel-0.22.0.zip` e o `.sig`. Crie no GitHub um Release com a tag `v0.22.0` e anexe os
+dois arquivos, com esses nomes. A chave privada fica em `_backup/chaves/chave-privada-das-atualizacoes.pem`, fora
+do git; guarde-a, porque os sites já instalados só aceitam pacotes assinados por ela. O texto do Release aparece
+na tela, como “O que mudou nesta versão”.
 
 ## Criar um módulo
 

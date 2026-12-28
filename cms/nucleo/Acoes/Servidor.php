@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Acoes;
 
+use Cms\AtualizacaoRemota;
 use Cms\Aviso;
 use Cms\Config;
 use Cms\Correio;
@@ -21,6 +22,28 @@ use function Cms\t;
 /** O que antes pedia mexer nos arquivos do servidor: pôr o site no ar e configurar o e-mail. */
 final class Servidor
 {
+    /** Procura a última release no GitHub e guarda a resposta para a tela mostrar. */
+    public static function procurarAtualizacao(): void
+    {
+        $consulta = AtualizacaoRemota::procurar();
+        if ($consulta === null) {
+            Sessao::avisar(t('aviso.atualizacao_sem_publicacao'));
+        } elseif (AtualizacaoRemota::haVersaoNova($consulta)) {
+            Sessao::avisar(t('aviso.atualizacao_disponivel', (string) $consulta['versao']));
+        } else {
+            Sessao::avisar(t('aviso.atualizacao_em_dia', Config::VERSAO));
+        }
+        Resposta::ir('atualizar');
+    }
+
+    /** Baixa, confere a assinatura e troca cms/. A próxima abertura do painel aplica as migrações. */
+    public static function instalarAtualizacao(): void
+    {
+        $resultado = AtualizacaoRemota::instalar();
+        Sessao::avisar(t('aviso.atualizacao_instalada', $resultado['versao'], $resultado['copia']));
+        Resposta::ir('atualizar');
+    }
+
     public static function porNoAr(): void
     {
         Manutencao::desligar();

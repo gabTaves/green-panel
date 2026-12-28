@@ -26,6 +26,7 @@ function testarNucleo(string $site): void
     testarModulosEPaginas($site);
     testarIdentidade($site);
     testarLugares($site);
+    testarAtualizacaoRemota($site);
 }
 
 function testarDatas(): void

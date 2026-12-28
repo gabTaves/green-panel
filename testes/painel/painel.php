@@ -50,7 +50,7 @@ function testarTelas(Navegador $navegador): void
 {
     $telas = [
         'inicio', 'imagens', 'conta', 'usuarios', 'usuario', 'usuario&id=2', 'modulos', 'copias', 'registro',
-        'email', 'no-ar',
+        'atualizar', 'email', 'no-ar',
         'modulo&m=banner', 'item&m=banner',
         'modulo&m=galeria', 'item&m=galeria&id=1',
         'modulo&m=agenda', 'item&m=agenda',

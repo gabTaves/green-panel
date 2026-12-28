@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cms\Telas;
 
+use Cms\AtualizacaoRemota;
 use Cms\Banco;
 use Cms\Config;
 use Cms\Integracoes;
@@ -164,6 +165,20 @@ final class Conta
             'modulos' => Modulos::doSite(),
             'ligados' => array_keys(Modulos::lista()),
             'avisos' => $avisos,
+        ];
+    }
+
+    /** A tela de atualizar o painel pelo GitHub: a versão instalada e a última resposta guardada. */
+    public static function atualizar(): array
+    {
+        $consulta = AtualizacaoRemota::ultimaConsulta();
+
+        return [
+            'titulo' => t('titulo.atualizar'),
+            'versaoAtual' => Config::VERSAO,
+            'consulta' => $consulta,
+            'temAtualizacao' => $consulta !== null && AtualizacaoRemota::haVersaoNova($consulta),
+            'impedimento' => AtualizacaoRemota::impedimento(),
         ];
     }
 }
