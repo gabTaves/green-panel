@@ -10,7 +10,7 @@ use Dotenv\Dotenv;
 final class Config
 {
     /** A versão do painel. Ao mudar, escreva o que mudou no CHANGELOG.md. */
-    public const VERSAO = '0.22.0';
+    public const VERSAO = '0.22.1';
     /**
      * O contrato com o site: o que o painel oferece a ele. Sobe quando muda o que o site pode usar. O 2 é o da ponte
      * cms/alicerce.php; o 1, o de antes, com o site usando cms/site.php e as classes do painel direto (Alicerce 4).

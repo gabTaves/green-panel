@@ -347,7 +347,7 @@ return [
         . 'e trocar só a pasta cms/. O conteúdo, o inc/painel/ e o banco continuam como estão.',
     'texto.atualizacao_copia' => 'Antes de trocar, o banco e a pasta cms/ são copiados para dados/atualizacoes/. '
         . 'Se a troca da pasta falhar, a antiga volta no lugar.',
-    'texto.atualizacao_sem_consulta' => 'Ainda não foi feita uma busca por versão nova. Use o botão abaixo.',
+    'texto.atualizacao_sem_consulta' => 'Use o botão abaixo para procurar uma versão publicada no GitHub.',
     'texto.atualizacao_em_dia' => 'Você já está na versão %s, a mais nova publicada.',
     'texto.atualizacao_procurada_em' => 'Procurada em %s.',
     'texto.atualizacao_notas' => 'O que mudou nesta versão:',

@@ -1,5 +1,5 @@
 {
-    "versao": "0.22.0",
+    "versao": "0.22.1",
     "contrato": 2,
     "contrato_minimo": 1,
     "arquivos": {
@@ -120,7 +120,7 @@
         "cms/nucleo/Campos.php": "599e1f549b720b8980ffe940271ad81d11020022028ae3d69b85535cb3959a90",
         "cms/nucleo/Conexao.php": "515b41137e1541d3650a357aae6bd03c4533f5af80348bdcc048aca22f894820",
         "cms/nucleo/Conferencia.php": "6424caade8a8439b65fb0c9266826aa48a5037db0dd816e22b7402dd2ebb4fae",
-        "cms/nucleo/Config.php": "104a0bd9375be08d9953c0b173aa223c4aa9eb9b0ba45c2f5db059ad09664ae0",
+        "cms/nucleo/Config.php": "1ad1128d1ceaea749dc7737aaabd454f4b281413128c8e0d9e4f571acfe18379",
         "cms/nucleo/Conflito.php": "f9b7eb61f473b71120e447362ee636b19d2c7709e41830ed131dfa4a00e36093",
         "cms/nucleo/Copias.php": "5df4cb6f8d998e22dd705fb636d14fbe3e3516f6643f0d7e773fe14df25e6502",
         "cms/nucleo/Correio.php": "bfee136956a1524b29eac9270f53edf9233a08667f934476ec8b467de6cefa66",
@@ -169,7 +169,7 @@
         "cms/nucleo/migracoes/003_ajustes.php": "c261cc248a1cc897c6d0a5a685610f3cb34019660c2fad342db0be4c0d2b7ddb",
         "cms/nucleo/modelos/dados.htaccess": "6b503f06fdc30276161fabcea070dfd60829b850fd945270d516298b0c695214",
         "cms/nucleo/modelos/uploads.htaccess": "c657455a7b433ddd677cbeebd407334eb9f95c0a6df50fe32af08974b7422325",
-        "cms/nucleo/textos/pt-br.php": "d490607e05c15765a4ffa9b42ae4caa969594007a507b00a7d6605952bf26a3c",
+        "cms/nucleo/textos/pt-br.php": "003bf786d2fd2026c355cf974c031ac180ee6b0eaa59aeac00865020b34fe132",
         "cms/nucleo/textos/site.php": "7b0b282d90a6f18415a864d811cb320a79ebde66669916e194d5201f0b50649c",
         "cms/site.php": "1b23788ca54488bee1d56dda5d51111d11c046c8f3f337871d55b3328c43df33"
     }

@@ -2,6 +2,11 @@
 
 O número fica em `Config::VERSAO` e aparece na tela Módulos. Abaixo de 1.0, o painel ainda não foi usado num site publicado.
 
+## 0.22.1 - 2026-12-28
+
+- **Atualizar o painel, texto:** depois de uma busca sem versão publicada, a tela não diz mais que “ainda não
+  foi feita uma busca”. Ela só orienta a usar o botão, e a mensagem do GitHub diz que não há versão publicada.
+
 ## 0.22.0 - 2026-12-28
 
 Atualizar o painel pelo próprio painel, com uma release assinada do GitHub.
